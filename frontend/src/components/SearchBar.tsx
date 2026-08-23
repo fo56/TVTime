@@ -7,13 +7,16 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './SearchBar.module.css';
+import { MediaModal } from './MediaModal';
 
 interface SearchResult {
   tmdb_id: number;
+  local_id?: number;
   title: string;
   media_type: 'movie' | 'tv';
   poster_path: string | null;
   year: number | null;
+  overview?: string;
   in_library: boolean;
 }
 
@@ -25,6 +28,9 @@ export default function SearchBar() {
   const wrapperRef = useRef<HTMLDivElement>(null);
   
   const [addingIds, setAddingIds] = useState<Set<number>>(new Set());
+  
+  const [selectedMedia, setSelectedMedia] = useState<{ id: number, type: 'movie' | 'tv' } | null>(null);
+  const [previewMedia, setPreviewMedia] = useState<SearchResult | null>(null);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -38,7 +44,7 @@ export default function SearchBar() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (query.trim().length > 2) {
+      if (query.trim().length > 0) {
         setIsSearching(true);
         fetch(`${process.env.NEXT_PUBLIC_API_URL}/search?q=${encodeURIComponent(query)}`)
           .then(res => res.json())
@@ -55,7 +61,7 @@ export default function SearchBar() {
         setResults([]);
         setIsOpen(false);
       }
-    }, 500);
+    }, 300);
 
     return () => clearTimeout(timer);
   }, [query]);
@@ -83,6 +89,9 @@ export default function SearchBar() {
       const data = await res.json();
       if (data.status === 'success') {
         setResults(prev => prev.map(r => r.tmdb_id === result.tmdb_id ? { ...r, in_library: true } : r));
+        if (previewMedia && previewMedia.tmdb_id === result.tmdb_id) {
+            setPreviewMedia({ ...previewMedia, in_library: true });
+        }
       }
     } catch(err) {
       console.error(err);
@@ -120,7 +129,19 @@ export default function SearchBar() {
       {isOpen && results.length > 0 && (
         <div className={`${styles.searchDropdown} hide-scrollbar`}>
           {results.map(r => (
-            <div key={r.tmdb_id} className={styles.searchResultItem}>
+            <div 
+              key={r.tmdb_id} 
+              className={styles.searchResultItem}
+              onClick={() => {
+                if (r.in_library && r.local_id) {
+                  setSelectedMedia({ id: r.local_id, type: r.media_type });
+                } else {
+                  setPreviewMedia(r);
+                }
+                setIsOpen(false);
+              }}
+              style={{ cursor: 'pointer' }}
+            >
               {r.poster_path ? (
                 <img src={`https://image.tmdb.org/t/p/w92${r.poster_path}`} alt={r.title} className={styles.searchResultPoster} />
               ) : (
@@ -144,6 +165,49 @@ export default function SearchBar() {
               </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {selectedMedia && (
+        <MediaModal
+          isOpen={true}
+          onClose={() => setSelectedMedia(null)}
+          type={selectedMedia.type as 'movie' | 'show'}
+          id={selectedMedia.id}
+        />
+      )}
+
+      {previewMedia && (
+        <div className="overlay-scrim" onClick={() => setPreviewMedia(null)}>
+          <div className="modal-card hide-scrollbar" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <button className="modal-close" onClick={() => setPreviewMedia(null)}>&times;</button>
+            
+            <div style={{ display: 'flex', gap: '24px' }}>
+              {previewMedia.poster_path ? (
+                <img src={`https://image.tmdb.org/t/p/w342${previewMedia.poster_path}`} alt={previewMedia.title} style={{ width: '140px', borderRadius: '8px' }} />
+              ) : (
+                <div style={{ width: '140px', height: '210px', backgroundColor: 'var(--colors-surface-soft)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>No Image</div>
+              )}
+              
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <h2 className="t-headline">{previewMedia.title}</h2>
+                <div className="t-body-sm" style={{ color: 'var(--colors-text-muted)' }}>
+                  <span style={{ textTransform: 'uppercase' }}>{previewMedia.media_type === 'tv' ? 'Show' : 'Movie'}</span>
+                  {previewMedia.year && <span> • {previewMedia.year}</span>}
+                </div>
+                {previewMedia.overview && <p className="t-body-sm" style={{ flex: 1, overflowY: 'auto', maxHeight: '120px' }}>{previewMedia.overview}</p>}
+                
+                <button 
+                  className="btn-primary"
+                  onClick={(e) => handleAdd(e, previewMedia)}
+                  disabled={previewMedia.in_library || addingIds.has(previewMedia.tmdb_id)}
+                  style={{ alignSelf: 'flex-start', marginTop: 'auto' }}
+                >
+                  {previewMedia.in_library ? 'In Library' : addingIds.has(previewMedia.tmdb_id) ? 'Adding...' : 'Add to Library'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

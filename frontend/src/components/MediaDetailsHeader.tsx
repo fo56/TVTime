@@ -22,6 +22,14 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
   const toggleMovieWatched = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (type !== 'movie') return;
+    
+    const isCurrentlyWatched = (details as MovieDetail).is_watched;
+    if (isCurrentlyWatched) {
+      if (!window.confirm("Are you sure you want to mark this movie as not watched?")) {
+        return;
+      }
+    }
+    
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/movies/${id}/watched`, { method: 'POST' });
       const data = await res.json();
@@ -49,27 +57,6 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
     } catch (err) { console.error(err); }
   };
 
-  /**
-   * Increments the rewatch count and creates a new watch log entry.
-   * If the item wasn't watched before, it marks it as watched as well.
-   */
-  const toggleRewatch = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/rewatch`, { method: 'POST' });
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDetails(prev => {
-          if (!prev) return prev;
-          if (type === 'movie') {
-            return { ...prev, watched_count: data.watched_count, is_watched: data.is_watched } as MovieDetail;
-          } else {
-            return { ...prev, watched_count: data.watched_count } as ShowDetail;
-          }
-        });
-      }
-    } catch (err) { console.error(err); }
-  };
 
   return (
     <div style={{ display: 'flex', gap: '40px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
@@ -97,14 +84,6 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
             <Heart size={14} fill={details.is_favorite ? 'currentColor' : 'none'} />
             Favorite
           </button>
-          <button 
-            onClick={toggleRewatch}
-            className={`pricing-tab ${(type === 'movie' ? (details as MovieDetail).watched_count : (details as ShowDetail).watched_count) > 1 ? 'pricing-tab-selected' : ''}`}
-            style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}
-          >
-            <RotateCcw size={14} />
-            Rewatch
-          </button>
         </div>
 
         <h2 className="t-headline" style={{ marginBottom: '20px', fontSize: '2rem' }}>{details.title}</h2>
@@ -113,6 +92,11 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
           <span className="pricing-tab pricing-tab-selected" style={{ cursor: 'default', fontSize: '0.9rem', padding: '6px 12px' }}>
             {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episode_count || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
           </span>
+          {type === 'movie' && (details as MovieDetail).runtime && (
+            <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.9rem', padding: '6px 12px' }}>
+              {(details as MovieDetail).runtime} min
+            </span>
+          )}
           {details.year && (
             <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.9rem', padding: '6px 12px' }}>
               Year: {details.year}
@@ -148,7 +132,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
               className="t-eyebrow"
               style={{ color: 'var(--colors-primary)', textDecoration: 'underline' }}
             >
-              &larr; View on TMDB
+              View on TMDB &rarr;
             </a>
           ) : <div></div>}
           {type === 'movie' && (

@@ -6,7 +6,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Movie } from '@/types/media';
 
-export type FilterStatus = 'All' | 'Watched' | 'Not Watched' | 'Favorites' | 'Rewatches';
+export type FilterStatus = 'All' | 'Watched' | 'Not Watched' | 'Favorites' | 'Rewatched';
 export type SortOption = 'Recently Added' | 'A-Z' | 'Year (Newest)' | 'Year (Oldest)';
 
 export function useMovies() {
@@ -22,17 +22,28 @@ export function useMovies() {
   const [languageFilter, setLanguageFilter] = useState<string>('All Languages');
   const [countryFilter, setCountryFilter] = useState<string>('All Countries');
 
-  useEffect(() => {
+  const fetchMovies = () => {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/movies?limit=5000`)
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        return res.json();
+      })
       .then(data => {
-        setMovies(data);
+        setMovies(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(err => {
         console.error(err);
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    fetchMovies();
+    
+    const handleUpdate = () => fetchMovies();
+    window.addEventListener('library-updated', handleUpdate);
+    return () => window.removeEventListener('library-updated', handleUpdate);
   }, []);
 
   // Derived lists for dropdowns.
@@ -71,7 +82,7 @@ export function useMovies() {
         if (filter === 'Watched') return movie.is_watched;
         if (filter === 'Not Watched') return !movie.is_watched;
         if (filter === 'Favorites') return movie.is_favorite;
-        if (filter === 'Rewatches') return movie.watched_count > 1;
+        if (filter === 'Rewatched') return movie.watched_count > 1;
         return true;
       });
     }

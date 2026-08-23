@@ -32,7 +32,7 @@ export default async function Home() {
       <section className="container" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', padding: 'var(--spacing-section) var(--spacing-md)' }}>
         <h1 className="t-display-xl" style={{ marginBottom: '24px', maxWidth: '900px' }}>Your TVTime Universe.</h1>
         <p className="t-subhead" style={{ maxWidth: '600px', marginBottom: '48px', color: 'var(--colors-text-muted)' }}>
-          {stats ? `You've watched ${stats.total_episodes_watched.toLocaleString()} episodes across ${stats.shows.toLocaleString()} shows, and ${stats.total_movies_watched.toLocaleString()} movies.` : 'Connect your backend to see your statistics.'}
+          {stats ? `You've watched ${stats.total_episodes_watched.toLocaleString()} episodes across ${stats.shows.toLocaleString()} shows, and ${stats.movies.toLocaleString()} movies.` : 'Connect your backend to see your statistics.'}
         </p>
 
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>

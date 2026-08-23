@@ -5,6 +5,7 @@ Does not handle schema migrations or database resets — see alembic and reset_d
 import json
 import os
 import pandas as pd
+from datetime import datetime, timezone
 from dateutil.parser import parse as parse_date
 from sqlalchemy.dialects.postgresql import insert
 from app.db.database import SessionLocal
@@ -51,36 +52,41 @@ def import_movies(db):
         m_id = md.get("id", {})
         uuid = md.get("uuid")
         
-        # is_watched is technically a derived/cached field on the Movie model in the new schema,
-        # but we seed it here directly from the export JSON. The true source of truth is movie_watch_log.
-        movie = Movie(
-            uuid=uuid,
-            tvdb_id=m_id.get("tvdb"),
-            imdb_id=m_id.get("imdb"),
-            title=md.get("title"),
-            year=md.get("year"),
-            is_watched=md.get("is_watched", False),
-            is_favorite=md.get("is_favorite", False),
-            created_at=safe_date(md.get("created_at"))
-        )
-        db.add(movie)
-        db.flush() # Flush to get movie.id for the watch logs
-        
-        if md.get("is_watched"):
-            # We reconstruct the historical movie_watch_log based on the scalar rewatch_count from the JSON.
-            # This ensures our normalized watch_log tables are populated correctly without needing the CSVs.
-            count = md.get("rewatch_count", 0) + 1
-            watched_at = safe_date(md.get("watched_at")) or safe_date(md.get("created_at"))
-            for i in range(count):
-                wl = MovieWatchLog(
-                    movie_id=movie.id,
-                    watched_at=watched_at,
-                    is_rewatch=(i > 0),
-                    is_backfilled=True,
-                    source="json_export",
-                    raw_key=f"export-movie-{uuid}-{i}"
-                )
-                db.add(wl)
+        try:
+            # is_watched is technically a derived/cached field on the Movie model in the new schema,
+            # but we seed it here directly from the export JSON. The true source of truth is movie_watch_log.
+            movie = Movie(
+                uuid=uuid,
+                tvdb_id=m_id.get("tvdb"),
+                imdb_id=m_id.get("imdb"),
+                title=md.get("title"),
+                year=md.get("year"),
+                is_watched=md.get("is_watched", False),
+                is_favorite=md.get("is_favorite", False),
+                created_at=safe_date(md.get("created_at"))
+            )
+            db.add(movie)
+            db.flush() # Flush to get movie.id for the watch logs
+            
+            if md.get("is_watched"):
+                # We reconstruct the historical movie_watch_log based on the scalar rewatch_count from the JSON.
+                # This ensures our normalized watch_log tables are populated correctly without needing the CSVs.
+                count = md.get("rewatch_count", 0) + 1
+                watched_at = safe_date(md.get("watched_at")) or safe_date(md.get("created_at"))
+                for i in range(count):
+                    wl = MovieWatchLog(
+                        movie_id=movie.id,
+                        watched_at=watched_at,
+                        is_rewatch=(i > 0),
+                        is_backfilled=True,
+                        source="json_export",
+                        raw_key=f"export-movie-{uuid}-{i}"
+                    )
+                    db.add(wl)
+        except Exception as e:
+            print(f"Skipping movie {md.get('title') or uuid} due to error: {e}")
+            db.rollback() # Rollback the current transaction segment
+            continue
     db.commit()
     print("Movies imported.")
 
@@ -105,28 +111,33 @@ def import_shows(db):
         s_id = sd.get("id", {})
         uuid = sd.get("uuid")
         
-        status_raw = sd.get("status", "unknown")
-        # Map TVTime's status strings to our DB constraint strictly
-        status_map = {
-            "continuing": "continuing",
-            "up_to_date": "up_to_date",
-            "stopped": "stopped",
-            "not_started_yet": "not_started_yet",
-            "watch_later": "watch_later"
-        }
-        status = status_map.get(status_raw, "not_started_yet")
-        
-        show = Show(
-            uuid=uuid,
-            tvdb_id=s_id.get("tvdb"),
-            imdb_id=s_id.get("imdb"),
-            title=sd.get("title"),
-            status=status,
-            is_favorite=sd.get("is_favorite", False),
-            created_at=safe_date(sd.get("created_at"))
-        )
-        db.add(show)
-        db.flush()
+        try:
+            status_raw = sd.get("status", "unknown")
+            # Map TVTime's status strings to our DB constraint strictly
+            status_map = {
+                "continuing": "continuing",
+                "up_to_date": "up_to_date",
+                "stopped": "stopped",
+                "not_started_yet": "not_started_yet",
+                "watch_later": "watch_later"
+            }
+            status = status_map.get(status_raw, "not_started_yet")
+            
+            show = Show(
+                uuid=uuid,
+                tvdb_id=s_id.get("tvdb"),
+                imdb_id=s_id.get("imdb"),
+                title=sd.get("title"),
+                status=status,
+                is_favorite=sd.get("is_favorite", False),
+                created_at=safe_date(sd.get("created_at"))
+            )
+            db.add(show)
+            db.flush()
+        except Exception as e:
+            print(f"Skipping show {sd.get('title') or uuid} due to error: {e}")
+            db.rollback()
+            continue
         
         for s_data in sd.get("seasons", []):
             season_num = s_data.get("number")
@@ -138,7 +149,30 @@ def import_shows(db):
             db.add(season)
             db.flush()
             
+            seen_eps = {}
             for ep_data in s_data.get("episodes", []):
+                ep_number = ep_data.get("number")
+                if ep_number in seen_eps:
+                    episode = seen_eps[ep_number]
+                    if ep_data.get("is_watched") and not episode.is_watched:
+                        episode.is_watched = True
+                        db.flush()
+                        # Only insert watch log if the duplicate has the watch info but the original didn't
+                        count = ep_data.get("watched_count", 1)
+                        watched_at = safe_date(ep_data.get("watched_at"))
+                        e_id = ep_data.get("id", {})
+                        for i in range(count):
+                            wl = EpisodeWatchLog(
+                                episode_id=episode.id,
+                                watched_at=watched_at,
+                                is_rewatch=(i > 0),
+                                is_backfilled=True,
+                                source="json_export",
+                                raw_key=f"export-ep-{e_id.get('tvdb')}-{i}"
+                            )
+                            db.add(wl)
+                    continue
+                    
                 e_id = ep_data.get("id", {})
                 
                 # is_watched and watched_count are cached fields on Episode.
@@ -146,13 +180,14 @@ def import_shows(db):
                 episode = Episode(
                     season_id=season.id,
                     tvdb_id=e_id.get("tvdb"),
-                    episode_number=ep_data.get("number"),
+                    episode_number=ep_number,
                     name=ep_data.get("name"),
                     is_special=ep_data.get("special", False),
                     is_watched=ep_data.get("is_watched", False)
                 )
                 db.add(episode)
                 db.flush()
+                seen_eps[ep_number] = episode
                 
                 if ep_data.get("is_watched"):
                     # Generate the watch log records directly from the episode watched_count.
@@ -264,7 +299,7 @@ def import_ratings(db):
                 rating = EpisodeRating(
                     episode_id=ep.id,
                     rating_value=rating_val,
-                    voted_at=safe_date(row.get('created_at')),
+                    voted_at=safe_date(row.get('created_at', None)) or datetime.now(timezone.utc),
                     source_vote_key=vote_key
                 )
                 db.add(rating)

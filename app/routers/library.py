@@ -4,7 +4,8 @@ Provides endpoints for searching TMDB and adding items to the local database.
 Does not handle retrieving the user's existing library — see shows.py and movies.py.
 """
 import uuid
-from fastapi import APIRouter, Depends, BackgroundTasks
+from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.db.database import get_db, SessionLocal
 from app.db import models
@@ -14,24 +15,7 @@ from app.services.tmdb_sync import sync_single_show, sync_single_movie
 
 router = APIRouter(tags=["library"])
 
-def background_sync_item(tmdb_id: int, media_type: str):
-    """
-    Background task to fetch full metadata from TMDB after an item is added to the library.
-    Creates its own DB session so it can run independently of the request lifecycle.
-    """
-    db = SessionLocal()
-    session = get_session()
-    try:
-        if media_type == "movie":
-            movie = db.query(models.Movie).filter_by(tmdb_id=tmdb_id).first()
-            if movie: sync_single_movie(movie, session, db)
-        else:
-            show = db.query(models.Show).filter_by(tmdb_id=tmdb_id).first()
-            if show: sync_single_show(show, session, db)
-    except Exception as e:
-        print(f"Background sync error: {e}")
-    finally:
-        db.close()
+# Background sync function removed in favor of synchronous execution to return errors to caller
 
 @router.get("/search")
 def search_tmdb(q: str, db: Session = Depends(get_db)):
@@ -62,12 +46,17 @@ def search_tmdb(q: str, db: Session = Depends(get_db)):
             media_type = r.get("media_type")
             in_library = False
             
+            local_id = None
             if media_type == "movie":
                 exists = db.query(models.Movie).filter(models.Movie.tmdb_id == tmdb_id, models.Movie.is_removed == False).first()
-                if exists: in_library = True
+                if exists:
+                    in_library = True
+                    local_id = exists.id
             else:
                 exists = db.query(models.Show).filter(models.Show.tmdb_id == tmdb_id, models.Show.is_removed == False).first()
-                if exists: in_library = True
+                if exists:
+                    in_library = True
+                    local_id = exists.id
                 
             year = None
             if r.get("release_date"):
@@ -79,11 +68,13 @@ def search_tmdb(q: str, db: Session = Depends(get_db)):
 
             results.append({
                 "tmdb_id": tmdb_id,
+                "local_id": local_id,
                 "title": r.get("title") or r.get("name"),
                 "media_type": media_type,
                 "poster_path": r.get("poster_path"),
                 "year": year,
-                "in_library": in_library
+                "in_library": in_library,
+                "overview": r.get("overview")
             })
             
         return {"results": results}
@@ -92,42 +83,60 @@ def search_tmdb(q: str, db: Session = Depends(get_db)):
         return {"results": []}
 
 @router.post("/library/add")
-def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def add_to_library(req: SearchAddRequest, db: Session = Depends(get_db)):
     """
-    Creates a stub entry for a movie or show in the local database.
-    Queues a background task to fetch and sync the full metadata from TMDB.
+    Creates an entry for a movie or show in the local database.
+    Synchronously fetches and syncs the full metadata from TMDB so errors can be returned.
     """
-    if req.media_type == "movie":
-        existing = db.query(models.Movie).filter_by(tmdb_id=req.tmdb_id).first()
-        if not existing:
-            new_movie = models.Movie(
-                uuid=str(uuid.uuid4()),
-                tmdb_id=req.tmdb_id,
-                title="Loading...",
-                is_watched=False,
-                is_favorite=False,
-                watched_count=0
-            )
-            db.add(new_movie)
-            db.commit()
-    elif req.media_type == "tv":
-        existing = db.query(models.Show).filter_by(tmdb_id=req.tmdb_id).first()
-        if not existing:
-            new_show = models.Show(
-                uuid=str(uuid.uuid4()),
-                tmdb_id=req.tmdb_id,
-                title="Loading...",
-                status="not_started_yet",
-                is_favorite=False
-            )
-            db.add(new_show)
-            db.commit()
-    else:
-        return {"status": "error", "message": "Invalid media type"}
-        
-    background_tasks.add_task(background_sync_item, req.tmdb_id, req.media_type)
-    
-    return {"status": "success"}
+    try:
+        session = get_session()
+        if req.media_type == "movie":
+            existing = db.query(models.Movie).filter_by(tmdb_id=req.tmdb_id).first()
+            if not existing:
+                new_movie = models.Movie(
+                    uuid=str(uuid.uuid4()),
+                    tmdb_id=req.tmdb_id,
+                    title="Loading...",
+                    is_watched=False,
+                    is_favorite=False,
+                    watched_count=0
+                )
+                db.add(new_movie)
+                db.commit()
+                
+                try:
+                    sync_single_movie(new_movie, session, db)
+                except Exception as sync_err:
+                    db.delete(new_movie)
+                    db.commit()
+                    raise sync_err
+                    
+        elif req.media_type == "tv":
+            existing = db.query(models.Show).filter_by(tmdb_id=req.tmdb_id).first()
+            if not existing:
+                new_show = models.Show(
+                    uuid=str(uuid.uuid4()),
+                    tmdb_id=req.tmdb_id,
+                    title="Loading...",
+                    status="not_started_yet",
+                    is_favorite=False
+                )
+                db.add(new_show)
+                db.commit()
+                
+                try:
+                    sync_single_show(new_show, session, db)
+                except Exception as sync_err:
+                    db.delete(new_show)
+                    db.commit()
+                    raise sync_err
+        else:
+            raise HTTPException(status_code=400, detail="Invalid media type")
+            
+        return {"status": "success"}
+    except Exception as e:
+        print(f"Error adding to library: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/library/refresh-failed")
 def refresh_failed(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):

@@ -6,7 +6,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Show } from '@/types/media';
 
-export type FilterStatus = 'All' | 'Watching' | 'Haven\'t Started' | 'Stopped' | 'Up to Date' | 'Favorites' | 'Rewatches';
+export type FilterStatus = 'All' | 'Watching' | 'Haven\'t Started' | 'Stopped' | 'Up to Date' | 'Favorites' | 'Rewatched';
 export type SortOption = 'Recently Added' | 'A-Z' | 'Year (Newest)' | 'Year (Oldest)';
 
 export function useShows() {
@@ -22,17 +22,28 @@ export function useShows() {
   const [languageFilter, setLanguageFilter] = useState<string>('All Languages');
   const [countryFilter, setCountryFilter] = useState<string>('All Countries');
 
-  useEffect(() => {
+  const fetchShows = () => {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows?limit=5000`)
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        return res.json();
+      })
       .then(data => {
-        setShows(data);
+        setShows(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(err => {
         console.error(err);
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    fetchShows();
+    
+    const handleUpdate = () => fetchShows();
+    window.addEventListener('library-updated', handleUpdate);
+    return () => window.removeEventListener('library-updated', handleUpdate);
   }, []);
 
   // Derived lists for dropdowns.
@@ -73,7 +84,7 @@ export function useShows() {
         if (filter === 'Watching') return show.status === 'continuing';
         if (filter === 'Up to Date') return show.status === 'up_to_date';
         if (filter === 'Favorites') return show.is_favorite;
-        if (filter === 'Rewatches') return (show.watched_count || 0) > 1;
+        if (filter === 'Rewatched') return show.is_rewatched;
         return true;
       });
     }

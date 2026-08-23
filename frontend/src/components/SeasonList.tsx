@@ -44,8 +44,15 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
    * Optimistically updates the deep nested state (Show -> Seasons -> Episodes) 
    * to avoid requiring a full re-fetch of the show details.
    */
-  const toggleEpisodeWatched = async (episodeId: number, e: React.MouseEvent) => {
+  const toggleEpisodeWatched = async (episodeId: number, e: React.MouseEvent, isCurrentlyWatched: boolean) => {
     e.stopPropagation();
+    
+    if (isCurrentlyWatched) {
+      if (!window.confirm("Are you sure you want to mark this episode as not watched?")) {
+        return;
+      }
+    }
+    
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/episodes/${episodeId}/watched`, { method: 'POST' });
       const data = await res.json();
@@ -83,8 +90,15 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
    * Toggles the watched status of an entire season (batch update).
    * Like toggleEpisodeWatched, it performs deep state updates optimistically.
    */
-  const toggleSeasonWatched = async (seasonId: number, e: React.MouseEvent) => {
+  const toggleSeasonWatched = async (seasonId: number, e: React.MouseEvent, allWatched: boolean) => {
     e.stopPropagation();
+    
+    if (allWatched) {
+      if (!window.confirm("Are you sure you want to mark this entire season as not watched?")) {
+        return;
+      }
+    }
+    
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows/${showId}/seasons/${seasonId}/watched`, { method: 'POST' });
       const data = await res.json();
@@ -147,7 +161,7 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   <button 
-                    onClick={(e) => toggleSeasonWatched(season.id, e)}
+                    onClick={(e) => toggleSeasonWatched(season.id, e, allWatched)}
                     title={allWatched ? "Mark Season Unwatched" : "Mark Season Watched"}
                     style={{
                       width: '32px', height: '32px', borderRadius: '50%', border: '2px solid',
@@ -174,10 +188,11 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
                         </div>
                         <div style={{ color: 'var(--colors-text-muted)', fontSize: 'var(--typography-caption)', marginTop: '4px' }}>
                           {ep.air_date ? new Date(ep.air_date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Unknown Air Date'}
+                          {ep.runtime ? ` • ${ep.runtime} min` : ''}
                         </div>
                       </div>
                       <button 
-                        onClick={(e) => toggleEpisodeWatched(ep.id, e)}
+                        onClick={(e) => toggleEpisodeWatched(ep.id, e, ep.is_watched)}
                         style={{
                           width: '28px', height: '28px', borderRadius: '50%', border: '2px solid', flexShrink: 0, marginLeft: '16px',
                           borderColor: ep.is_watched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',

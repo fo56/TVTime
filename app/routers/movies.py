@@ -2,7 +2,8 @@
 Provides endpoints for retrieving and interacting with movies in the user's library.
 Does not handle fetching metadata from TMDB directly — see library.py and tmdb_sync.py.
 """
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 from typing import List
 from app.db.database import get_db
@@ -45,7 +46,7 @@ def get_movie_detail(movie_id: int, db: Session = Depends(get_db)):
     ).first()
     
     if not movie:
-        return None
+        raise HTTPException(status_code=404, detail="Movie not found")
         
     return _serialize_movie(movie)
 
@@ -57,7 +58,10 @@ def toggle_movie_watched(movie_id: int, db: Session = Depends(get_db)):
     Updates cached fields (is_watched, watched_count, last_watched_at) on the Movie record.
     """
     movie = db.query(models.Movie).filter_by(id=movie_id).first()
-    if movie:
+    if not movie:
+        raise HTTPException(status_code=404, detail="Movie not found")
+        
+    try:
         movie.is_watched = not movie.is_watched
         if movie.is_watched:
             movie.watched_count += 1
@@ -72,13 +76,23 @@ def toggle_movie_watched(movie_id: int, db: Session = Depends(get_db)):
             
         db.commit()
         return {"status": "success", "is_watched": movie.is_watched}
-    return {"status": "error", "message": "Movie not found"}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Database error occurred while updating watch status")
 
 @router.post("/{id}/favorite")
 def toggle_movie_favorite(id: int, db: Session = Depends(get_db)):
+    """
+    Toggles the favorite status of a movie.
+    """
     movie = db.query(models.Movie).filter(models.Movie.id == id).first()
-    if movie:
+    if not movie:
+        raise HTTPException(status_code=404, detail="Movie not found")
+        
+    try:
         movie.is_favorite = not movie.is_favorite
         db.commit()
         return {"status": "success", "is_favorite": movie.is_favorite}
-    return {"status": "error", "message": "Movie not found"}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Database error occurred while updating favorite status")

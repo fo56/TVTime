@@ -17,7 +17,7 @@ export interface Show {
   country: string | null;
   status: string;
   is_favorite: boolean;
-  watched_count: number;
+  is_rewatched: boolean;
 }
 
 export interface Episode {
@@ -29,6 +29,7 @@ export interface Episode {
   watched_at: string | null;
   air_date: string | null;
   is_special: boolean;
+  runtime?: number | null;
 }
 
 export interface Season {
@@ -58,6 +59,7 @@ export interface Movie {
   is_watched: boolean;
   is_favorite: boolean;
   watched_count: number;
+  runtime?: number | null;
 }
 
 export interface MovieDetail extends Movie {

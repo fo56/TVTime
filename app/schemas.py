@@ -57,6 +57,7 @@ class ShowResponse(BaseModel):
     # Needs to be explicitly computed in the router
     watched_episode_count: Optional[int] = None
     total_episode_count: Optional[int] = None
+    is_rewatched: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

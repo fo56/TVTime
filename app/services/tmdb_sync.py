@@ -51,12 +51,17 @@ def sync_single_show(show, session, db, tv_genres=None):
     if show.tmdb_id:
         url = f"https://api.themoviedb.org/3/tv/{show.tmdb_id}"
         try:
-            r = session.get(url, params={"api_key": TMDB_API_KEY})
+            r = session.get(url, params={"api_key": TMDB_API_KEY, "append_to_response": "external_ids"})
             if r.status_code == 200:
                 data = r.json()
                 show.poster_path = data.get("poster_path", show.poster_path)
                 show.overview = data.get("overview", show.overview)
                 show.title = data.get("name", show.title)
+                
+                # Fetch IMDB ID for the frontend "View on IMDb" link
+                ext_ids = data.get("external_ids", {})
+                if ext_ids.get("imdb_id"):
+                    show.imdb_id = ext_ids.get("imdb_id")
                 
                 g_ids = [g["id"] for g in data.get("genres", [])]
                 names = [tv_genres.get(gid) for gid in g_ids if tv_genres.get(gid)]
@@ -100,10 +105,7 @@ def sync_single_show(show, session, db, tv_genres=None):
                     existing_eps = db.query(models.Episode).filter_by(season_id=season.id).all()
                     ep_map = {ep.episode_number: ep for ep in existing_eps}
                     
-                    if len(existing_eps) == s.get("episode_count", 0):
-                        if all(ep.air_date is not None for ep in existing_eps):
-                            continue
-                            
+                    # Always fetch season data to ensure episode names and runtimes are updated.
                     s_url = f"https://api.themoviedb.org/3/tv/{show.tmdb_id}/season/{s_num}"
                     s_res = session.get(s_url, params={"api_key": TMDB_API_KEY})
                     if s_res.status_code == 200:
@@ -136,6 +138,7 @@ def sync_single_show(show, session, db, tv_genres=None):
                     time.sleep(0.05)
                 print(f"Fully Synced Show: {title_safe}")
         except Exception as e:
+            db.rollback()
             print(f"Error fetching full details for {title_safe}: {e}")
 
 def sync_single_movie(movie, session, db, movie_genres=None):
@@ -173,6 +176,9 @@ def sync_single_movie(movie, session, db, movie_genres=None):
                 movie.poster_path = data.get("poster_path", movie.poster_path)
                 movie.overview = data.get("overview", movie.overview)
                 movie.title = data.get("title", movie.title)
+                
+                if data.get("imdb_id"):
+                    movie.imdb_id = data.get("imdb_id")
                 
                 g_ids = [g["id"] for g in data.get("genres", [])]
                 names = [movie_genres.get(gid) for gid in g_ids if movie_genres.get(gid)]

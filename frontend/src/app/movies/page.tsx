@@ -5,7 +5,7 @@
  */
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MediaCard } from '@/components/MediaCard';
 import { MediaModal } from '@/components/MediaModal';
 import Dropdown from '@/components/Dropdown';
@@ -22,6 +22,26 @@ export default function MoviesPage() {
   } = useMovies();
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  
+  const [visibleCount, setVisibleCount] = useState(50);
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [filter, sort, genreFilter, languageFilter, countryFilter]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount(prev => prev + 50);
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    if (observerTarget.current) observer.observe(observerTarget.current);
+    return () => observer.disconnect();
+  }, [loading]);
 
   return (
     <main>
@@ -31,7 +51,7 @@ export default function MoviesPage() {
           
           <div className="filter-bar" style={{ gap: '16px' }}>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {['All', 'Watched', 'Not Watched', 'Favorites', 'Rewatches'].map(f => (
+              {['All', 'Watched', 'Not Watched', 'Favorites', 'Rewatched'].map(f => (
                 <button 
                   key={f}
                   className={`pricing-tab ${filter === f ? 'pricing-tab-selected' : ''}`}
@@ -83,7 +103,7 @@ export default function MoviesPage() {
                 gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', 
                 gap: 'var(--spacing-xs)' 
               }}>
-                {filteredMovies.map(movie => (
+                {filteredMovies.slice(0, visibleCount).map(movie => (
                   <MediaCard 
                     key={movie.id} 
                     title={movie.title}
@@ -94,6 +114,10 @@ export default function MoviesPage() {
                   />
                 ))}
               </div>
+              
+              {visibleCount < filteredMovies.length && (
+                <div ref={observerTarget} style={{ height: '50px', width: '100%', marginTop: '20px' }}></div>
+              )}
             </>
           )}
         </div>

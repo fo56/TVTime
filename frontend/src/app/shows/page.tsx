@@ -22,6 +22,26 @@ export default function ShowsPage() {
   } = useShows();
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  
+  const [visibleCount, setVisibleCount] = useState(50);
+  const observerTarget = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [filter, sort, genreFilter, languageFilter, countryFilter]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount(prev => prev + 50);
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    if (observerTarget.current) observer.observe(observerTarget.current);
+    return () => observer.disconnect();
+  }, [loading]);
 
   return (
     <main>
@@ -31,7 +51,7 @@ export default function ShowsPage() {
           
           <div className="filter-bar" style={{ gap: '16px' }}>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {['All', 'Watching', 'Up to Date', 'Haven\'t Started', 'Stopped', 'Favorites', 'Rewatches'].map(f => (
+              {['All', 'Watching', 'Up to Date', 'Haven\'t Started', 'Stopped', 'Favorites', 'Rewatched'].map(f => (
                 <button 
                   key={f}
                   className={`pricing-tab ${filter === f ? 'pricing-tab-selected' : ''}`}
@@ -84,7 +104,7 @@ export default function ShowsPage() {
                 gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', 
                 gap: 'var(--spacing-xs)' 
               }}>
-                {filteredShows.map(show => (
+                {filteredShows.slice(0, visibleCount).map(show => (
                   <MediaCard 
                     key={show.id} 
                     title={show.title}
@@ -94,6 +114,10 @@ export default function ShowsPage() {
                   />
                 ))}
               </div>
+              
+              {visibleCount < filteredShows.length && (
+                <div ref={observerTarget} style={{ height: '50px', width: '100%', marginTop: '20px' }}></div>
+              )}
             </>
           )}
         </div>
