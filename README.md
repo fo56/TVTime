@@ -160,3 +160,6 @@ This project is open-source and available under standard MIT License provisions.
 - [TV Time](https://www.tvtime.com/) for the original tracking experience and GDPR export functionality.
 
 ---
+
+## Author
+Built by [me](https://www.github.com/fo56) (and Antigravity).

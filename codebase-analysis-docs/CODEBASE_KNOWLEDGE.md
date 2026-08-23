@@ -1,8 +1,8 @@
-# TVTime — Codebase Knowledge Document
+# TVTime — Complete Codebase Knowledge Document
 
-> **Generated:** 2026-08-22  
-> **Scope:** Full repository analysis — backend, frontend, data pipelines, infrastructure  
-> **Purpose:** Enable any developer or LLM to implement features, fix bugs, and refactor safely
+> **Generated**: 2026-08-23  
+> **Repository Root**: `TVTime/`  
+> **Scope**: Every source file in the repository has been read and analyzed.
 
 ---
 
@@ -10,1109 +10,1339 @@
 
 1. [High-Level Overview](#1-high-level-overview)
 2. [Tech Stack & Dependencies](#2-tech-stack--dependencies)
-3. [Repository Structure](#3-repository-structure)
+3. [Repository Map](#3-repository-map)
 4. [System Architecture](#4-system-architecture)
-5. [Data Flow & Integration Map](#5-data-flow--integration-map)
-6. [Database Schema](#6-database-schema)
-7. [Feature-by-Feature Analysis](#7-feature-by-feature-analysis)
-8. [Cross-Feature Interaction Map](#8-cross-feature-interaction-map)
-9. [Frontend Architecture](#9-frontend-architecture)
-10. [API Reference](#10-api-reference)
-11. [Import Pipelines](#11-import-pipelines)
-12. [Nuances, Subtleties & Gotchas](#12-nuances-subtleties--gotchas)
-13. [Technical Reference & Glossary](#13-technical-reference--glossary)
-14. [Planned Features & Known Issues](#14-planned-features--known-issues)
+5. [Database Schema](#5-database-schema)
+6. [Backend Deep Dive](#6-backend-deep-dive)
+7. [Frontend Deep Dive](#7-frontend-deep-dive)
+8. [Data Ingestion Pipeline](#8-data-ingestion-pipeline)
+9. [TMDB Integration](#9-tmdb-integration)
+10. [Feature-by-Feature Analysis](#10-feature-by-feature-analysis)
+11. [Cross-Feature Interaction Map](#11-cross-feature-interaction-map)
+12. [API Reference](#12-api-reference)
+13. [Design System](#13-design-system)
+14. [Things You Must Know Before Changing Code](#14-things-you-must-know-before-changing-code)
+15. [Known Issues & Roadmap](#15-known-issues--roadmap)
+16. [Glossary](#16-glossary)
 
 ---
 
 ## 1. High-Level Overview
 
-### What It Is
+### What This Application Is
 
-TVTime is a **self-hosted, local media tracking application** that serves as a personal replacement for the commercial TVTime app. It allows a single user to:
-
-- Import their complete TV show and movie watch history from TVTime's GDPR data export
-- Browse, search, filter, and sort their entire media library
-- Track watched episodes with per-episode and per-season toggle controls
-- Enrich media entries with poster art, synopses, genres, and metadata from TMDB (The Movie Database)
-- Discover and add new shows/movies to their library via TMDB search
-- Mark favorites and rewatches
+TVTime is a **self-hosted, personal media tracker** — a local replacement for the TVTime cloud service. It lets a single user import their historical TVTime GDPR/list exports, enrich them with metadata from The Movie Database (TMDB), and manage their movie and TV show watch history through a polished React frontend.
 
 ### Target Users
 
-A **single user** who previously used the TVTime mobile app and wants to self-host their watch history data with full control. There is no multi-user support, no authentication system, and no authorization layer.
+A single power-user who exported their data from TVTime and wants to:
+- Own and control their watch history locally.
+- Browse, filter, and search their library of thousands of titles.
+- Track which episodes and movies they've watched, re-watched, or favorited.
+- Add new titles from TMDB search.
 
-### Business Purpose
+### Business Purpose of Each Feature
 
-The application solves three problems:
-
-1. **Data Sovereignty** — Owns your watch history data locally rather than on TVTime's servers
-2. **Data Enrichment** — Augments raw GDPR export data with rich TMDB metadata (posters, genres, overviews)
-3. **Continued Tracking** — Provides an interactive UI to continue tracking shows and movies without the TVTime app
+| Feature | Business Need |
+|---|---|
+| **Data Import** | Migrate years of watch history from TVTime exports into a normalized local database. |
+| **TMDB Enrichment** | Backfill missing metadata (posters, genres, runtimes, episode names) that the export doesn't include. |
+| **Library Browsing** | Give the user a fast, filterable view of their massive library (hundreds of shows, hundreds of movies). |
+| **Watch Tracking** | Let the user mark episodes and movies as watched/unwatched, with full audit logging. |
+| **Favorite/Rewatch Tracking** | Surface titles the user has rewatched or favorited for quick access. |
+| **TMDB Search & Add** | Discover and add new titles not already in the library. |
+| **Dashboard Stats** | Provide a high-level summary ("You've watched X episodes across Y shows"). |
+| **Dark/Light Theme** | Personal preference UX for comfortable browsing. |
 
 ---
 
 ## 2. Tech Stack & Dependencies
 
-### Backend
+### Backend (Python)
 
-| Component | Technology | Version/Notes |
+| Dependency | Purpose | File |
 |---|---|---|
-| Web Framework | FastAPI | Python async web framework |
-| ORM | SQLAlchemy | Declarative models, `sessionmaker` pattern |
-| Database | PostgreSQL 15 (Alpine) | Dockerized via `docker-compose.yml` |
-| Migrations | Alembic | Single baseline migration |
-| Data Processing | Pandas | CSV parsing for GDPR imports |
-| HTTP Client | Requests | TMDB API calls with retry logic |
-| Env Management | python-dotenv | `.env` file loading |
-| ASGI Server | Uvicorn | With `--reload` for development |
-| Python | 3.12+ | Required minimum |
+| `fastapi` | REST API framework | `app/main.py` |
+| `uvicorn[standard]` | ASGI server | CLI invocation |
+| `sqlalchemy` | ORM and query builder | `app/db/models.py`, `app/db/database.py` |
+| `psycopg2-binary` | PostgreSQL driver | `app/db/database.py` |
+| `alembic` | Database migrations | `alembic/` |
+| `python-dotenv` | `.env` loading | `app/db/database.py`, `app/services/tmdb_client.py` |
+| `pandas` | CSV parsing for GDPR imports | `scripts/import_data.py` |
+| `requests` | HTTP client for TMDB API | `app/services/tmdb_client.py` |
+| `python-dateutil` | Flexible date parsing | `scripts/import_data.py` |
 
-**File:** `requirements.txt`
-```
-fastapi, uvicorn[standard], sqlalchemy, psycopg2-binary, alembic, python-dotenv, pandas, requests
-```
+### Frontend (TypeScript/React)
 
-### Frontend
-
-| Component | Technology | Version |
+| Dependency | Purpose | File |
 |---|---|---|
-| Framework | Next.js | 16.3.2 (App Router) |
-| UI Library | React | 19.2.8 |
-| Language | TypeScript | 5.x |
-| Icons | Lucide React | 1.33.0 |
-| Styling | Vanilla CSS + CSS Modules | Custom design system |
-| Fonts | Inter + JetBrains Mono | Google Fonts CDN |
-
-**File:** `frontend/package.json`
+| `next` 16.3.2 | React framework (App Router) | `frontend/package.json` |
+| `react` / `react-dom` 19.2.8 | UI library | `frontend/package.json` |
+| `lucide-react` | Icon library | `frontend/src/components/*.tsx` |
+| `typescript` ^5 | Type safety | `frontend/tsconfig.json` |
 
 ### Infrastructure
 
-| Component | Technology |
-|---|---|
-| Database Container | Docker Compose (Postgres 15 Alpine) |
-| Persistent Storage | Docker named volume `tvtime_postgres_data` |
+| Tool | Purpose | File |
+|---|---|---|
+| PostgreSQL 15-alpine | Primary database | `docker-compose.yml` |
+| Docker Compose | Database container management | `docker-compose.yml` |
+
+### Environment Variables
+
+Defined in `.env` (template at `.env.example`):
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string (e.g., `postgresql://postgres:postgres@localhost:5432/tvtime`) |
+| `TMDB_API_KEY` | Yes | API key for TMDB metadata enrichment |
+| `POSTGRES_USER` | Docker | Docker Compose DB user |
+| `POSTGRES_PASSWORD` | Docker | Docker Compose DB password |
+| `POSTGRES_DB` | Docker | Docker Compose DB name |
+
+Frontend env (in `frontend/.env.local`):
+
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Yes | Backend API base URL (e.g., `http://localhost:8000/api`) |
 
 ---
 
-## 3. Repository Structure
+## 3. Repository Map
 
 ```
 TVTime/
-├── app/                          # Backend Python package
-│   ├── __init__.py               # Package initializer
-│   ├── main.py                   # FastAPI app entry point, CORS, router registration
-│   ├── schemas.py                # Pydantic request/response models
+├── app/                          # FastAPI backend application
+│   ├── __init__.py               # Package marker
+│   ├── main.py                   # Entry point: FastAPI app, CORS, router inclusion, health check
+│   ├── schemas.py                # Pydantic models for request/response serialization
 │   ├── db/
-│   │   ├── database.py           # SQLAlchemy engine, session factory, get_db dependency
-│   │   └── models.py             # ORM model definitions (Show, Episode, Movie)
+│   │   ├── database.py           # SQLAlchemy engine, SessionLocal, get_db dependency
+│   │   └── models.py             # 16-table ORM schema (Show, Movie, Episode, WatchLog, etc.)
 │   ├── routers/
-│   │   ├── dashboard.py          # GET /api/dashboard/stats
-│   │   ├── library.py            # GET /api/search, POST /api/library/add, POST /api/library/refresh-failed
-│   │   ├── movies.py             # CRUD endpoints for movies
-│   │   └── shows.py              # CRUD endpoints for shows and episodes
+│   │   ├── shows.py              # CRUD + watch tracking for TV shows, seasons, episodes
+│   │   ├── movies.py             # CRUD + watch tracking for movies
+│   │   ├── dashboard.py          # Read-only aggregated statistics
+│   │   └── library.py            # TMDB search + add-to-library + refresh-failed
 │   └── services/
-│       ├── tmdb_client.py        # TMDB API session factory, genre fetcher, external ID resolver
-│       └── tmdb_sync.py          # Bulk and single-item TMDB metadata sync logic
-│
-├── frontend/                     # Next.js 16 frontend
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── layout.tsx        # Root layout with nav bar, search, theme toggle
-│   │   │   ├── page.tsx          # Dashboard home page (SSR)
-│   │   │   ├── globals.css       # Complete design system (CSS variables, dark mode)
-│   │   │   ├── shows/page.tsx    # Shows listing page (CSR)
-│   │   │   └── movies/page.tsx   # Movies listing page (CSR)
-│   │   ├── components/
-│   │   │   ├── Dropdown.tsx      # Reusable dropdown for filters/sort
-│   │   │   ├── MediaCard.tsx     # Poster card for grid display
-│   │   │   ├── MediaDetailsHeader.tsx  # Detail view header with actions
-│   │   │   ├── MediaModal.tsx    # Modal wrapper for detail views
-│   │   │   ├── RefreshButton.tsx # TMDB metadata re-sync trigger
-│   │   │   ├── SearchBar.tsx     # TMDB search with add-to-library
-│   │   │   ├── SearchBar.module.css  # Scoped styles for SearchBar
-│   │   │   ├── SeasonList.tsx    # Expandable season/episode list with watch toggles
-│   │   │   └── ThemeToggle.tsx   # Light/dark theme switcher
-│   │   ├── hooks/
-│   │   │   ├── useMovies.ts      # Movie data fetching, filtering, sorting
-│   │   │   └── useShows.ts       # Show data fetching, filtering, sorting
-│   │   └── types/
-│   │       └── media.ts          # TypeScript interfaces (Show, Episode, Movie, etc.)
-│   └── package.json
-│
-├── scripts/                      # Data import scripts (gitignored)
-│   ├── gdpr_parsers.py           # Core GDPR CSV parsing logic
-│   ├── import_gdpr.py            # Main GDPR import orchestrator
-│   ├── import_movies.py          # Movie-specific GDPR import
-│   ├── import_export.py          # JSON export importer (alternative pipeline)
-│   ├── import_utils.py           # Shared utilities (safe_int, safe_date, SessionLocal)
-│   ├── migrate.py                # Ad-hoc schema migration (legacy)
-│   ├── reset_db.py               # Database wipe utility (legacy)
-│   └── test_tmdb.py              # TMDB API smoke test
+│       ├── tmdb_client.py        # HTTP session with retry logic, genre fetching, external ID lookup
+│       └── tmdb_sync.py          # Full metadata sync (show→seasons→episodes, movie details)
 │
 ├── alembic/                      # Database migrations
-│   ├── env.py                    # Migration environment config
+│   ├── env.py                    # Alembic environment (loads .env, targets app.db.models.Base)
 │   └── versions/
-│       └── 99eb1953ff3d_baseline.py  # Initial schema (shows, episodes, movies)
+│       └── 5f67dfe889e1_full_schema_consolidation.py  # Single consolidated migration
 │
-├── gdpr/                         # GDPR CSV data files (gitignored, 62 files)
-├── export/                       # TVTime JSON export data (gitignored)
+├── scripts/
+│   ├── import_data.py            # Monolithic data importer (movies, shows, lists, ratings from exports)
+│   ├── reset_db.py               # Drops and recreates public schema
+│   └── test_tmdb.py              # Quick TMDB API connectivity test
+│
+├── frontend/                     # Next.js React frontend
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── globals.css       # Design system: CSS variables, typography, components
+│   │   │   ├── layout.tsx        # Root layout: nav bar, search, theme toggle
+│   │   │   ├── page.tsx          # Dashboard: server-side stats fetch
+│   │   │   ├── shows/page.tsx    # Shows grid: filters, infinite scroll, modal
+│   │   │   └── movies/page.tsx   # Movies grid: filters, infinite scroll, modal
+│   │   ├── components/
+│   │   │   ├── MediaCard.tsx     # Poster card for grid display
+│   │   │   ├── MediaModal.tsx    # Detail modal (fetches show/movie detail API)
+│   │   │   ├── MediaDetailsHeader.tsx  # Modal header: poster, tags, favorite, watch toggle
+│   │   │   ├── SeasonList.tsx    # Accordion for seasons/episodes with watch toggles
+│   │   │   ├── SearchBar.tsx     # Global TMDB search with add-to-library
+│   │   │   ├── Dropdown.tsx      # Reusable filter dropdown
+│   │   │   ├── ThemeToggle.tsx   # Light/dark mode toggle
+│   │   │   ├── RefreshButton.tsx # Re-sync failed TMDB metadata
+│   │   │   └── SearchBar.module.css  # Scoped styles for SearchBar
+│   │   ├── hooks/
+│   │   │   ├── useShows.ts       # Data fetching + filtering + sorting for shows
+│   │   │   └── useMovies.ts      # Data fetching + filtering + sorting for movies
+│   │   └── types/
+│   │       └── media.ts          # TypeScript interfaces (Show, Movie, Episode, Season)
+│   ├── package.json
+│   └── next.config.ts
+│
+├── export/                       # TVTime JSON list exports (user-provided)
+├── gdpr/                         # TVTime GDPR CSV exports (user-provided)
 ├── docs/
-│   ├── design.md                 # Figma-inspired design system specification
-│   └── notes.md                  # TODO list, bugs, planned features
-│
-├── docker-compose.yml            # PostgreSQL container definition
+│   ├── design.md                 # Frontend design specification (tokens, rules)
+│   └── notes.md                  # Developer TODO list, bug tracker, roadmap
+├── docker-compose.yml            # PostgreSQL container
 ├── requirements.txt              # Python dependencies
-├── .env / .env.example           # Environment configuration
-├── .gitignore                    # Excludes gdpr/, export/, docs/, scripts/, venv/
-└── README.md                     # Setup and usage instructions
+├── .env.example                  # Environment variable template
+└── README.md                     # Project documentation
 ```
-
-### Key Observations About Structure
-
-- `scripts/` and `docs/` are **gitignored** — they exist locally but are not version-controlled
-- `gdpr/` contains 62 CSV files from TVTime's GDPR data export
-- `export/` contains JSON export files from TVTime (an alternative data source)
-- Two **parallel import pipelines** exist: GDPR CSV-based (`scripts/import_gdpr.py`) and JSON-based (`scripts/import_export.py`)
 
 ---
 
 ## 4. System Architecture
 
-### Architecture Pattern
-
-The application follows a **two-tier client-server architecture** with a clear API boundary:
+### Architecture Diagram
 
 ```mermaid
-graph TD
-    subgraph "Frontend - Next.js 16"
-        A["SSR Dashboard Page"] --> |fetch| API
-        B["CSR Shows Page"] --> |fetch| API
-        C["CSR Movies Page"] --> |fetch| API
-        D["SearchBar Component"] --> |fetch| API
-        E["MediaModal Component"] --> |fetch| API
-        F["RefreshButton"] --> |fetch| API
+graph TB
+    subgraph "User Browser"
+        FE["Next.js Frontend<br/>:3000"]
     end
 
-    subgraph "Backend - FastAPI"
-        API["FastAPI App :8000"]
-        API --> R1["shows router"]
-        API --> R2["movies router"]
-        API --> R3["dashboard router"]
-        API --> R4["library router"]
-        R1 --> DB["PostgreSQL :5432"]
-        R2 --> DB
-        R3 --> DB
-        R4 --> DB
-        R4 --> TMDB["TMDB API v3"]
-        R4 --> SYNC["tmdb_sync service"]
-        SYNC --> TMDB
-        SYNC --> DB
+    subgraph "Backend"
+        API["FastAPI Server<br/>:8000"]
+        SYNC["TMDB Sync Service"]
     end
 
-    subgraph "Import Pipeline - CLI"
-        IMP1["import_gdpr.py"] --> |CSV parsing| DB
-        IMP2["import_movies.py"] --> |CSV parsing| DB
-        IMP3["import_export.py"] --> |JSON parsing| DB
-        TMDB_CLI["tmdb_sync.py __main__"] --> TMDB
-        TMDB_CLI --> DB
+    subgraph "External"
+        TMDB["TMDB API<br/>api.themoviedb.org"]
     end
+
+    subgraph "Infrastructure"
+        DB[("PostgreSQL 15<br/>:5432")]
+    end
+
+    subgraph "One-Time Scripts"
+        IMP["import_data.py"]
+        RST["reset_db.py"]
+    end
+
+    FE -->|"REST API<br/>/api/*"| API
+    API -->|"SQLAlchemy ORM"| DB
+    API -->|"Sync calls"| TMDB
+    SYNC -->|"Batch sync"| TMDB
+    SYNC -->|"Direct ORM"| DB
+    IMP -->|"Direct ORM"| DB
+    RST -->|"DROP SCHEMA"| DB
+
+    style FE fill:#2563eb,color:#fff
+    style API fill:#059669,color:#fff
+    style DB fill:#d97706,color:#fff
+    style TMDB fill:#dc2626,color:#fff
+```
+
+### Data Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant FE as Next.js
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    participant TMDB as TMDB API
+
+    Note over U,TMDB: Typical Browse Flow
+    U->>FE: Visit /shows
+    FE->>API: GET /api/shows?limit=5000
+    API->>DB: Query shows + genres (selectinload)
+    API->>DB: Query episode stats (batch)
+    DB-->>API: Shows + stats
+    API-->>FE: JSON array of ShowResponse
+    FE-->>U: Render poster grid
+
+    Note over U,TMDB: Search & Add Flow
+    U->>FE: Type in search bar
+    FE->>API: GET /api/search?q=...
+    API->>TMDB: GET /3/search/multi
+    TMDB-->>API: Search results
+    API->>DB: Check in_library for each
+    API-->>FE: Annotated results
+    U->>FE: Click "Add"
+    FE->>API: POST /api/library/add
+    API->>DB: INSERT placeholder
+    API->>TMDB: GET /3/tv/{id} (sync)
+    TMDB-->>API: Full metadata
+    API->>DB: UPDATE with metadata
+    API-->>FE: {status: "success"}
 ```
 
 ### Key Architectural Decisions
 
-1. **No Authentication** — Single-user, local-only deployment. CORS is locked to `http://localhost:3000`.
-2. **Server-Side Rendering only for Dashboard** — The home page (`/`) uses Next.js SSR to fetch stats. All other pages are Client-Side Rendered (`"use client"`).
-3. **Background Tasks for TMDB Sync** — When adding items via search, FastAPI's `BackgroundTasks` performs the TMDB enrichment asynchronously.
-4. **Optimistic UI Updates** — The frontend updates local state immediately after API calls succeed, without refetching the full list.
-5. **No Caching Layer** — All queries hit PostgreSQL directly. No Redis, no in-memory cache.
-6. **Dual Import System** — Two independent import paths exist (GDPR CSV and JSON export), each with different schemas and assumptions.
+1. **Strictly Decoupled**: Frontend and backend are separate processes. The frontend is a pure API consumer with no server-side mutations.
+2. **No Authentication**: Designed for single-user, localhost-only usage. No JWT, no RBAC.
+3. **Eager Loading Pattern**: The frontend fetches the **entire library** (up to 5000 items) in a single API call, then filters/sorts client-side. This avoids server-side pagination complexity but requires efficient client-side rendering.
+4. **Derived/Cached Fields**: Episode `is_watched`, `watched_count`, and `last_watched_at` are cached on the row for read performance, but the true source of truth is always the watch log tables.
+5. **Single Consolidated Migration**: The schema has been consolidated into a single Alembic migration (`5f67dfe889e1`), rather than incremental migrations.
 
 ---
 
-## 5. Data Flow & Integration Map
-
-### User Request Flow
-
-```mermaid
-sequenceDiagram
-    participant U as User Browser
-    participant FE as Next.js Frontend
-    participant BE as FastAPI Backend
-    participant DB as PostgreSQL
-    participant TMDB as TMDB API
-
-    Note over U,FE: Page Load
-    U->>FE: Navigate to /shows
-    FE->>BE: GET /api/shows?limit=5000
-    BE->>DB: SELECT * FROM shows ORDER BY title
-    DB-->>BE: Show rows
-    BE-->>FE: JSON array of ShowResponse
-    FE-->>U: Render media grid
-
-    Note over U,FE: View Details
-    U->>FE: Click on show card
-    FE->>BE: GET /api/shows/{id}
-    BE->>DB: SELECT show + episodes
-    DB-->>BE: Show + episode rows
-    BE-->>FE: ShowDetailResponse with episodes
-    FE-->>U: Render modal with season list
-
-    Note over U,FE: Toggle Episode Watched
-    U->>FE: Click episode watched button
-    FE->>BE: POST /api/episodes/{id}/watched
-    BE->>DB: Toggle is_watched, update show status
-    DB-->>BE: Updated state
-    BE-->>FE: JSON with is_watched and show_status
-    FE-->>U: Update UI optimistically
-
-    Note over U,FE: Search and Add
-    U->>FE: Type in search bar
-    FE->>BE: GET /api/search?q=query
-    BE->>TMDB: GET /3/search/multi
-    TMDB-->>BE: Search results
-    BE->>DB: Check if each result exists
-    BE-->>FE: Results with in_library flags
-    U->>FE: Click Add on result
-    FE->>BE: POST /api/library/add
-    BE->>DB: INSERT placeholder record
-    BE->>BE: Schedule background TMDB sync
-    BE-->>FE: status success
-    BE->>TMDB: Background: Fetch full metadata
-    BE->>DB: Background: Update record with metadata
-```
-
-### TMDB Integration
-
-The application uses **TMDB API v3** (key-based auth) for:
-
-| Endpoint | Purpose | Called By |
-|---|---|---|
-| `GET /3/search/multi` | Search movies and TV shows | `library.py` `search_tmdb()` |
-| `GET /3/find/{external_id}` | Resolve TVDB/IMDB IDs to TMDB IDs | `tmdb_client.py` `find_tmdb_id()` |
-| `GET /3/genre/{media_type}/list` | Fetch genre ID-to-name mapping | `tmdb_client.py` `fetch_genres()` |
-| `GET /3/tv/{tmdb_id}` | Fetch full TV show details | `tmdb_sync.py` `sync_single_show()` |
-| `GET /3/tv/{tmdb_id}/season/{n}` | Fetch season episode details | `tmdb_sync.py` `sync_single_show()` |
-| `GET /3/movie/{tmdb_id}` | Fetch full movie details | `tmdb_sync.py` `sync_single_movie()` |
-
-**Rate limiting strategy:** `time.sleep(0.05)` between requests + `urllib3.Retry` with exponential backoff on 429/5xx responses.
-
----
-
-## 6. Database Schema
+## 5. Database Schema
 
 ### Entity-Relationship Diagram
 
 ```mermaid
 erDiagram
     SHOWS {
-        int id PK
-        text uuid UK
-        int tvdb_id UK
-        text imdb_id
+        bigint id PK
+        uuid uuid UK
+        bigint tv_time_show_id UK
+        bigint tvdb_id UK
+        text imdb_id UK
+        bigint tmdb_id UK
         text title
+        text overview
+        text poster_path
+        smallint year
         text status
         bool is_favorite
-        int tmdb_id UK
-        text poster_path
-        text overview
-        text genres
-        int year
-        int total_episodes
+        bool is_followed
+        bool is_removed
+        timestamp removed_at
+        timestamp followed_at
         text language
         text country
-        int watched_count
-        datetime created_at
-    }
-    EPISODES {
-        int id PK
-        int show_id FK
-        int tvdb_id UK
-        int season_number
-        int episode_number
-        text name
-        bool is_special
-        bool is_watched
-        datetime watched_at
-        int watched_count
-        datetime air_date
-    }
-    MOVIES {
-        int id PK
-        text uuid UK
-        int tvdb_id UK
-        text imdb_id UK
-        text title
-        int year
-        bool is_watched
-        bool is_favorite
-        datetime watched_at
-        int watched_count
-        int tmdb_id UK
-        text poster_path
-        text overview
-        text genres
-        text language
-        text country
-        datetime created_at
+        timestamp created_at
     }
 
-    SHOWS ||--o{ EPISODES : "has"
+    SEASONS {
+        bigint id PK
+        bigint show_id FK
+        smallint season_number
+        bool is_specials
+        text name
+        text overview
+        text poster_path
+    }
+
+    EPISODES {
+        bigint id PK
+        bigint season_id FK
+        bigint tvdb_id UK
+        bigint tmdb_id UK
+        smallint episode_number
+        text name
+        date air_date
+        bool is_special
+        int runtime
+        bool is_watched
+        timestamp last_watched_at
+        int watched_count
+    }
+
+    MOVIES {
+        bigint id PK
+        uuid uuid UK
+        bigint tv_time_movie_id UK
+        bigint tvdb_id UK
+        text imdb_id UK
+        bigint tmdb_id UK
+        text title
+        smallint year
+        text overview
+        text poster_path
+        bool is_favorite
+        bool is_followed
+        bool is_removed
+        timestamp removed_at
+        bool is_watched
+        timestamp last_watched_at
+        int watched_count
+        int runtime
+        text language
+        text country
+        timestamp created_at
+    }
+
+    GENRES {
+        int id PK
+        text name UK
+    }
+
+    EPISODE_WATCH_LOG {
+        bigint id PK
+        bigint episode_id FK
+        timestamp watched_at
+        bool is_rewatch
+        bool is_backfilled
+        text source
+        text raw_key UK
+    }
+
+    MOVIE_WATCH_LOG {
+        bigint id PK
+        bigint movie_id FK
+        timestamp watched_at
+        bool is_rewatch
+        bool is_backfilled
+        text source
+        text raw_key UK
+    }
+
+    EPISODE_RATINGS {
+        bigint id PK
+        bigint episode_id FK
+        numeric rating_value
+        timestamp voted_at
+        text source_vote_key UK
+    }
+
+    MOVIE_RATINGS {
+        bigint id PK
+        bigint movie_id FK
+        numeric rating_value
+        timestamp voted_at
+        text source_vote_key UK
+    }
+
+    SHOW_REACTIONS {
+        bigint id PK
+        bigint show_id FK
+        smallint emotion_id
+        int count
+    }
+
+    MOVIE_REACTIONS {
+        bigint id PK
+        bigint movie_id FK
+        smallint emotion_id
+        int count
+    }
+
+    COMMENTS {
+        bigint id PK
+        text comment_type
+        bigint show_id FK
+        bigint movie_id FK
+        text message
+        timestamp created_at
+    }
+
+    LISTS {
+        bigint id PK
+        uuid tv_time_list_id UK
+        text name
+        text description
+        bool is_public
+        timestamp created_at
+    }
+
+    LIST_ITEMS {
+        bigint id PK
+        bigint list_id FK
+        text item_type
+        uuid tv_time_uuid
+        text external_title
+        bigint show_id FK
+        bigint movie_id FK
+        int custom_order
+    }
+
+    SHOWS ||--o{ SEASONS : "has"
+    SEASONS ||--o{ EPISODES : "has"
+    EPISODES ||--o{ EPISODE_WATCH_LOG : "tracked by"
+    EPISODES ||--o{ EPISODE_RATINGS : "rated by"
+    MOVIES ||--o{ MOVIE_WATCH_LOG : "tracked by"
+    MOVIES ||--o{ MOVIE_RATINGS : "rated by"
+    SHOWS ||--o{ SHOW_REACTIONS : "reacted to"
+    MOVIES ||--o{ MOVIE_REACTIONS : "reacted to"
+    SHOWS }o--o{ GENRES : "show_genres"
+    MOVIES }o--o{ GENRES : "movie_genres"
+    LISTS ||--o{ LIST_ITEMS : "contains"
+    LIST_ITEMS }o--o| SHOWS : "links"
+    LIST_ITEMS }o--o| MOVIES : "links"
+    COMMENTS }o--o| SHOWS : "about"
+    COMMENTS }o--o| MOVIES : "about"
 ```
 
-### Active Tables (Baseline Migration `99eb1953ff3d`)
+### Table Count: 16 Tables
 
-Only **3 tables** are created by the Alembic migration:
+| # | Table | Purpose | Source of Truth? |
+|---|---|---|---|
+| 1 | `shows` | TV show master records | Yes |
+| 2 | `seasons` | Season containers | Yes |
+| 3 | `episodes` | Episode records with **cached** watch state | Partially — `is_watched`, `watched_count`, `last_watched_at` are caches |
+| 4 | `movies` | Movie master records with **cached** watch state | Partially — same caveat |
+| 5 | `genres` | Shared genre lookup | Yes |
+| 6 | `show_genres` | M2M association | Yes |
+| 7 | `movie_genres` | M2M association | Yes |
+| 8 | `episode_watch_log` | **Source of truth** for episode watches | **Yes — canonical watch data** |
+| 9 | `movie_watch_log` | **Source of truth** for movie watches | **Yes — canonical watch data** |
+| 10 | `episode_ratings` | 1–5 star ratings for episodes | Yes |
+| 11 | `movie_ratings` | 1–5 star ratings for movies | Yes |
+| 12 | `show_reactions` | Emoji-style reactions on shows | Yes |
+| 13 | `movie_reactions` | Emoji-style reactions on movies | Yes |
+| 14 | `comments` | User comments (likes/reports) | Yes |
+| 15 | `lists` | Custom user-created lists | Yes |
+| 16 | `list_items` | Items within lists | Yes |
 
-1. **`shows`** — TV show metadata with TMDB enrichment fields
-2. **`episodes`** — Individual episodes linked to shows via foreign key
-3. **`movies`** — Movie metadata with TMDB enrichment fields
+### Key Constraints
 
-### Indexes
-
-| Table | Column(s) | Type |
+| Constraint | Location | Rule |
 |---|---|---|
-| shows | id | non-unique |
-| shows | uuid | unique |
-| shows | tvdb_id | unique |
-| shows | tmdb_id | unique |
-| shows | imdb_id | non-unique |
-| episodes | id | non-unique |
-| episodes | tvdb_id | unique |
-| movies | id | non-unique |
-| movies | uuid | unique |
-| movies | tvdb_id | unique |
-| movies | tmdb_id | unique |
-| movies | imdb_id | unique |
+| `chk_show_status` | `shows.status` | Must be one of: `up_to_date`, `continuing`, `stopped`, `not_started_yet`, `watch_later` |
+| `chk_ep_watch_source` | `episode_watch_log.source` | Must be: `json_export`, `gdpr_csv`, `manual`, `app` |
+| `chk_movie_watch_source` | `movie_watch_log.source` | Must be: `json_export`, `gdpr_csv`, `manual`, `app` |
+| `chk_comment_target` | `comments` | Exactly one of `show_id` or `movie_id` must be non-null |
+| `chk_comment_type` | `comments.comment_type` | Must be: `like`, `comment`, `report` |
+| `chk_list_item_type` | `list_items.item_type` | Must be: `show`, `movie` |
+| `chk_list_item_show` | `list_items` | If `item_type='show'`, then `movie_id` must be null |
+| `chk_list_item_movie` | `list_items` | If `item_type='movie'`, then `show_id` must be null |
+| `uq_show_season` | `seasons` | `(show_id, season_number)` must be unique |
+| `uq_season_episode` | `episodes` | `(season_id, episode_number)` must be unique |
+| `uq_show_reaction` | `show_reactions` | `(show_id, emotion_id)` must be unique |
+| `uq_movie_reaction` | `movie_reactions` | `(movie_id, emotion_id)` must be unique |
+| `uq_list_item_uuid` | `list_items` | `(list_id, tv_time_uuid)` must be unique |
 
-### Schema Discrepancy (CRITICAL)
+### Performance Indexes
 
-**The GDPR import scripts reference models that DO NOT exist in `app/db/models.py` or the Alembic migration.**
+| Index | Table | Columns | Filter |
+|---|---|---|---|
+| `ix_shows_active_id` | `shows` | `id` | `WHERE is_removed = false` (partial) |
+| `ix_movies_active_id` | `movies` | `id` | `WHERE is_removed = false` (partial) |
+| `ix_episode_watch_log_episode_id` | `episode_watch_log` | `episode_id` | — |
+| `ix_episode_watch_log_watched_at` | `episode_watch_log` | `watched_at` | — |
+| `ix_episode_watch_log_episode_watched_at` | `episode_watch_log` | `(episode_id, watched_at)` | — |
+| `ix_movie_watch_log_movie_id` | `movie_watch_log` | `movie_id` | — |
+| `ix_movie_watch_log_watched_at` | `movie_watch_log` | `watched_at` | — |
+| `ix_movie_watch_log_movie_watched_at` | `movie_watch_log` | `(movie_id, watched_at)` | — |
+| `ix_list_items_show_id` | `list_items` | `show_id` | — |
+| `ix_list_items_movie_id` | `list_items` | `movie_id` | — |
 
-The import scripts import these non-existent models:
+### Soft-Delete Pattern
 
-| Import Script | Missing Model | Referenced In |
-|---|---|---|
-| `scripts/gdpr_parsers.py` | `WatchLog` | `import_watch_logs()` |
-| `scripts/gdpr_parsers.py` | `Rating` | `import_ratings_and_comments()` |
-| `scripts/gdpr_parsers.py` | `Comment` | `import_ratings_and_comments()` |
-| `scripts/gdpr_parsers.py` | `ShowReaction` | `import_ratings_and_comments()` |
-| `scripts/import_gdpr.py` | `ShowReaction` | `main()` — imports reactions |
-| `scripts/import_movies.py` | `MovieWatchLog` | `main()` — imports movie watch logs |
-| `scripts/import_movies.py` | `Comment` | `main()` — links comments to movies |
-
-Additionally, `scripts/gdpr_parsers.py` references `Show` fields (`tv_time_show_id`, `is_followed`, `is_archived`, `is_favorited`, `followed_at`) that do not exist on the current `Show` model, and `scripts/import_movies.py` references `Movie` fields (`tv_time_movie_id`, `is_followed`, `entity_uuid`, `runtime`) that do not exist on the current `Movie` model.
-
-**Implication:** The GDPR CSV import pipeline (`scripts/import_gdpr.py`, `scripts/import_movies.py`) **will fail at runtime** against the current schema. Only the JSON export import pipeline (`scripts/import_export.py`) is compatible with the current 3-table schema, though even that script uses a legacy import path (`from app.database` and `from app.models` instead of `from app.db.database` and `from app.db.models`).
-
-### Show Status Values
-
-The `shows.status` field uses these string values:
-
-| Value | Meaning | Set By |
-|---|---|---|
-| `up_to_date` | All non-special episodes watched | `_update_show_status()` auto-calculation |
-| `continuing` | Not all episodes watched (default for new) | `_update_show_status()` / library add |
-| `stopped` | User stopped watching | GDPR import |
-| `not_started_yet` | Added but not started | GDPR import |
-| `watch_later` | Queued for future | GDPR import |
+Shows and movies use `is_removed` + `removed_at` for soft-deletes. All list/browse queries filter `WHERE is_removed = false`. The partial indexes (`ix_shows_active_id`, `ix_movies_active_id`) optimize these filtered queries.
 
 ---
 
-## 7. Feature-by-Feature Analysis
+## 6. Backend Deep Dive
 
-### Feature 1: Dashboard / Home Page
+### Entry Point: `app/main.py`
 
-**Purpose:** Provides a landing page with aggregate statistics about the user's library.
+- Creates the `FastAPI` app with title `"TVTime API"`.
+- Configures CORS to allow the Next.js frontend at `FRONTEND_URL` (defaults to `http://localhost:3000`).
+- Mounts four routers, all under `/api` prefix:
+  - `movies_router` → `/api/movies/*`
+  - `shows_router` → `/api/shows/*` and `/api/episodes/*`
+  - `dashboard_router` → `/api/dashboard/*`
+  - `library_router` → `/api/search`, `/api/library/*`
+- Two root endpoints: `GET /` (welcome message) and `GET /health` (DB connectivity check).
 
-**Business Need:** Gives the user an at-a-glance summary of their viewing habits and quick navigation to browse their library.
+### Database Layer: `app/db/database.py`
 
-**Technical Implementation:**
+- Loads `DATABASE_URL` from `.env`.
+- Creates a synchronous SQLAlchemy `engine` (no async).
+- `SessionLocal` is configured with `autocommit=False, autoflush=False`.
+- `get_db()` is a generator dependency that yields a session and closes it in `finally`.
 
-| Layer | File | Details |
+### Pydantic Schemas: `app/schemas.py`
+
+All schemas use `ConfigDict(from_attributes=True)` for ORM compatibility. Key schemas:
+
+| Schema | Used For |
+|---|---|
+| `ShowResponse` | List items in show grid. Includes computed `watched_episode_count`, `total_episode_count`, `is_rewatched`. |
+| `ShowDetailResponse` | Extends ShowResponse with nested `seasons` (which contain `episodes`). |
+| `MovieResponse` | List items in movie grid. |
+| `MovieDetailResponse` | Extends MovieResponse (currently empty extension). |
+| `EpisodeResponse` | Individual episode within a season. Includes `season_number` (injected at serialization). |
+| `SeasonResponse` | Season with nested episodes. |
+| `SearchAddRequest` | POST body for adding items: `{tmdb_id, media_type}`. |
+| `GenreResponse` | `{id, name}` |
+| `WatchLogResponse` | Watch log entry. |
+| `RatingResponse` | Rating entry. |
+| `ListResponse` / `ListItemResponse` | List and its items. |
+
+### Router: `app/routers/shows.py`
+
+**Internal helper functions:**
+
+| Function | Purpose |
+|---|---|
+| `_get_show_stats(db, show_ids)` | Batch-computes total/watched episode counts for a list of show IDs. Excludes specials. Uses `func.count`, `func.sum(case(...))`, and `func.max` for `is_rewatched` detection. |
+| `_serialize_show(show, stats_map)` | Converts ORM Show to dict, injects genres as string list and computed stats. |
+| `_update_show_status(show_id, db)` | Re-evaluates show status after watch state changes. If all episodes watched → `up_to_date`. If was `up_to_date` but not all → `continuing`. Commits internally. Swallows errors to avoid breaking the parent request. |
+
+**Endpoints:**
+
+| Endpoint | Method | Description |
 |---|---|---|
-| Route | `app/routers/dashboard.py` | `GET /api/dashboard/stats` |
-| Frontend | `frontend/src/app/page.tsx` | Server-side rendered (async component) |
+| `/api/shows` | GET | List all non-removed shows with genre eagloading and batch stats. Max 5000. |
+| `/api/shows/{show_id}` | GET | Full detail with nested seasons→episodes. Eagloads genres, seasons, and episodes. |
+| `/api/episodes/{episode_id}/watched` | POST | Toggle single episode watched. Creates `EpisodeWatchLog` on watch. Re-computes show status. |
+| `/api/shows/{show_id}/seasons/{season_id}/watched` | POST | Batch toggle all episodes in a season. Creates logs for each. Re-computes show status. |
+| `/api/shows/{id}/favorite` | POST | Toggle show favorite. |
 
-**How it works:**
-1. `page.tsx` is an **async Server Component** — it calls `getStats()` at render time using `fetch('http://127.0.0.1:8000/api/dashboard/stats', { cache: 'no-store' })`
-2. The backend computes 4 aggregate values:
-   - `shows`: `COUNT(*)` on `shows` table
-   - `movies`: `COUNT(*)` on `movies` table
-   - `total_episodes_watched`: `COUNT(*)` where `episodes.is_watched = True`
-   - `total_movies_watched`: `SUM(movies.watched_count)`
-3. The page displays the stats in a hero section with links to `/shows` and `/movies`
+### Router: `app/routers/movies.py`
 
-**Edge cases:**
-- If the backend is unreachable, `stats` is `null` and a fallback message is shown
-- `SUM(movies.watched_count)` returns `None` when the table is empty — the route handles this with a `if result else 0` guard
+Prefixed at `/movies` within the router, so final paths are `/api/movies/*`.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/movies` | GET | List all non-removed movies with genres. Max 5000. |
+| `/api/movies/{movie_id}` | GET | Single movie detail. |
+| `/api/movies/{movie_id}/watched` | POST | Toggle movie watched. Creates `MovieWatchLog` on watch. Updates cached fields. |
+| `/api/movies/{id}/favorite` | POST | Toggle movie favorite. |
+
+### Router: `app/routers/dashboard.py`
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/dashboard/stats` | GET | Returns `{shows, movies, total_episodes_watched, total_movies_watched}`. Counts only non-removed items. |
+
+> **Subtlety**: `total_episodes_watched` counts episodes where `is_watched=True` (the cache), while `total_movies_watched` sums `watched_count` across all movies. These are slightly different semantics — episodes count distinct watches, movies count total watch events including rewatches.
+
+### Router: `app/routers/library.py`
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/search` | GET | Searches TMDB via `/3/search/multi`. Filters to `movie` and `tv` results. Annotates each with `in_library` by checking the local DB. |
+| `/api/library/add` | POST | Creates a placeholder record, then **synchronously** calls `sync_single_show` or `sync_single_movie` to pull full metadata. On sync failure, deletes the placeholder and propagates the error. |
+| `/api/library/refresh-failed` | POST | Finds items stuck with `title == "Loading..."` and re-queues background syncs. |
+
+> **CRITICAL BUG in `refresh-failed`**: References `background_sync_item` function which was removed. This endpoint will throw a `NameError` at runtime. See [Known Issues](#15-known-issues--roadmap).
 
 ---
 
-### Feature 2: Show Library
+## 7. Frontend Deep Dive
 
-**Purpose:** Browse, filter, sort, and manage all tracked TV shows.
+### Framework & Routing
 
-**Business Need:** Central hub for viewing the user's complete TV show collection with rich filtering by status, genre, language, and country.
+- **Next.js 16.3.2** with the **App Router** (`app/` directory convention).
+- Three routes:
+  - `/` → `app/page.tsx` (Dashboard — **Server Component**, SSR fetch)
+  - `/shows` → `app/shows/page.tsx` (Shows grid — **Client Component**)
+  - `/movies` → `app/movies/page.tsx` (Movies grid — **Client Component**)
 
-**Technical Implementation:**
+### Root Layout: `app/layout.tsx`
 
-| Layer | File | Details |
+- Injects a blocking `<script>` in `<head>` to read `localStorage('theme')` and set `data-theme` attribute before paint — prevents FOUC (flash of unstyled content) on theme switch.
+- Renders the sticky `<nav>` with: logo link, SearchBar, Movies link, Shows link, ThemeToggle, RefreshButton.
+- `suppressHydrationWarning` on `<html>` because the theme script modifies the DOM before React hydrates.
+
+### Dashboard Page: `app/page.tsx`
+
+- **Server Component** that `await`s `getStats()` to SSR the watch statistics.
+- Fetches from `NEXT_PUBLIC_API_URL/dashboard/stats` with `cache: 'no-store'` (always fresh).
+- Renders a hero section with a summary sentence and CTAs to browse shows/movies.
+
+### Shows Page: `app/shows/page.tsx`
+
+- **Client Component** (`"use client"`).
+- Uses `useShows()` hook for all data fetching/filtering/sorting.
+- **Virtual Scrolling** via `IntersectionObserver`:
+  - Initially renders 50 items.
+  - When a sentinel `<div>` enters the viewport (200px rootMargin), loads 50 more.
+  - Resets to 50 when any filter/sort changes.
+- Filter bar with pill buttons: `All | Watching | Up to Date | Haven't Started | Stopped | Favorites | Rewatched`.
+- Dropdown filters for: Genre, Language, Country, Sort order.
+- Each card opens a `MediaModal` when clicked.
+
+### Movies Page: `app/movies/page.tsx`
+
+- Nearly identical structure to Shows page.
+- Filter pills: `All | Watched | Not Watched | Favorites | Rewatched`.
+- Same infinite-scroll pattern, dropdown filters, and MediaModal integration.
+
+### Component Architecture
+
+```mermaid
+graph TD
+    Layout["RootLayout"]
+    Layout --> Nav["top-nav"]
+    Nav --> SearchBar
+    Nav --> ThemeToggle
+    Nav --> RefreshButton
+    Layout --> Page["Page Content"]
+
+    Page --> ShowsPage
+    Page --> MoviesPage
+    Page --> DashboardPage
+
+    ShowsPage --> useShows["useShows() hook"]
+    ShowsPage --> MediaCard
+    ShowsPage --> MediaModal
+    MoviesPage --> useMovies["useMovies() hook"]
+    MoviesPage --> MediaCard2["MediaCard"]
+    MoviesPage --> MediaModal2["MediaModal"]
+
+    MediaModal --> MediaDetailsHeader
+    MediaModal --> SeasonList
+
+    SearchBar --> MediaModal3["MediaModal (for in-library)"]
+    SearchBar --> PreviewModal["Preview Modal (for not in library)"]
+
+    style useShows fill:#2563eb,color:#fff
+    style useMovies fill:#2563eb,color:#fff
+```
+
+### Component Details
+
+#### `MediaCard.tsx`
+- Pure presentational. Renders a poster image (from `https://image.tmdb.org/t/p/w500{poster_path}`) with year and primary genre.
+- Falls back to "No Image" placeholder.
+- Delegates click handling to parent via `onClick` prop.
+
+#### `MediaModal.tsx`
+- State container for viewing full details of a show or movie.
+- Fetches `GET /api/{type}s/{id}` when opened.
+- Supports Escape key to close.
+- Renders `MediaDetailsHeader` and (for shows) `SeasonList`.
+
+#### `MediaDetailsHeader.tsx`
+- Displays poster, title, overview, metadata pills (watch count, runtime, year, language, country).
+- **Action buttons**:
+  - Favorite toggle (POST to `/api/{type}s/{id}/favorite`). Updates local state directly.
+  - Movie watched toggle (POST to `/api/movies/{id}/watched`). Shows confirmation dialog when un-watching.
+  - TMDB link (opens in new tab).
+- Optimistic-ish UI: waits for API response, then updates local React state.
+
+#### `SeasonList.tsx`
+- Renders an accordion list of seasons sorted by season_number (specials pushed to end).
+- Auto-expands the first season on mount.
+- **Episode watched toggle**: POST to `/api/episodes/{id}/watched`. Deep-updates the nested state tree (Show → Seasons → Episodes) to avoid re-fetching.
+- **Season watched toggle**: POST to `/api/shows/{id}/seasons/{seasonId}/watched`. Applies the same deep state update for all episodes in the season.
+- Confirmation dialogs before un-watching.
+
+#### `SearchBar.tsx`
+- Global search in the nav bar.
+- **Debounced** (300ms delay) — queries `GET /api/search?q=...`.
+- Renders a dropdown of results with poster thumbnails.
+- For items **in library**: opens `MediaModal` with the `local_id`.
+- For items **not in library**: opens a preview modal showing basic TMDB data and an "Add to Library" button.
+- `handleAdd()` calls `POST /api/library/add`, tracks loading via `addingIds` Set, and dispatches `window.dispatchEvent(new Event('library-updated'))` event (implied by the hook listener pattern — though the actual `dispatchEvent` call isn't in SearchBar, the hooks listen for it).
+
+#### `Dropdown.tsx`
+- Reusable dropdown with click-outside handling.
+- Renders a positioned menu of options.
+- Supports an optional `prefix` (e.g., "Sort: Recently Added").
+
+#### `ThemeToggle.tsx`
+- Reads initial theme from `localStorage` or system `prefers-color-scheme`.
+- Toggles `data-theme` attribute on `<html>` and persists to `localStorage`.
+- Shows moon icon (light mode) or sun icon (dark mode).
+
+#### `RefreshButton.tsx`
+- Calls `POST /api/library/refresh-failed` to re-queue failed TMDB syncs.
+- Shows loading spinner, success count, or error state with auto-reset after 4 seconds.
+
+### Data Hooks
+
+#### `useShows.ts`
+
+- Fetches `GET /api/shows?limit=5000` on mount.
+- Listens for `window 'library-updated'` custom event to re-fetch.
+- Provides reactive filter/sort state:
+  - **Filters**: All, Watching (`status=continuing`), Haven't Started (`status=not_started_yet|watch_later`), Stopped (`status=stopped`), Up to Date (`status=up_to_date`), Favorites (`is_favorite`), Rewatched (`is_rewatched`).
+  - **Sorts**: Recently Added (`by id desc`), A-Z, Year Newest, Year Oldest.
+  - **Dropdown filters**: Genre, Language, Country (derived from the loaded dataset).
+- All filtering/sorting is memoized via `useMemo`.
+
+#### `useMovies.ts`
+
+- Identical pattern to `useShows`.
+- Filters: All, Watched, Not Watched, Favorites, Rewatched (`watched_count > 1`).
+
+### TypeScript Types: `types/media.ts`
+
+Mirrors the backend Pydantic schemas:
+
+| Type | Key Fields | Notes |
 |---|---|---|
-| Route | `app/routers/shows.py` | `GET /api/shows`, `GET /api/shows/{id}` |
-| Frontend Page | `frontend/src/app/shows/page.tsx` | Client-side rendered |
-| Data Hook | `frontend/src/hooks/useShows.ts` | Fetching, filtering, sorting logic |
-| Display | `MediaCard.tsx`, `MediaModal.tsx`, `MediaDetailsHeader.tsx`, `SeasonList.tsx` | Shared components |
-
-**How it works:**
-1. On mount, `useShows()` fetches `GET /api/shows?limit=5000` — **all shows are loaded at once**
-2. Filtering and sorting happen **entirely client-side** via `useMemo`:
-   - Status filters: All, Watching, Up to Date, Haven't Started, Stopped, Favorites, Rewatches
-   - Metadata filters: Genre, Language, Country (dynamically extracted from loaded data)
-   - Sort options: Recently Added (by `id` descending), A-Z, Year (Newest), Year (Oldest)
-3. Clicking a card opens `MediaModal` which fetches `GET /api/shows/{id}` for full details with episodes
-4. `SeasonList` groups episodes by `season_number` and renders expandable accordion sections
-
-**Sub-features on show detail:**
-- **Toggle episode watched:** `POST /api/episodes/{episode_id}/watched` — flips `is_watched`, increments `watched_count` if marking as watched, then calls `_update_show_status()` to recalculate the show's status
-- **Toggle season watched:** `POST /api/shows/{show_id}/seasons/{season_number}/watched` — if all episodes in season are watched, marks all unwatched; otherwise marks all watched
-- **Toggle favorite:** `POST /api/shows/{id}/favorite` — flips `is_favorite` boolean
-- **Toggle rewatch:** `POST /api/shows/{id}/rewatch` — toggles `watched_count` between 1 and 2 (binary toggle, not an increment)
+| `Show` | id, title, tmdb_id, poster_path, genres, year, total_episode_count, watched_episode_count, status, is_favorite, is_rewatched | `status` is a string matching the DB constraint |
+| `Episode` | id, season_number, episode_number, name, is_watched, watched_at, air_date, runtime | `season_number` is injected by the API serializer |
+| `Season` | id, season_number, is_specials, name, episodes | Contains nested `Episode[]` |
+| `ShowDetail` | extends Show + seasons: Season[] | Used in modal |
+| `Movie` | id, title, tmdb_id, poster_path, genres, year, is_watched, is_favorite, watched_count, runtime | `watched_count` drives rewatch detection |
+| `MovieDetail` | extends Movie | Currently empty extension |
 
 ---
 
-### Feature 3: Movie Library
+## 8. Data Ingestion Pipeline
 
-**Purpose:** Browse, filter, sort, and manage all tracked movies.
+### Overview
 
-**Business Need:** Same as show library but for movies, with appropriate movie-specific filtering (Watched/Not Watched instead of status-based).
+The import pipeline (`scripts/import_data.py`) is a **one-time batch process** that reads TVTime JSON exports and GDPR CSVs, then populates the 16-table schema.
 
-**Technical Implementation:**
-
-| Layer | File | Details |
-|---|---|---|
-| Route | `app/routers/movies.py` | `GET /api/movies`, `GET /api/movies/{id}`, plus action endpoints |
-| Frontend Page | `frontend/src/app/movies/page.tsx` | Client-side rendered |
-| Data Hook | `frontend/src/hooks/useMovies.ts` | Fetching, filtering, sorting logic |
-
-**How it works:**
-- Structurally identical to Show Library but with movie-specific filters: All, Watched, Not Watched, Favorites, Rewatches
-- `GET /api/movies` uses `prefix="/movies"` on the router, so the full path is `/api/movies`
-
-**Sub-features on movie detail:**
-- **Toggle watched:** `POST /api/movies/{movie_id}/watched` — flips `is_watched`, increments `watched_count` if marking as watched
-- **Toggle favorite:** `POST /api/movies/{id}/favorite`
-- **Toggle rewatch:** `POST /api/movies/{id}/rewatch` — same binary toggle pattern as shows. **Additionally sets `is_watched = True`** when toggling rewatch on (unlike shows)
-
----
-
-### Feature 4: TMDB Search and Library Add
-
-**Purpose:** Discover new movies and TV shows via TMDB and add them to the local library.
-
-**Business Need:** Allows the user to grow their library beyond what was in the original TVTime export, treating this as a living media tracker.
-
-**Technical Implementation:**
-
-| Layer | File | Details |
-|---|---|---|
-| Route | `app/routers/library.py` | `GET /api/search`, `POST /api/library/add` |
-| Frontend | `frontend/src/components/SearchBar.tsx` | Global search bar in nav |
-
-**How it works:**
-1. User types in the global `SearchBar` (min 3 characters, debounced 500ms)
-2. Frontend calls `GET /api/search?q={query}`
-3. Backend proxies to `TMDB /3/search/multi`, filters to `movie` and `tv` types only
-4. For each result, backend checks if `tmdb_id` exists in the local `movies` or `shows` table, setting `in_library: true/false`
-5. Results display in a dropdown with "Add" or "In Library" buttons
-6. Clicking "Add" calls `POST /api/library/add` with `{tmdb_id, media_type}`
-7. Backend inserts a **placeholder record** with `title="Loading..."` and the `tmdb_id`
-8. A `BackgroundTask` is queued to call `sync_single_show()` or `sync_single_movie()` which fetches full metadata from TMDB and updates the record
-
-**Placeholder handling:** Items stuck at `title="Loading..."` indicate failed TMDB sync. The RefreshButton addresses this.
-
----
-
-### Feature 5: TMDB Metadata Sync
-
-**Purpose:** Enrich database records with posters, overviews, genres, episode lists, and other metadata from TMDB.
-
-**Business Need:** The raw GDPR export contains only show/movie titles and watch dates. TMDB enrichment makes the library visually browsable with posters and useful metadata.
-
-**Technical Implementation:**
-
-| Layer | File | Details |
-|---|---|---|
-| Service | `app/services/tmdb_sync.py` | `sync_single_show()`, `sync_single_movie()`, `sync_tmdb()` |
-| Client | `app/services/tmdb_client.py` | HTTP session factory, genre fetcher, external ID resolver |
-| CLI Entry | `python -m app.services.tmdb_sync` | Bulk sync all shows and movies |
-| Background | `app/routers/library.py` | `background_sync_item()` via FastAPI BackgroundTasks |
-| UI Trigger | `frontend/src/components/RefreshButton.tsx` | Retry failed syncs |
-
-**Sync flow for a show (`sync_single_show()`):**
-1. If no `tmdb_id`: try resolving via `tvdb_id` then `imdb_id` using the TMDB find API
-2. If `tmdb_id` found: fetch `/3/tv/{tmdb_id}` for show-level metadata
-3. Update show fields: `poster_path`, `overview`, `title`, `genres`, `year`, `total_episodes`, `language`, `country`
-4. For each season in TMDB response:
-   - If episode count matches local DB count AND all have `air_date`: skip (optimization)
-   - Otherwise: fetch `/3/tv/{tmdb_id}/season/{n}` for episode details
-   - Upsert episodes: update existing by `(season_number, episode_number)` key, create new ones as unwatched
-
-**Sync flow for a movie (`sync_single_movie()`):**
-1. If no `tmdb_id`: try resolving via `imdb_id` then `tvdb_id` using the find API
-2. If `tmdb_id` found: fetch `/3/movie/{tmdb_id}` for full metadata
-3. Update fields: `poster_path`, `overview`, `title`, `genres`, `year`, `language`, `country`
-
-**Refresh failed items (`POST /api/library/refresh-failed`):**
-- Queries for all movies/shows where `title == "Loading..."`
-- Queues each for background re-sync
-
----
-
-### Feature 6: Dark/Light Theme
-
-**Purpose:** Visual theme switching with persistence.
-
-**Business Need:** User comfort and accessibility across different lighting environments.
-
-**Technical Implementation:**
-
-| Layer | File | Details |
-|---|---|---|
-| Component | `frontend/src/components/ThemeToggle.tsx` | Client-side toggle |
-| Styles | `frontend/src/app/globals.css` | CSS custom properties under `:root` and `[data-theme='dark']` |
-| Flash prevention | `frontend/src/app/layout.tsx` | Inline script in head reads localStorage before paint |
-
-**How it works:**
-1. An inline script in `<head>` (before React hydration) reads `localStorage.theme` and sets `data-theme` attribute on `<html>`, preventing flash of wrong theme
-2. `ThemeToggle` component syncs React state with `localStorage` and `document.documentElement.setAttribute`
-3. All colors are defined as CSS custom properties that switch between `:root` (light) and `[data-theme='dark']` selectors
-
----
-
-### Feature 7: GDPR Data Import Pipeline
-
-**Purpose:** Import historical watch data from TVTime's GDPR CSV exports.
-
-**Business Need:** The primary data ingestion mechanism — allows users to migrate their complete TVTime history.
-
-**Technical Implementation:**
-
-| Script | Purpose | Source Files |
-|---|---|---|
-| `scripts/import_gdpr.py` | Orchestrator: shows, episodes, watch logs, ratings/comments, reactions | Multiple GDPR CSVs |
-| `scripts/import_movies.py` | Movie import with tracking data cross-reference | `users-customization-prod-data.csv`, `tracking-prod-records.csv` |
-| `scripts/gdpr_parsers.py` | Core parsing logic for shows, episodes, watch logs, ratings, comments | Various GDPR CSVs |
-| `scripts/import_utils.py` | `safe_int()`, `safe_date()`, `SessionLocal` | Utility |
-
-**CRITICAL: This pipeline is currently broken** — it references models and fields not present in the active schema. See Schema Discrepancy in Section 6.
-
-**Alternative:** `scripts/import_export.py` imports from TVTime's JSON export format (files in `export/`). This script also has broken imports (`from app.database` instead of `from app.db.database`) but is structurally simpler and closer to the current schema.
-
----
-
-## 8. Cross-Feature Interaction Map
+### Import Flow
 
 ```mermaid
 graph LR
-    subgraph "Data Ingestion"
-        GDPR["GDPR Import"] --> DB["Database"]
-        JSON["JSON Import"] --> DB
-    end
-
-    subgraph "Data Enrichment"
-        SYNC["TMDB Sync CLI"] --> TMDB["TMDB API"]
-        SYNC --> DB
-        BG["Background Sync"] --> TMDB
-        BG --> DB
-    end
-
-    subgraph "User-Facing Features"
-        DASH["Dashboard"] --> DB
-        SHOWS["Show Library"] --> DB
-        MOVIES["Movie Library"] --> DB
-        SEARCH["Search"] --> TMDB
-        SEARCH --> DB
-        SEARCH -.->|triggers| BG
-        REFRESH["Refresh Button"] -.->|triggers| BG
-    end
-
-    SHOWS --> MODAL["Media Modal"]
-    MOVIES --> MODAL
-    MODAL --> ACTIONS["Toggle Actions"]
-    ACTIONS --> DB
+    A["export/*.json"] --> B["import_movies()"]
+    A --> C["import_shows()"]
+    A --> D["import_lists()"]
+    E["gdpr/*.csv"] --> F["import_ratings()"]
+    B --> DB[("PostgreSQL")]
+    C --> DB
+    D --> DB
+    F --> DB
 ```
 
-### Feature Interdependencies
+### Import Order (Critical)
 
-| Feature A | Feature B | Interaction |
-|---|---|---|
-| TMDB Search | Library Add | Search results feed into the add-to-library flow |
-| Library Add | TMDB Sync | Adding triggers background metadata sync |
-| TMDB Sync | Show/Movie Display | Sync populates poster_path, genres, overview that cards display |
-| Episode Watch Toggle | Show Status | Toggling episodes triggers `_update_show_status()` to recalculate show status |
-| Dashboard Stats | Shows and Movies | Dashboard aggregates across both tables |
-| Refresh Button | TMDB Sync | Retriggers sync for `title="Loading..."` items |
-| Theme Toggle | All Pages | CSS variables cascade to all components |
-| GDPR Import | TMDB Sync | Import creates records without metadata; sync enriches them |
+1. **Movies first** — because lists may reference movies by UUID.
+2. **Shows second** — because lists may reference shows by TVDB ID.
+3. **Lists third** — needs movies and shows to exist for FK resolution.
+4. **Ratings last** — needs episodes to exist for FK resolution.
+
+### `import_movies(db)`
+
+- **Source**: `export/tvtime-movies-2026-07-13.json`
+- For each movie: creates a `Movie` record, then generates `MovieWatchLog` entries based on `rewatch_count + 1`.
+- Watch logs are marked `source='json_export'`, `is_backfilled=True`.
+- `raw_key` format: `export-movie-{uuid}-{i}` (ensures idempotency via unique constraint).
+
+### `import_shows(db)`
+
+- **Source**: `export/tvtime-series-2026-07-13.json`
+- Creates the full hierarchy: `Show` → `Season` → `Episode` → `EpisodeWatchLog`.
+- Handles **duplicate episodes** in the export data by tracking `seen_eps` per season. If a duplicate appears with watch data that the original lacked, it updates the original and adds the log.
+- Episode `is_watched` and `watched_count` are seeded from the export, but are technically cached fields.
+- `raw_key` format: `export-ep-{tvdb_id}-{i}`.
+
+### `import_lists(db)`
+
+- **Source**: `export/tvtime-lists-2026-07-13.json`
+- Creates `List` and `ListItem` records.
+- Maps `item_type: "series"` → `"show"` (TVTime uses "series" terminology).
+- Links items to existing movies/shows by UUID (movies) or TVDB ID (shows). If no match found, the item is still created as an orphan.
+- Generates a dummy UUID for show list items since the export doesn't provide one (needed to satisfy `list_items.tv_time_uuid` NOT NULL).
+
+### `import_ratings(db)`
+
+- **Source**: `gdpr/ratings-3-prod-episode_votes.csv`
+- Parses `vote_key` to extract the 1–5 rating value (format: `prefix-5`).
+- Looks up episodes by `tvdb_id`. Only creates ratings for episodes that exist in the DB.
+
+### Hardcoded File Paths
+
+> **WARNING**: File paths in `import_data.py` are hardcoded with specific date stamps:
+> - `export/tvtime-movies-2026-07-13.json`
+> - `export/tvtime-series-2026-07-13.json`
+> - `export/tvtime-lists-2026-07-13.json`
+> - `gdpr/ratings-3-prod-episode_votes.csv`
+>
+> These must match the actual filenames of the user's exports.
 
 ---
 
-## 9. Frontend Architecture
+## 9. TMDB Integration
 
-### Rendering Strategy
+### Architecture
 
-| Page | Rendering | Reason |
+Two modules handle TMDB:
+
+| Module | Role | Invocation |
 |---|---|---|
-| `/` (Dashboard) | SSR (async Server Component) | Stats are pre-rendered for fast initial load |
-| `/shows` | CSR (`"use client"`) | Interactive filters, sorting, modal state |
-| `/movies` | CSR (`"use client"`) | Interactive filters, sorting, modal state |
+| `app/services/tmdb_client.py` | Low-level HTTP: session with retry, genre lists, external ID lookup | Called by `tmdb_sync.py` and `library.py` |
+| `app/services/tmdb_sync.py` | High-level sync: downloads metadata, seasons, episodes, genres | Called by `library.py` (single item) or CLI (batch) |
 
-### Component Tree
+### TMDB Client (`tmdb_client.py`)
 
-```
-RootLayout (layout.tsx) — Server Component
-├── <nav> Top Navigation Bar
-│   ├── Logo link (/)
-│   ├── SearchBar (client) — TMDB search with add functionality
-│   ├── Movies link (/movies)
-│   ├── Shows link (/shows)
-│   ├── ThemeToggle (client) — Dark/light mode
-│   └── RefreshButton (client) — Retry failed TMDB syncs
-└── {children}
-    ├── Home (page.tsx) — Server Component (dashboard stats)
-    ├── ShowsPage (shows/page.tsx) — Client Component
-    │   ├── Filter bar (status tabs + genre/language/country/sort dropdowns)
-    │   ├── MediaCard grid (show cards)
-    │   └── MediaModal
-    │       ├── MediaDetailsHeader (poster, metadata, favorite/rewatch toggles)
-    │       └── SeasonList (expandable seasons with episode watch toggles)
-    └── MoviesPage (movies/page.tsx) — Client Component
-        ├── Filter bar
-        ├── MediaCard grid (movie cards)
-        └── MediaModal
-            └── MediaDetailsHeader (poster, metadata, watched/favorite/rewatch toggles)
-```
+- **Resilient session**: `HTTPAdapter` with `Retry(total=5, backoff_factor=1)` on status codes `429, 500, 502, 503, 504`.
+- **`fetch_genres(session, media_type)`**: Returns `{genre_id: genre_name}` map for "movie" or "tv".
+- **`find_tmdb_id(session, external_id, source)`**: Uses TMDB's `/find/{id}` endpoint to convert TVDB/IMDB IDs to TMDB IDs.
 
-### State Management
+### TMDB Sync (`tmdb_sync.py`)
 
-There is **no global state management** (no Redux, Context, Zustand). State is managed locally:
+#### `sync_single_show(show, session, db, tv_genres=None)`
 
-- **Page-level state:** Filter, sort selections, selected item ID (via `useState`)
-- **Data fetching state:** Loaded data arrays, loading flags (via custom hooks `useShows`/`useMovies`)
-- **Modal state:** Detail data fetched on-demand when modal opens (in `MediaModal`)
-- **Theme state:** `localStorage` + DOM attribute (in `ThemeToggle`)
+1. If `show.tmdb_id` is missing, attempts resolution via TVDB ID → IMDB ID → TMDB `/find` API.
+2. Fetches `GET /3/tv/{tmdb_id}?append_to_response=external_ids` to get core metadata.
+3. Updates: `poster_path`, `overview`, `title`, `imdb_id`, `year`, `language`, `country`.
+4. Resolves genres via `get_or_create_genre()` — commits each new genre immediately.
+5. Iterates over seasons from the TMDB response:
+   - Creates new `Season` records for any missing season numbers.
+   - For each season, fetches `GET /3/tv/{tmdb_id}/season/{n}` to get episodes.
+   - Creates new `Episode` records or updates existing ones with `name`, `air_date`, `runtime`.
+6. **Rate limiting**: `time.sleep(0.05)` between requests (20 req/sec max).
+7. Commits incrementally after each major step.
 
-### Design System
+#### `sync_single_movie(movie, session, db, movie_genres=None)`
 
-The CSS design system (`globals.css`) is derived from a **Figma marketing page analysis** documented in `docs/design.md`. Key characteristics:
+1. Same TMDB ID resolution pattern as shows.
+2. Fetches `GET /3/movie/{tmdb_id}` for metadata.
+3. Updates: `poster_path`, `overview`, `title`, `imdb_id`, `year`, `language`, `country`, `runtime`.
+4. Same genre resolution pattern.
 
-- **Monochrome core** with light/dark mode support via CSS custom properties
-- **Inter** sans-serif + **JetBrains Mono** monospace font pairing
-- **Pill-shaped** buttons and tabs (`border-radius: 50px`)
-- **Card-based** media grid with hover elevation effects
-- **Spacing scale:** 1px, 4px, 8px, 12px, 16px, 24px, 32px, 48px
-- **Typography scale:** caption (12px), body-sm (16px), body (18px), body-lg (20px), headline (26px), display-lg (64px), display-xl (86px)
+#### `sync_tmdb()` (Batch CLI)
 
-### TMDB Image URLs
+- Run via `python -m app.services.tmdb_sync`.
+- Queries all shows and movies, syncs each one sequentially.
+- Uses its own `SessionLocal()` — not injected via FastAPI dependency.
 
-Poster images are constructed as: `https://image.tmdb.org/t/p/w500{poster_path}`
+### Genre Resolution: `get_or_create_genre(db, genre_name)`
 
-Where `poster_path` is stored as a relative path like `/abc123.jpg`. The `w500` size is used for card displays; `w92` is used in search results.
+- Queries for existing `Genre` by name, creates if missing.
+- **Commits inside the function** — this means the caller's transaction is broken into segments. This is intentional to ensure genre IDs are immediately available for the M2M relationship.
 
 ---
 
-## 10. API Reference
+## 10. Feature-by-Feature Analysis
 
-### Base URL: `http://127.0.0.1:8000/api`
+### Feature 1: Library Browsing
 
-| Method | Path | Description | Request Body | Response |
+**Business Need**: The user has hundreds of shows and movies. They need fast, filterable, sortable browsing.
+
+**Technical Implementation**:
+
+- **Entry Point**: `GET /api/shows` (or `/movies`) → `app/routers/shows.py:get_shows()`
+- **Strategy**: Load everything client-side (up to 5000 items), filter/sort via memoized hooks.
+- **Performance**:
+  - Backend uses `selectinload` for genres to avoid N+1.
+  - Batch stats query (`_get_show_stats`) uses a single GROUP BY instead of per-show queries.
+  - Frontend uses `IntersectionObserver` for progressive rendering (50 items at a time).
+- **Filters**: Status, genre, language, country (derived from loaded data).
+- **Sort**: By ID (proxy for "recently added"), title, year.
+
+### Feature 2: Watch Tracking
+
+**Business Need**: Mark episodes/movies as watched, maintain history.
+
+**Technical Implementation**:
+
+- **Entry Points**:
+  - Episode: `POST /api/episodes/{id}/watched` → `shows.py:toggle_episode_watched()`
+  - Season: `POST /api/shows/{id}/seasons/{seasonId}/watched` → `shows.py:toggle_season_watched()`
+  - Movie: `POST /api/movies/{id}/watched` → `movies.py:toggle_movie_watched()`
+- **Dual Write Pattern**: Every watch toggle updates both:
+  1. The cached fields on `episodes` or `movies` (`is_watched`, `watched_count`, `last_watched_at`).
+  2. The canonical `episode_watch_log` or `movie_watch_log` table.
+- **Side Effect**: Episode/season watches trigger `_update_show_status()` which may transition the show's status.
+- **Frontend State**: `SeasonList` and `MediaDetailsHeader` perform deep-nested React state updates to avoid re-fetching.
+
+> **Subtlety**: When toggling an episode from watched → unwatched, the code flips `is_watched` to `false` but does **not** delete the watch log entry or decrement `watched_count`. The log entry persists as historical data. The only field that changes on unwatching is `is_watched`.
+
+### Feature 3: TMDB Search & Add to Library
+
+**Business Need**: Discover and add new titles not in the imported dataset.
+
+**Technical Implementation**:
+
+- **Search**: `GET /api/search?q=...` → `library.py:search_tmdb()` → TMDB `/3/search/multi`.
+- **Add**: `POST /api/library/add` → `library.py:add_to_library()`.
+  - Creates placeholder with `title="Loading..."`.
+  - Synchronously calls `sync_single_show` or `sync_single_movie`.
+  - On failure: deletes the placeholder and returns the error.
+- **Frontend UX**:
+  - SearchBar debounces at 300ms.
+  - Results show "In Library" badge or "Add" button.
+  - In-library items open the full MediaModal.
+  - Not-in-library items open a preview modal with an "Add to Library" button.
+
+### Feature 4: Dashboard Statistics
+
+**Business Need**: At-a-glance summary of the user's watch history.
+
+**Technical Implementation**:
+
+- **Entry Point**: `GET /api/dashboard/stats` → `dashboard.py:get_dashboard_stats()`.
+- **Server-side rendered** on the frontend's `/` page.
+- Returns four counts: shows, movies, episodes watched, movies watched (including rewatches).
+
+### Feature 5: Favorite/Rewatch Tracking
+
+**Business Need**: Highlight titles the user loves or has rewatched.
+
+**Technical Implementation**:
+
+- **Favorites**: Boolean toggle on `shows.is_favorite` / `movies.is_favorite`. POST endpoints.
+- **Rewatches**: Computed, not stored.
+  - Shows: `is_rewatched = max(episodes.watched_count) > 1` (computed in `_get_show_stats`).
+  - Movies: `watched_count > 1` (stored on the movie record, filtered client-side).
+- **Frontend filter**: "Rewatched" pill in the filter bar.
+
+### Feature 6: Dark/Light Theme
+
+**Business Need**: Personal UX preference.
+
+**Technical Implementation**:
+
+- CSS variables under `:root` (light) and `[data-theme='dark']` (dark) in `globals.css`.
+- `ThemeToggle` component reads/writes `localStorage('theme')` and sets `data-theme` attribute.
+- Blocking script in `<head>` prevents flash of wrong theme on page load.
+
+### Feature 7: Data Import
+
+**Business Need**: Migrate historical TVTime data to the local database.
+
+See [Section 8: Data Ingestion Pipeline](#8-data-ingestion-pipeline).
+
+### Feature 8: TMDB Metadata Enrichment
+
+**Business Need**: The TVTime export lacks posters, genres, runtimes, episode names.
+
+See [Section 9: TMDB Integration](#9-tmdb-integration).
+
+---
+
+## 11. Cross-Feature Interaction Map
+
+```mermaid
+graph TD
+    Import["Data Import<br/>(scripts/import_data.py)"] -->|"Populates"| DB[("Database")]
+    TMDBSync["TMDB Sync<br/>(tmdb_sync.py)"] -->|"Enriches"| DB
+    LibraryAdd["Search & Add<br/>(library.py)"] -->|"Creates + Syncs"| DB
+    LibraryAdd -->|"Calls"| TMDBSync
+    ShowsAPI["Shows API<br/>(shows.py)"] -->|"Reads/Writes"| DB
+    MoviesAPI["Movies API<br/>(movies.py)"] -->|"Reads/Writes"| DB
+    DashAPI["Dashboard API<br/>(dashboard.py)"] -->|"Reads"| DB
+    RefreshFailed["Refresh Failed<br/>(library.py)"] -->|"Re-syncs"| TMDBSync
+
+    FE["Frontend"] -->|"Fetches"| ShowsAPI
+    FE -->|"Fetches"| MoviesAPI
+    FE -->|"Fetches"| DashAPI
+    FE -->|"Searches"| LibraryAdd
+    FE -->|"Triggers"| RefreshFailed
+
+    ShowsAPI -->|"Status re-eval"| ShowsAPI
+```
+
+### Key Interaction Points
+
+| From | To | Mechanism |
+|---|---|---|
+| Import → Watch Logs | Creates `EpisodeWatchLog` / `MovieWatchLog` with `source='json_export'` | Direct DB writes |
+| Library Add → TMDB Sync | Calls `sync_single_show` / `sync_single_movie` synchronously | Function call within same request |
+| Episode Watch Toggle → Show Status | `_update_show_status()` transitions status based on episode counts | Called after commit in toggle endpoint |
+| Frontend library-updated event → Data Hooks | `useShows` / `useMovies` listen for `window 'library-updated'` event | Custom DOM event |
+| Refresh Failed → TMDB Sync | Re-queues items with `title="Loading..."` | **BROKEN** — references removed function |
+
+---
+
+## 12. API Reference
+
+### Base URL
+
+`http://localhost:8000/api`
+
+### Endpoints
+
+#### Shows
+
+| Method | Path | Request | Response | Description |
 |---|---|---|---|---|
-| `GET` | `/shows` | List all shows | `?skip=0&limit=1000` (max 5000) | `ShowResponse[]` |
-| `GET` | `/shows/{show_id}` | Show detail with episodes | — | `ShowDetailResponse` |
-| `POST` | `/episodes/{episode_id}/watched` | Toggle episode watched | — | `{status, is_watched, show_status}` |
-| `POST` | `/shows/{show_id}/seasons/{season_number}/watched` | Toggle entire season | — | `{status, is_watched, show_status}` |
-| `POST` | `/shows/{id}/favorite` | Toggle show favorite | — | `{status, is_favorite}` |
-| `POST` | `/shows/{id}/rewatch` | Toggle show rewatch | — | `{status, watched_count}` |
-| `GET` | `/movies` | List all movies | `?skip=0&limit=1000` (max 5000) | `MovieResponse[]` |
-| `GET` | `/movies/{movie_id}` | Movie detail | — | `MovieDetailResponse` |
-| `POST` | `/movies/{movie_id}/watched` | Toggle movie watched | — | `{status, is_watched}` |
-| `POST` | `/movies/{id}/favorite` | Toggle movie favorite | — | `{status, is_favorite}` |
-| `POST` | `/movies/{id}/rewatch` | Toggle movie rewatch | — | `{status, watched_count, is_watched}` |
-| `GET` | `/dashboard/stats` | Aggregate statistics | — | `{shows, movies, total_episodes_watched, total_movies_watched}` |
-| `GET` | `/search` | Search TMDB | `?q=query` | `{results: [{tmdb_id, title, media_type, poster_path, year, in_library}]}` |
-| `POST` | `/library/add` | Add item from TMDB | `{tmdb_id: int, media_type: str}` | `{status: success}` |
-| `POST` | `/library/refresh-failed` | Retry failed TMDB syncs | — | `{status, movies_queued, shows_queued}` |
-| `GET` | `/` | Root welcome | — | `{message: "Welcome to TVTime API"}` |
-| `GET` | `/health` | Health check with DB test | — | `{status, database}` |
+| GET | `/shows` | `?skip=0&limit=1000` (max 5000) | `ShowResponse[]` | List non-removed shows with genres and episode stats |
+| GET | `/shows/{show_id}` | — | `ShowDetailResponse` | Full show with nested seasons/episodes |
+| POST | `/shows/{id}/favorite` | — | `{status, is_favorite}` | Toggle favorite |
+| POST | `/shows/{show_id}/seasons/{season_id}/watched` | — | `{status, is_watched, show_status}` | Batch toggle season |
+| POST | `/episodes/{episode_id}/watched` | — | `{status, is_watched, show_status}` | Toggle single episode |
 
-### Pydantic Response Schemas
+#### Movies
 
-**`ShowResponse`** — `app/schemas.py:9`
-```
-{id, title, tmdb_id?, poster_path?, overview?, genres?, year?,
- total_episodes?, language?, country?, status, is_favorite, watched_count}
-```
+| Method | Path | Request | Response | Description |
+|---|---|---|---|---|
+| GET | `/movies` | `?skip=0&limit=1000` (max 5000) | `MovieResponse[]` | List non-removed movies |
+| GET | `/movies/{movie_id}` | — | `MovieDetailResponse` | Single movie detail |
+| POST | `/movies/{movie_id}/watched` | — | `{status, is_watched}` | Toggle watched |
+| POST | `/movies/{id}/favorite` | — | `{status, is_favorite}` | Toggle favorite |
 
-**`ShowDetailResponse`** extends `ShowResponse` — adds `watched_episode_count` and `episodes: List[EpisodeResponse]`
+#### Dashboard
 
-**`EpisodeResponse`** — `app/schemas.py:27`
-```
-{id, season_number?, episode_number?, name?, is_watched, watched_at?, air_date?, is_special}
-```
+| Method | Path | Response | Description |
+|---|---|---|---|
+| GET | `/dashboard/stats` | `{shows, movies, total_episodes_watched, total_movies_watched}` | Aggregated library stats |
 
-**`MovieResponse`** — `app/schemas.py:40`
-```
-{id, title, tmdb_id?, poster_path?, overview?, genres?, year?,
- language?, country?, is_watched, is_favorite, watched_count}
-```
+#### Library / Search
 
-**`MovieDetailResponse`** extends `MovieResponse` — currently identical (pass-through).
+| Method | Path | Request | Response | Description |
+|---|---|---|---|---|
+| GET | `/search` | `?q=query` | `{results: [{tmdb_id, local_id?, title, media_type, poster_path, year, in_library, overview}]}` | Search TMDB, annotated with library status |
+| POST | `/library/add` | `{tmdb_id: int, media_type: str}` | `{status: "success"}` | Add item from TMDB |
+| POST | `/library/refresh-failed` | — | `{status, movies_queued, shows_queued}` | Re-sync failed items (**BROKEN**) |
 
-**`SearchAddRequest`** — `app/schemas.py:5`
-```
-{tmdb_id: int, media_type: str}
-```
+#### Health
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/health` | `{status: "ok"/"error", database: "connected"/error_message}` |
 
 ---
 
-## 11. Import Pipelines
+## 13. Design System
 
-### Pipeline A: JSON Export Import (`scripts/import_export.py`)
+### CSS Architecture
 
-**Data Source:** `export/tvtime-series-2026-07-13.json` and `export/tvtime-movies-2026-07-13.json`
+The design system is defined entirely in `frontend/src/app/globals.css` using CSS custom properties (variables). No utility framework (Tailwind, etc.) is used.
 
-**Status: Broken imports** — references `from app.database` and `from app.models` (should be `from app.db.database` and `from app.db.models`)
+### Design Tokens
 
-**Flow:**
-1. `import_movies()`: Reads movie JSON, creates `Movie` records with uuid, tvdb_id, imdb_id, title, year, watch status, and computed `watched_count = rewatch_count + 1`
-2. `import_shows()`: Reads series JSON, creates `Show` + nested `Episode` records. Uses `db.flush()` to get `show.id` before inserting episodes.
+#### Colors
 
-### Pipeline B: GDPR CSV Import (`scripts/import_gdpr.py` + `scripts/import_movies.py`)
+| Token | Light | Dark |
+|---|---|---|
+| `--colors-primary` | `#000000` | `#ffffff` |
+| `--colors-canvas` | `#ffffff` | `#09090b` |
+| `--colors-surface` | `#f7f7f7` | `#18181b` |
+| `--colors-surface-soft` | `#f5f5f5` | `#27272a` |
+| `--colors-hairline` | `#eaeaea` | `#3f3f46` |
+| `--colors-ink` | `#000000` | `#f4f4f5` |
+| `--colors-text-muted` | `#555555` | `#a1a1aa` |
+| `--colors-semantic-success` | `#1ea64a` | `#1ea64a` |
 
-**Data Source:** 62 CSV files in `gdpr/` directory
+#### Typography
 
-**Status: Broken models** — references `WatchLog`, `Rating`, `Comment`, `ShowReaction`, `MovieWatchLog` models and `Show`/`Movie` fields that don't exist in the current schema
+- Font stack: `Inter, system-ui, -apple-system, sans-serif`
+- Mono font: `JetBrains Mono, Courier New, monospace`
+- Display XL: 5.375rem (86px) — used for page titles
+- Body: 1.125rem (18px) — default
+- Caption: 0.75rem (12px) — metadata
 
-**Intended Flow:**
-1. `import_shows()` — Reads `followed_tv_show.csv` + `user_tv_show_data.csv` — Upserts `Show` records
-2. `import_episodes()` — Reads `seen_episode_latest.csv`, `rewatched_episode.csv`, `ratings-3-prod-episode_votes.csv` — Upserts `Episode` records
-3. `import_watch_logs()` — Reads seen/rewatched CSVs — Creates `WatchLog` records (BROKEN: model missing)
-4. `import_ratings_and_comments()` — Reads ratings CSVs + `comments-prod-comments.csv` — Creates `Rating` and `Comment` records (BROKEN: models missing)
-5. `import_movies.py` — Reads `users-customization-prod-data.csv` + `tracking-prod-records.csv` — Upserts `Movie` records, creates `MovieWatchLog` records (BROKEN: model missing)
+#### Spacing Scale
 
-**GDPR CSV files used:**
+`1px → 4px → 8px → 12px → 16px → 24px → 32px → 48px`
 
-| CSV File | Purpose |
+#### Component Classes
+
+| Class | Purpose |
 |---|---|
-| `followed_tv_show.csv` | Show follow status, names |
-| `user_tv_show_data.csv` | Show follow/favorite status |
-| `seen_episode_latest.csv` | Episode watch records |
-| `rewatched_episode.csv` | Episode rewatch records |
-| `ratings-3-prod-episode_votes.csv` | Episode ratings |
-| `ratings-live-votes.csv` | Live episode ratings |
-| `comments-prod-comments.csv` | User comments |
-| `tv_show_user_emotion_count.csv` | Show emotion reactions |
-| `users-customization-prod-data.csv` | Movie metadata |
-| `tracking-prod-records.csv` | Movie tracking/watch events |
+| `.container` | Max-width 1800px centered layout |
+| `.btn`, `.btn-primary`, `.btn-secondary` | Button styles with pill radius |
+| `.top-nav` | Sticky nav bar (56px height) |
+| `.template-card` | Poster card with hover lift effect |
+| `.pricing-tab` / `.pricing-tab-selected` | Filter pill buttons |
+| `.overlay-scrim` | Modal backdrop |
+| `.modal-card` | Modal content container |
+| `.filter-bar` | Flex container for filter pills |
 
-### Pipeline C: Bulk TMDB Sync (`python -m app.services.tmdb_sync`)
+### Design Specification
 
-**Status: Working**
-
-Iterates all `Show` and `Movie` records, enriches each with TMDB metadata. This is run **after** data import.
+A detailed design spec exists at `docs/design.md` (32KB). All frontend work should reference this document for token values, layout rules, and component patterns.
 
 ---
 
-## 12. Nuances, Subtleties & Gotchas
+## 14. Things You Must Know Before Changing Code
 
-### Things You Must Know Before Changing Code
+### Critical Invariants
 
-#### 1. Show Status Auto-Calculation is Fragile
+1. **Cached vs. Source-of-Truth Fields**: `episodes.is_watched`, `episodes.watched_count`, `episodes.last_watched_at`, and the equivalent fields on `movies` are **caches**. The real source of truth is `episode_watch_log` and `movie_watch_log`. **Never update the cache without also updating the log.** Comments in `app/db/models.py` lines 100–103 and 134–137 document this.
 
-**File:** `app/routers/shows.py` — `_update_show_status()`
+2. **Genre `get_or_create` Commits Mid-Transaction**: `tmdb_sync.py:get_or_create_genre()` calls `db.commit()` internally. This means the caller's transaction is split. If a later step fails, the genre creation **will not roll back**. This is by design (genre creation should be idempotent and durable), but be aware of it.
 
-The function only counts **non-special** episodes. If all non-special episodes are watched, it sets status to `up_to_date`. However:
-- It only transitions `up_to_date` to `continuing` (never to `stopped` or other states)
-- If a show has 0 total non-special episodes, the condition `total_eps > 0 and watched_eps >= total_eps` is False, so status never becomes `up_to_date`
-- The function is called after **every** episode and season toggle — it commits inside itself, which means a double commit when the caller also commits
+3. **Show Status Auto-Transition**: `_update_show_status()` in `shows.py` automatically changes a show's status when episode watch counts change. The rules are:
+   - All episodes watched → `up_to_date`.
+   - Was `up_to_date` but no longer → `continuing`.
+   - Other statuses are not auto-changed.
+   - This function **commits internally** and swallows errors.
 
-#### 2. Rewatch is a Binary Toggle, Not a Counter
+4. **`refresh-failed` Endpoint is Broken**: `library.py:refresh_failed()` (line 150–155) references `background_sync_item` which was removed from the codebase when the add-to-library flow was changed from async to sync. This will throw a `NameError` at runtime.
 
-**Files:** `app/routers/shows.py:84-94`, `app/routers/movies.py:48-59`
+5. **Un-watching Does Not Delete Watch Logs**: When toggling an episode or movie from watched to unwatched, the code only flips `is_watched` to `False`. It does **not** delete the `EpisodeWatchLog` or `MovieWatchLog` entry, and does **not** decrement `watched_count`. This means the watch log retains the historical record even after an unwatching action.
 
-The "rewatch" feature does **not** count rewatches. It toggles `watched_count` between 1 and 2. This is a deliberate design choice (per `docs/notes.md`: "rewatched doesn't have to be a separate button to mark — it is calculated if it has been watched more than once").
+6. **Hardcoded Import Filenames**: `scripts/import_data.py` has hardcoded file paths with date stamps (e.g., `tvtime-movies-2026-07-13.json`). Users must rename their exports or edit the script.
 
-**Movie-specific difference:** When toggling rewatch ON for a movie, it also sets `is_watched = True`. Shows do not do this.
+7. **Season/Episode Sorting is Done at Serialization Time**: The backend serializes seasons and episodes sorted by number (`season_number`, `episode_number`), but the ORM relationships don't enforce ordering. The frontend's `SeasonList` also sorts (pushing specials to the end). Don't assume order from raw DB queries.
 
-#### 3. All Data is Loaded at Once
+8. **Specials Exclusion**: Episode stats (`_get_show_stats`) explicitly exclude specials (`is_special == False`). The season-0 convention (`is_specials=True`) means these episodes don't count toward "all watched" calculations.
 
-**Files:** `frontend/src/hooks/useShows.ts`, `frontend/src/hooks/useMovies.ts`
+9. **No Cascade on Unwatch for Show Status**: If you unwatch a single episode, `_update_show_status` may transition the show from `up_to_date` → `continuing`, but it won't transition to `stopped` or other states.
 
-Both hooks fetch with `?limit=5000`. All filtering and sorting is client-side. For libraries with thousands of entries, this loads the entire dataset into browser memory on page load. There is no pagination or virtualized scrolling.
+10. **Frontend Fetches Entire Library**: Both `useShows` and `useMovies` fetch with `limit=5000`. All filtering and sorting happens client-side. If the library exceeds 5000 items, some will be silently missing.
 
-#### 4. Hardcoded Backend URL
+### Security Considerations
 
-**Every** frontend file that makes an API call uses `http://127.0.0.1:8000` as a hardcoded string. This appears in:
-- `frontend/src/app/page.tsx` (SSR fetch)
-- `frontend/src/hooks/useShows.ts`
-- `frontend/src/hooks/useMovies.ts`
-- `frontend/src/components/SearchBar.tsx`
-- `frontend/src/components/MediaModal.tsx`
-- `frontend/src/components/MediaDetailsHeader.tsx`
-- `frontend/src/components/SeasonList.tsx`
-- `frontend/src/components/RefreshButton.tsx`
+- **No authentication**. The app is designed for `localhost` only.
+- TMDB API key is stored in `.env` — ensure it's in `.gitignore`.
+- CORS is restricted to `FRONTEND_URL` (default `http://localhost:3000`).
+- No input sanitization beyond Pydantic schema validation.
+- SQL injection is mitigated by SQLAlchemy ORM usage (parameterized queries).
 
-This should be replaced with an environment variable (noted in `docs/notes.md`).
+### Performance Considerations
 
-#### 5. CORS is Locked to localhost:3000
+- The `selectinload` strategy avoids N+1 queries for genres and seasons/episodes.
+- Batch stats query (`_get_show_stats`) uses a single SQL GROUP BY.
+- Partial indexes on `is_removed=false` optimize the most common queries.
+- Composite indexes on `(episode_id, watched_at)` and `(movie_id, watched_at)` optimize watch log lookups.
+- TMDB sync uses `time.sleep(0.05)` rate limiting to stay under API limits.
+- Frontend IntersectionObserver renders in batches of 50 items.
 
-**File:** `app/main.py:14-20`
+### Gotchas for New Developers
 
-`allow_origins=["http://localhost:3000"]` — if you run the frontend on a different port or host, API calls will be blocked by CORS.
+1. **Shows router has no prefix**: Unlike the movies router (`prefix="/movies"`), the shows router has no prefix. Show endpoints are defined with the full path string (e.g., `"/shows"`, `"/episodes/{episode_id}/watched"`). Episode endpoints live on the shows router, not a separate episodes router.
 
-#### 6. No Error Handling on Detail Endpoints
+2. **`_serialize_show` and `_serialize_movie` bypass Pydantic**: These functions manually convert ORM objects to dicts by iterating over `__table__.columns`. This means adding a new column to the model requires updating the serializer only if the column has special handling (like genres).
 
-**Files:** `app/routers/shows.py:34-37`, `app/routers/movies.py:20-23`
+3. **Movies router uses `prefix="/movies"`** but shows router doesn't use a prefix. This asymmetry means show endpoints are at `/api/shows` while movie endpoints are at `/api/movies`, but the route registration logic is different.
 
-Both `get_show_detail()` and `get_movie_detail()` return `None` when the item is not found, instead of raising an `HTTPException(404)`. FastAPI will serialize `None` as a `null` JSON response with a 200 status code.
+4. **`import uuid` is done inside a function**: In `import_lists()`, `import uuid` is called inside the loop body (line 256), which is valid Python but unusual. It's used to generate dummy UUIDs for show list items.
 
-#### 7. Background Sync Creates Its Own DB Session
-
-**File:** `app/routers/library.py:12-25`
-
-`background_sync_item()` creates its own `SessionLocal()` instance rather than using FastAPI's dependency injection. This is correct because background tasks run outside the request lifecycle, but it means errors in background sync are only logged via `print()`, not returned to the caller.
-
-#### 8. TMDB Sync Skips Season Fetch When Counts Match
-
-**File:** `app/services/tmdb_sync.py:59-61`
-
-The optimization that skips season re-fetching when episode counts match and all have air dates means **episode name updates from TMDB won't be picked up** for already-synced seasons.
-
-#### 9. Genres Stored as Comma-Separated String
-
-**Files:** `app/db/models.py:22`, `app/db/models.py:72`
-
-Genres are stored as `"Action, Comedy, Drama"` — a denormalized comma-separated `Text` field, not a proper relational table. This is parsed client-side for filtering: `m.genres.split(', ')`. Changing the separator or genre names requires updates in both backend (sync) and frontend (parsing).
-
-#### 10. UUID Generation is Only Used for Library Add
-
-**File:** `app/routers/library.py:88,100`
-
-When adding items via search, a `uuid.uuid4()` is generated for the `uuid` column. But shows imported via GDPR/JSON export use their original TVTime UUIDs. The UUID field is `unique=True` but has no application-level significance beyond being a required column.
-
-#### 11. The `import_export.py` Script Uses Legacy Import Paths
-
-**File:** `scripts/import_export.py:4-5`
-
-```python
-from app.database import SessionLocal  # Should be: from app.db.database
-from app.models import Show, Episode, Movie  # Should be: from app.db.models
-```
-
-This script will fail with `ModuleNotFoundError`.
-
-#### 12. The `migrate.py` and `reset_db.py` Scripts Use Legacy Import Paths
-
-**Files:** `scripts/migrate.py:5`, `scripts/reset_db.py:1`
-
-Both import from `app.database` instead of `app.db.database`. These utility scripts will fail at runtime.
-
-#### 13. Season 0 is Sorted Last
-
-**File:** `frontend/src/components/SeasonList.tsx:14-18`
-
-Season numbers are sorted so that season 0 (Specials) appears **last** in the list, not first. Custom sort: `if (a === 0) return 1; if (b === 0) return -1;`
-
-#### 14. The Search Bar Debounce is 500ms with a 3-Character Minimum
-
-**File:** `frontend/src/components/SearchBar.tsx:36`
-
-Queries shorter than 3 characters are ignored. The debounce timer resets on every keystroke.
-
-#### 15. Poster Images Have No Fallback Beyond "No Image"
-
-**Files:** `MediaCard.tsx:23-25`
-
-If `poster_path` is `null`, a gray placeholder with "No Image" text is shown. There's no retry mechanism and no default poster image.
+5. **`datetime.utcnow()` is deprecated**: The codebase uses `datetime.utcnow()` (naive UTC) for watch log timestamps. Modern Python recommends `datetime.now(timezone.utc)` for timezone-aware datetimes.
 
 ---
 
-## 13. Technical Reference & Glossary
+## 15. Known Issues & Roadmap
 
-### Domain Glossary
+### Bugs
+
+| # | Issue | File | Severity |
+|---|---|---|---|
+| 1 | `refresh-failed` endpoint references removed `background_sync_item` function — will crash at runtime | `app/routers/library.py:150-155` | **High** |
+| 2 | Hardcoded export filenames with date stamps | `scripts/import_data.py:43,102,219` | Medium |
+| 3 | `datetime.utcnow()` deprecated, should use timezone-aware UTC | `app/routers/shows.py`, `movies.py` | Low |
+| 4 | Un-watching doesn't decrement `watched_count` or remove watch logs | `app/routers/shows.py`, `movies.py` | Medium — may cause count drift |
+| 5 | Show status transition logic doesn't handle all edge cases (e.g., `stopped` → `continuing` on new watch) | `app/routers/shows.py:55-80` | Low |
+
+### Open TODOs from `docs/notes.md`
+
+**Bugs/Fixes:**
+- Replace hardcoded values with environment variables
+- Add a post-import service to validate show statuses
+- Fix rewatch calculation semantics
+- Improve search: return in-library items in results, open modal for in-library items
+- Auto-reload library after adding new item (vs. manual page refresh)
+- Add "remove from library" option with soft-delete behavior
+- Show movie/show runtime in detail popup
+- Fix "View on IMDB" arrow direction
+- Confirmation dialogs before un-watching and deleting
+
+**Small Tweaks:**
+- Status indicator icons on poster cards (green check, red minus, blue dot)
+- Heart icon overlay for favorites
+
+**Big Tweaks:**
+- Show watch dates on movies/shows
+- Per-title edit mode (change review, dates, status, rating)
+- 5-star rating system with review text
+
+**New Features:**
+- Lists feature with horizontal scroll cards
+- `pgvector` embedding model for personalized recommendations
+
+### Roadmap from `README.md`
+
+- Custom Lists support (data already imported)
+- Granular Edits (dates, ratings, reviews)
+- Personalized Recommendations via `pgvector`
+
+---
+
+## 16. Glossary
 
 | Term | Definition |
 |---|---|
-| **TVTime** | Commercial mobile app for tracking TV shows and movies. The original data source. |
-| **GDPR Export** | Data dump that TVTime provides per EU GDPR regulations. Contains CSV files with all user data. |
-| **TMDB** | The Movie Database — open API for movie/TV metadata, posters, and episode info. |
-| **TVDB ID** | TheTVDB.com identifier. TVTime historically used TVDB IDs for shows. |
-| **IMDB ID** | IMDb identifier (format: `tt0000000`). Some TVTime records include this. |
-| **TMDB ID** | TMDB's internal identifier. The primary external ID used by this application. |
-| **Show Status** | One of: `up_to_date`, `continuing`, `stopped`, `not_started_yet`, `watch_later` |
-| **Watched Count** | For shows: binary 1 or 2 (rewatch toggle). For movies: tracks total watches but rewatch toggle is also binary. |
-| **Background Sync** | FastAPI BackgroundTasks-based TMDB metadata fetch that runs after adding an item to the library. |
-| **Color Block** | Design system term from `docs/design.md` — full-width colored panels used as section backgrounds. |
+| **TVTime** | A cloud-based TV/movie tracking service. This app replaces it locally. |
+| **TMDB** | The Movie Database — external API used for metadata enrichment. |
+| **GDPR Export** | A data export from TVTime containing CSV files (ratings, etc.). |
+| **List Export** | A JSON export from TVTime containing shows, movies, and custom lists. |
+| **Watch Log** | A timestamped record of when a user watched an episode or movie. The source of truth for watch history. |
+| **Cached/Derived Field** | A field like `is_watched` on `episodes` that duplicates data from the watch log for read performance. |
+| **Soft Delete** | Items are marked `is_removed=true` instead of being deleted. All queries filter these out. |
+| **Backfilled** | Watch log entries created from historical export data (not real-time user action). |
+| **Specials** | Season 0 episodes (behind-the-scenes, specials). Excluded from episode count stats. |
+| **Status** | A show's tracking status: `up_to_date` (fully caught up), `continuing` (still watching), `stopped`, `not_started_yet`, `watch_later`. |
+| **Sync** | The process of fetching TMDB metadata and updating local records. |
+| **Placeholder** | A record created with `title="Loading..."` during the add-to-library flow, before TMDB sync completes. |
+| **Raw Key** | A unique string on watch log entries used for idempotent imports (prevents duplicate inserts). |
+| **Emotion ID** | A numeric identifier for emoji reactions (used in `show_reactions` / `movie_reactions`). Mapping is not defined in code. |
+| **TVDB ID** | An identifier from TheTVDB.com, used in legacy TVTime exports. Often needs conversion to TMDB ID. |
+| **IMDB ID** | An IMDB identifier (e.g., `tt1234567`). |
+| **ORM** | Object-Relational Mapping — SQLAlchemy's pattern for representing DB rows as Python objects. |
+| **Selectinload** | SQLAlchemy eager-loading strategy that uses a separate `SELECT ... WHERE id IN (...)` query for related objects. Avoids N+1. |
 
-### Key Classes and Functions
+---
 
-#### Backend
+## Appendix A: Key Classes & Functions Reference
 
-| Symbol | File | Purpose |
-|---|---|---|
-| `Show` | `app/db/models.py:6` | SQLAlchemy ORM model for TV shows |
-| `Episode` | `app/db/models.py:33` | SQLAlchemy ORM model for episodes, FK to Show |
-| `Movie` | `app/db/models.py:52` | SQLAlchemy ORM model for movies |
-| `get_db()` | `app/db/database.py:15` | FastAPI dependency that yields a DB session |
-| `_update_show_status()` | `app/routers/shows.py:10` | Recalculates show status after episode toggle |
-| `sync_single_show()` | `app/services/tmdb_sync.py:7` | Fetches and applies TMDB metadata for one show |
-| `sync_single_movie()` | `app/services/tmdb_sync.py:92` | Fetches and applies TMDB metadata for one movie |
-| `sync_tmdb()` | `app/services/tmdb_sync.py:138` | Bulk sync all shows and movies |
-| `get_session()` | `app/services/tmdb_client.py:10` | Creates requests.Session with retry config |
-| `fetch_genres()` | `app/services/tmdb_client.py:21` | Fetches genre ID to name mapping from TMDB |
-| `find_tmdb_id()` | `app/services/tmdb_client.py:29` | Resolves external IDs (TVDB/IMDB) to TMDB IDs |
-| `background_sync_item()` | `app/routers/library.py:12` | Background task wrapper for single-item TMDB sync |
-| `search_tmdb()` | `app/routers/library.py:27` | TMDB multi-search with library existence check |
-| `add_to_library()` | `app/routers/library.py:81` | Creates placeholder record + schedules background sync |
-| `refresh_failed()` | `app/routers/library.py:115` | Re-syncs all items with title Loading |
+### Backend
 
-#### Frontend
-
-| Symbol | File | Purpose |
-|---|---|---|
-| `useShows()` | `hooks/useShows.ts:7` | Custom hook: fetch shows, manage filter/sort state |
-| `useMovies()` | `hooks/useMovies.ts:7` | Custom hook: fetch movies, manage filter/sort state |
-| `MediaCard` | `components/MediaCard.tsx:3` | Grid card showing poster, title, genre, year |
-| `MediaModal` | `components/MediaModal.tsx:13` | Full-screen overlay for show/movie details |
-| `MediaDetailsHeader` | `components/MediaDetailsHeader.tsx:12` | Detail header with poster, metadata, action buttons |
-| `SeasonList` | `components/SeasonList.tsx:10` | Accordion season/episode list with watch toggles |
-| `SearchBar` | `components/SearchBar.tsx:15` | TMDB search with add-to-library dropdown |
-| `ThemeToggle` | `components/ThemeToggle.tsx:5` | Light/dark mode toggle button |
-| `RefreshButton` | `components/RefreshButton.tsx:6` | Button to retry failed TMDB syncs |
-| `Dropdown` | `components/Dropdown.tsx:12` | Reusable dropdown for genre/language/country/sort filters |
-
-### Environment Variables
-
-| Variable | Required | Purpose | Example |
+| Module | Name | Type | Purpose |
 |---|---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/tvtime` |
-| `TMDB_API_KEY` | Yes (for enrichment) | TMDB API v3 key | `49c95010ef...` |
-| `POSTGRES_USER` | For Docker | PostgreSQL username | `postgres` |
-| `POSTGRES_PASSWORD` | For Docker | PostgreSQL password | `postgres` |
-| `POSTGRES_DB` | For Docker | PostgreSQL database name | `tvtime` |
+| `app/main.py` | `app` | FastAPI instance | Application entry point |
+| `app/db/database.py` | `get_db()` | Generator | FastAPI dependency for DB sessions |
+| `app/db/database.py` | `engine` | SQLAlchemy Engine | Database connection |
+| `app/db/database.py` | `Base` | DeclarativeBase | ORM base class for all models |
+| `app/db/models.py` | `Show` | ORM Model | TV show master record |
+| `app/db/models.py` | `Season` | ORM Model | Season container |
+| `app/db/models.py` | `Episode` | ORM Model | Episode with cached watch state |
+| `app/db/models.py` | `Movie` | ORM Model | Movie with cached watch state |
+| `app/db/models.py` | `Genre` | ORM Model | Shared genre lookup |
+| `app/db/models.py` | `EpisodeWatchLog` | ORM Model | Canonical episode watch records |
+| `app/db/models.py` | `MovieWatchLog` | ORM Model | Canonical movie watch records |
+| `app/db/models.py` | `EpisodeRating` | ORM Model | 1–5 episode ratings |
+| `app/db/models.py` | `MovieRating` | ORM Model | 1–5 movie ratings |
+| `app/db/models.py` | `ShowReaction` | ORM Model | Emoji reactions on shows |
+| `app/db/models.py` | `MovieReaction` | ORM Model | Emoji reactions on movies |
+| `app/db/models.py` | `Comment` | ORM Model | Comments/likes/reports |
+| `app/db/models.py` | `List` | ORM Model | Custom user lists |
+| `app/db/models.py` | `ListItem` | ORM Model | Items within a list |
+| `app/db/models.py` | `show_genres` | Association Table | M2M shows↔genres |
+| `app/db/models.py` | `movie_genres` | Association Table | M2M movies↔genres |
+| `app/routers/shows.py` | `_get_show_stats()` | Function | Batch compute episode stats |
+| `app/routers/shows.py` | `_serialize_show()` | Function | ORM→dict with genres and stats |
+| `app/routers/shows.py` | `_update_show_status()` | Function | Auto-transition show status |
+| `app/routers/movies.py` | `_serialize_movie()` | Function | ORM→dict with genres |
+| `app/services/tmdb_client.py` | `get_session()` | Function | Retry-enabled HTTP session |
+| `app/services/tmdb_client.py` | `fetch_genres()` | Function | TMDB genre map |
+| `app/services/tmdb_client.py` | `find_tmdb_id()` | Function | External ID → TMDB ID lookup |
+| `app/services/tmdb_sync.py` | `sync_single_show()` | Function | Full show metadata sync |
+| `app/services/tmdb_sync.py` | `sync_single_movie()` | Function | Full movie metadata sync |
+| `app/services/tmdb_sync.py` | `get_or_create_genre()` | Function | Idempotent genre creation |
+| `app/services/tmdb_sync.py` | `sync_tmdb()` | Function | Batch CLI sync runner |
+| `scripts/import_data.py` | `import_movies()` | Function | JSON → Movie + MovieWatchLog |
+| `scripts/import_data.py` | `import_shows()` | Function | JSON → Show/Season/Episode + WatchLog |
+| `scripts/import_data.py` | `import_lists()` | Function | JSON → List + ListItem |
+| `scripts/import_data.py` | `import_ratings()` | Function | CSV → EpisodeRating |
 
-### CLI Commands
+### Frontend
 
-| Command | Purpose |
-|---|---|
-| `docker compose up -d` | Start PostgreSQL container |
-| `docker compose down` | Stop PostgreSQL container |
-| `docker compose down -v` | Wipe database volume entirely |
-| `alembic upgrade head` | Apply database migrations |
-| `python -m scripts.import_gdpr` | Import GDPR CSV data (currently broken) |
-| `python -m scripts.import_movies` | Import GDPR movie data (currently broken) |
-| `python -m scripts.import_export` | Import JSON export data (broken imports) |
-| `python -m app.services.tmdb_sync` | Bulk TMDB metadata sync |
-| `uvicorn app.main:app --reload` | Start backend dev server |
-| `cd frontend && npm run dev` | Start frontend dev server |
-
----
-
-## 14. Planned Features & Known Issues
-
-> Source: `docs/notes.md`
-
-### Known Bugs / Fixes Needed
-
-1. **Hardcoded backend URL** — Replace `http://127.0.0.1:8000` with environment variables across all frontend files
-2. **Import status calculation** — Shows may have all episodes watched but incorrect status after import
-3. **Rewatch semantics** — Should be calculated from watch count, not a separate toggle; show is "rewatched" if any episode is rewatched
-4. **Search UX** — Search should return items already in library (with click-to-open), not just "In Library" label. Non-library items should show a preview popup before adding. "Add" button not visible in dark mode.
-5. **Library refresh on add** — New items should appear in the grid without full page refresh
-6. **Remove title** — No delete functionality exists. Notes specify: keep watch history when removing if ever watched
-7. **Missing runtime** — Show/movie duration not displayed in modal
-8. **TMDB link arrow direction** — Arrow points backward instead of forward on "View on TMDB" link
-
-### Planned Small Tweaks
-
-- Status icons on poster cards (green checkmark for watched/up-to-date, red minus for stopped, blue for watching)
-- Favorite heart icon on poster card top-left corner
-- Reusable icon components
-
-### Planned Big Features
-
-- **Watch dates display** — Show dates of viewing for movies and first/last episode dates for shows
-- **Edit capability** — Per-title editing of rating, review, status, and watch dates
-- **Rating system** — 5-star rating for movies, shows, and individual episodes with text review support
-- **Lists feature** — Import TVTime lists data from `export/` JSON. Display as horizontal scroll rows with vertical stacking. Each list shows up to 10 titles with "show all" expansion.
-- **Recommendation engine** — pgvector-based embedding model for personalized recommendations
-
-### Technical Debt
-
-- Two parallel import pipelines that don't share schema
-- Legacy scripts with broken import paths
-- No tests of any kind
-- No logging framework (uses `print()` statements)
-- No error handling middleware
-- No database connection pooling configuration
-- `docs/` and `scripts/` are gitignored — development knowledge is not version-controlled
-
----
-
-## Appendix A: File Index
-
-| Priority | Path | Type | Lines | Purpose |
-|---|---|---|---|---|
-| 3 | `app/main.py` | Entry | 37 | FastAPI app, CORS, router registration |
-| 3 | `app/db/models.py` | Model | 77 | ORM definitions: Show, Episode, Movie |
-| 3 | `app/db/database.py` | Config | 21 | Engine, session factory, get_db |
-| 3 | `app/schemas.py` | Schema | 63 | Pydantic request/response models |
-| 3 | `app/routers/shows.py` | Route | 95 | Show/episode CRUD + status logic |
-| 3 | `app/routers/movies.py` | Route | 60 | Movie CRUD |
-| 3 | `app/routers/library.py` | Route | 128 | TMDB search, add-to-library, refresh |
-| 3 | `app/routers/dashboard.py` | Route | 24 | Aggregate stats endpoint |
-| 3 | `app/services/tmdb_sync.py` | Service | 166 | TMDB metadata sync engine |
-| 2 | `app/services/tmdb_client.py` | Service | 39 | TMDB HTTP client utilities |
-| 2 | `frontend/src/app/layout.tsx` | Layout | 60 | Root layout, nav, theme flash prevention |
-| 2 | `frontend/src/app/page.tsx` | Page | 49 | SSR dashboard |
-| 2 | `frontend/src/app/shows/page.tsx` | Page | 106 | CSR shows listing |
-| 2 | `frontend/src/app/movies/page.tsx` | Page | 106 | CSR movies listing |
-| 2 | `frontend/src/hooks/useShows.ts` | Hook | 107 | Show data + filter/sort logic |
-| 2 | `frontend/src/hooks/useMovies.ts` | Hook | 104 | Movie data + filter/sort logic |
-| 2 | `frontend/src/components/SeasonList.tsx` | Component | 149 | Season accordion with watch toggles |
-| 2 | `frontend/src/components/MediaDetailsHeader.tsx` | Component | 157 | Detail header with actions |
-| 2 | `frontend/src/components/SearchBar.tsx` | Component | 143 | TMDB search + add |
-| 2 | `frontend/src/components/MediaModal.tsx` | Component | 76 | Modal wrapper |
-| 2 | `frontend/src/components/MediaCard.tsx` | Component | 36 | Poster grid card |
-| 1 | `frontend/src/components/ThemeToggle.tsx` | Component | 50 | Theme switcher |
-| 1 | `frontend/src/components/RefreshButton.tsx` | Component | 54 | Sync retry button |
-| 1 | `frontend/src/components/Dropdown.tsx` | Component | 90 | Filter dropdown |
-| 1 | `frontend/src/types/media.ts` | Types | 50 | TypeScript interfaces |
-| 1 | `frontend/src/app/globals.css` | Styles | 350 | Complete design system |
-| 1 | `frontend/src/components/SearchBar.module.css` | Styles | 129 | SearchBar scoped styles |
-| 1 | `scripts/gdpr_parsers.py` | Import | 135 | GDPR CSV parsing (broken) |
-| 1 | `scripts/import_gdpr.py` | Import | 48 | GDPR import orchestrator (broken) |
-| 1 | `scripts/import_movies.py` | Import | 141 | Movie GDPR import (broken) |
-| 1 | `scripts/import_export.py` | Import | 105 | JSON export import (broken imports) |
-| 1 | `scripts/import_utils.py` | Util | 27 | safe_int, safe_date helpers |
-| 1 | `alembic/versions/99eb1953ff3d_baseline.py` | Migration | 113 | Baseline schema |
-| 1 | `alembic/env.py` | Config | 87 | Alembic environment |
-| 1 | `docs/design.md` | Doc | 578 | Design system specification |
-| 1 | `docs/notes.md` | Doc | 53 | TODOs, bugs, planned features |
-
----
-
-## Appendix B: Assumptions
-
-| # | Assumption | Confidence | Basis |
+| Module | Name | Type | Purpose |
 |---|---|---|---|
-| 1 | The GDPR import pipeline was developed against an older version of the schema and has not been updated | High | Import scripts reference 6+ models not in current models.py |
-| 2 | The JSON export pipeline (import_export.py) was the original import method; GDPR pipeline was a later addition | Medium | import_export.py uses simpler import paths that match an older flat structure |
-| 3 | The application is intended for single-user use only | High | No auth, hardcoded CORS origin, README says "your" data |
-| 4 | The design system in docs/design.md was generated by analyzing Figma's marketing site and adapted for this project | High | File header says "Figma-design-analysis" and references figmaSans |
-| 5 | The watched_count binary toggle (1 to 2) is intentional, not a bug | Medium | docs/notes.md describes desired behavior as calculation-based, suggesting current implementation is temporary |
+| `app/layout.tsx` | `RootLayout` | Server Component | Root layout with nav, theme, search |
+| `app/page.tsx` | `Home` | Server Component | Dashboard with SSR stats |
+| `app/shows/page.tsx` | `ShowsPage` | Client Component | Shows grid with filters |
+| `app/movies/page.tsx` | `MoviesPage` | Client Component | Movies grid with filters |
+| `components/MediaCard.tsx` | `MediaCard` | Component | Poster card |
+| `components/MediaModal.tsx` | `MediaModal` | Component | Detail overlay modal |
+| `components/MediaDetailsHeader.tsx` | `MediaDetailsHeader` | Component | Modal header with actions |
+| `components/SeasonList.tsx` | `SeasonList` | Component | Accordion season/episode list |
+| `components/SearchBar.tsx` | `SearchBar` | Component | Global TMDB search |
+| `components/Dropdown.tsx` | `Dropdown` | Component | Filter/sort selector |
+| `components/ThemeToggle.tsx` | `ThemeToggle` | Component | Dark/light switcher |
+| `components/RefreshButton.tsx` | `RefreshButton` | Component | TMDB re-sync trigger |
+| `hooks/useShows.ts` | `useShows` | Custom Hook | Show data + filtering + sorting |
+| `hooks/useMovies.ts` | `useMovies` | Custom Hook | Movie data + filtering + sorting |
+| `types/media.ts` | `Show`, `Movie`, `Episode`, `Season`, `ShowDetail`, `MovieDetail` | Interfaces | TypeScript type definitions |
 
 ---
 
-*End of document. This file is self-contained and can be used as the primary reference for any development work on the TVTime codebase.*
+## Appendix B: Common Developer Tasks
+
+### Adding a New API Endpoint
+
+1. Create or update a router file in `app/routers/`.
+2. Add the route function with type hints and Pydantic schemas.
+3. If new response shapes are needed, add to `app/schemas.py`.
+4. Register the router in `app/main.py` if it's a new file.
+5. Update this knowledge document.
+
+### Adding a New Database Column
+
+1. Add the column to the ORM model in `app/db/models.py`.
+2. Generate a migration: `alembic revision --autogenerate -m "description"`.
+3. Review and apply: `alembic upgrade head`.
+4. Update `app/schemas.py` if the column should be exposed via API.
+5. Update `_serialize_show()` or `_serialize_movie()` if special handling is needed.
+6. Update `frontend/src/types/media.ts` to add the field to the TypeScript interface.
+
+### Adding a New Frontend Page
+
+1. Create `frontend/src/app/{route}/page.tsx`.
+2. If it needs data fetching, create a hook in `frontend/src/hooks/`.
+3. Add a navigation link in `frontend/src/app/layout.tsx`.
+4. Follow design tokens from `docs/design.md` and `globals.css`.
+
+### Running the Full Stack
+
+```bash
+# 1. Database
+docker compose up -d
+
+# 2. Backend (terminal 1)
+cd TVTime
+.\venv\Scripts\Activate.ps1
+alembic upgrade head
+uvicorn app.main:app --reload
+
+# 3. Frontend (terminal 2)
+cd TVTime/frontend
+npm install
+npm run dev
+
+# 4. Visit http://localhost:3000
+```
+
+### Full Data Reset & Re-import
+
+```bash
+python -m scripts.reset_db
+alembic upgrade head
+python -m scripts.import_data
+python -m app.services.tmdb_sync
+```
