@@ -6,7 +6,7 @@ This is a local self-hosted backend alternative to TVTime, built with FastAPI an
 
 1. **Docker Desktop** installed and running (to host PostgreSQL).
 2. **Python 3.12+** installed.
-3. Your TVTime GDPR exports extracted to the `gdpr/` folder at the root of this repository.
+3. Your TVTime GDPR exports extracted to the `gdpr/` folder, and/or your regular lists export in the `export/` folder at the root of this repository.
 
 ## Setup Instructions
 
@@ -40,20 +40,15 @@ alembic upgrade head
 ```
 *(Note: To completely wipe the database and start over, you can drop the volume using `docker compose down -v` and repeat steps 2 and 4).*
 
-### 5. Import Your GDPR Data
-Once the database tables are created via Alembic, you can run the import scripts to hydrate your database:
+### 5. Import Your Data
+Once the database tables are created via Alembic, you can run the import script to hydrate your database from both `gdpr/` and `export/` folders:
 
-**Import Shows, Episodes, Watch History, and Comments:**
 ```powershell
-python -m scripts.import_gdpr
-```
-
-**Import Movies and cross-reference Watch History:**
-```powershell
-python -m scripts.import_movies
+python -m scripts.import_data
 ```
 
 **Enrich Data via TMDB (requires API Key in .env):**
+This process can take a while if you have a large library.
 ```powershell
 python -m app.services.tmdb_sync
 ```

@@ -1,3 +1,8 @@
+/**
+ * Custom React hook for fetching, filtering, and sorting the movie library.
+ * Keeps complex filtering logic out of the UI components.
+ * Does not handle mutations (like favoriting or watching) — those happen at the component level.
+ */
 import { useState, useEffect, useMemo } from 'react';
 import { Movie } from '@/types/media';
 
@@ -5,6 +10,10 @@ export type FilterStatus = 'All' | 'Watched' | 'Not Watched' | 'Favorites' | 'Re
 export type SortOption = 'Recently Added' | 'A-Z' | 'Year (Newest)' | 'Year (Oldest)';
 
 export function useMovies() {
+  /**
+   * Fetches movies from the API on mount, then provides reactive state
+   * and heavily memoized filtered/sorted lists.
+   */
   const [movies, setMovies] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterStatus>('All');
@@ -14,7 +23,7 @@ export function useMovies() {
   const [countryFilter, setCountryFilter] = useState<string>('All Countries');
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/movies?limit=5000')
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/movies?limit=5000`)
       .then(res => res.json())
       .then(data => {
         setMovies(data);
@@ -26,10 +35,12 @@ export function useMovies() {
       });
   }, []);
 
+  // Derived lists for dropdowns.
+  // We compute these from the active library dataset so they only show options that actually exist.
   const allGenres = useMemo(() => {
     const genres = new Set<string>();
     movies.forEach(m => {
-      if (m.genres) m.genres.split(', ').forEach(g => genres.add(g));
+      if (m.genres && Array.isArray(m.genres)) m.genres.forEach(g => genres.add(g));
     });
     return ['All Genres', ...Array.from(genres).sort()];
   }, [movies]);
@@ -50,6 +61,8 @@ export function useMovies() {
     return ['All Countries', ...Array.from(countries).sort()];
   }, [movies]);
 
+  // Core filtering engine.
+  // Memoized so it only recalculates when dependencies change.
   const filteredMovies = useMemo(() => {
     let result = movies;
     

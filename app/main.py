@@ -1,9 +1,15 @@
+"""
+FastAPI application entry point and root router.
+Handles CORS configuration, router inclusion, and basic health checks.
+Does not handle database session management directly (relies on dependency injection).
+"""
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from .db.database import get_db, engine
 from .db import models
+import os
 from .routers.movies import router as movies_router
 from .routers.shows import router as shows_router
 from .routers.dashboard import router as dashboard_router
@@ -13,7 +19,7 @@ app = FastAPI(title="TVTime API")
 # Configure CORS for Next.js frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:3000")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

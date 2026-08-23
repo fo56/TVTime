@@ -1,3 +1,8 @@
+"""
+Database connection and session management setup.
+Provides the dependency injection `get_db` for FastAPI routes.
+Does not contain any SQLAlchemy models — see models.py.
+"""
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 import os

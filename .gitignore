@@ -13,5 +13,4 @@ export/
 __pycache__/
 venv/
 .env
-docs/
-scripts/
+.env.*

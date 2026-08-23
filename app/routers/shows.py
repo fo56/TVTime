@@ -1,18 +1,61 @@
+"""
+Provides endpoints for retrieving and interacting with TV shows in the user's library.
+Includes nested resource fetching (seasons/episodes) and tracking interactions (watching/favoriting).
+Does not handle fetching metadata from TMDB directly — see library.py.
+"""
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import func, case
 from typing import List
 from app.db.database import get_db
 from app.db import models
-from app.schemas import ShowResponse, ShowDetailResponse
+from app.schemas import ShowResponse, ShowDetailResponse, SeasonResponse, EpisodeResponse
+from datetime import datetime
 
 router = APIRouter(tags=["shows"])
 
+def _get_show_stats(db: Session, show_ids: List[int]):
+    """
+    Computes total and watched episode counts for a batch of shows.
+    Excludes specials from the count entirely.
+    Uses database grouping for efficiency rather than looping over episodes.
+    """
+    stats = db.query(
+        models.Season.show_id,
+        func.count(models.Episode.id).label("total"),
+        func.sum(case((models.Episode.is_watched == True, 1), else_=0)).label("watched")
+    ).join(models.Episode).filter(
+        models.Season.show_id.in_(show_ids),
+        models.Episode.is_special == False
+    ).group_by(models.Season.show_id).all()
+    
+    return {s.show_id: {"total": s.total, "watched": s.watched or 0} for s in stats}
+
+def _serialize_show(show, stats_map=None):
+    """
+    Converts a Show SQLAlchemy model into a dictionary mapping for Pydantic.
+    Injects the dynamically computed watch statistics.
+    """
+    d = {c.name: getattr(show, c.name) for c in show.__table__.columns}
+    d["genres"] = [g.name for g in show.genres] if show.genres else []
+    if stats_map:
+        d["watched_episode_count"] = stats_map.get(show.id, {}).get("watched", 0)
+        d["total_episode_count"] = stats_map.get(show.id, {}).get("total", 0)
+    return d
+
 def _update_show_status(show_id: int, db: Session):
+    """
+    Re-evaluates and updates a show's top-level status based on episode watched metrics.
+    Commits changes if the status transitions (e.g. continuing -> up_to_date).
+    """
     show = db.query(models.Show).filter_by(id=show_id).first()
     if not show: return
     
-    total_eps = db.query(models.Episode).filter_by(show_id=show_id, is_special=False).count()
-    watched_eps = db.query(models.Episode).filter_by(show_id=show_id, is_special=False, is_watched=True).count()
+    stats_map = _get_show_stats(db, [show_id])
+    stats = stats_map.get(show_id, {"total": 0, "watched": 0})
+    
+    total_eps = stats["total"]
+    watched_eps = stats["watched"]
     
     if total_eps > 0 and watched_eps >= total_eps:
         show.status = 'up_to_date'
@@ -27,46 +70,116 @@ def get_shows(
     limit: int = Query(1000, le=5000),
     db: Session = Depends(get_db)
 ):
-    shows = db.query(models.Show).order_by(models.Show.title).offset(skip).limit(limit).all()
-    return shows
+    shows = db.query(models.Show).filter(
+        models.Show.is_removed == False
+    ).options(
+        selectinload(models.Show.genres)
+    ).order_by(models.Show.title).offset(skip).limit(limit).all()
+    
+    if not shows:
+        return []
+        
+    show_ids = [s.id for s in shows]
+    stats_map = _get_show_stats(db, show_ids)
+    
+    return [_serialize_show(show, stats_map) for show in shows]
 
 @router.get("/shows/{show_id}", response_model=ShowDetailResponse)
 def get_show_detail(show_id: int, db: Session = Depends(get_db)):
-    show = db.query(models.Show).filter(models.Show.id == show_id).first()
+    show = db.query(models.Show).filter(
+        models.Show.id == show_id,
+        models.Show.is_removed == False
+    ).options(
+        selectinload(models.Show.genres),
+        selectinload(models.Show.seasons).selectinload(models.Season.episodes)
+    ).first()
+    
     if not show:
         return None
     
-    episodes = db.query(models.Episode).filter(models.Episode.show_id == show_id).order_by(models.Episode.season_number, models.Episode.episode_number).all()
+    stats_map = _get_show_stats(db, [show.id])
+    base_data = _serialize_show(show, stats_map)
     
-    watched_count = sum(1 for ep in episodes if ep.is_watched)
+    # Serialize seasons and episodes
+    seasons_data = []
+    for season in show.seasons:
+        season_dict = {c.name: getattr(season, c.name) for c in season.__table__.columns}
+        episodes_data = []
+        for episode in season.episodes:
+            ep_dict = {c.name: getattr(episode, c.name) for c in episode.__table__.columns}
+            ep_dict["season_number"] = season.season_number
+            episodes_data.append(ep_dict)
+            
+        # Sort episodes by episode_number
+        episodes_data.sort(key=lambda x: x["episode_number"])
+        season_dict["episodes"] = episodes_data
+        seasons_data.append(season_dict)
+        
+    # Sort seasons by season_number
+    seasons_data.sort(key=lambda x: x["season_number"])
+    base_data["seasons"] = seasons_data
     
-    base_data = ShowResponse.model_validate(show).model_dump()
-    return ShowDetailResponse(**base_data, watched_episode_count=watched_count, episodes=episodes)
+    return base_data
 
 @router.post("/episodes/{episode_id}/watched")
 def toggle_episode_watched(episode_id: int, db: Session = Depends(get_db)):
-    episode = db.query(models.Episode).filter_by(id=episode_id).first()
+    """
+    Toggles the watched status of a specific episode.
+    If marked as watched, it creates an EpisodeWatchLog entry.
+    Also recomputes the parent show's status (e.g. reaching 'up_to_date').
+    """
+    episode = db.query(models.Episode).options(selectinload(models.Episode.season)).filter_by(id=episode_id).first()
     if episode:
         episode.is_watched = not episode.is_watched
         if episode.is_watched:
             episode.watched_count += 1
+            episode.last_watched_at = datetime.utcnow()
+            
+            # Log it
+            log = models.EpisodeWatchLog(
+                episode_id=episode.id,
+                watched_at=datetime.utcnow(),
+                source='app'
+            )
+            db.add(log)
+            
         db.commit()
-        _update_show_status(episode.show_id, db)
-        show = db.query(models.Show).filter_by(id=episode.show_id).first()
+        
+        show_id = episode.season.show_id
+        _update_show_status(show_id, db)
+        show = db.query(models.Show).filter_by(id=show_id).first()
         return {"status": "success", "is_watched": episode.is_watched, "show_status": show.status if show else None}
     return {"status": "error", "message": "Episode not found"}
 
-@router.post("/shows/{show_id}/seasons/{season_number}/watched")
-def toggle_season_watched(show_id: int, season_number: int, db: Session = Depends(get_db)):
-    episodes = db.query(models.Episode).filter_by(show_id=show_id, season_number=season_number).all()
-    if not episodes:
+@router.post("/shows/{show_id}/seasons/{season_id}/watched")
+def toggle_season_watched(show_id: int, season_id: int, db: Session = Depends(get_db)):
+    """
+    Batch toggles the watched status for an entire season.
+    Creates an EpisodeWatchLog entry for every episode being marked watched.
+    """
+    season = db.query(models.Season).filter_by(id=season_id, show_id=show_id).first()
+    if not season:
         return {"status": "error", "message": "Season not found"}
+        
+    episodes = db.query(models.Episode).filter_by(season_id=season_id).all()
+    if not episodes:
+        return {"status": "error", "message": "No episodes in season"}
     
     all_watched = all(ep.is_watched for ep in episodes)
+    now = datetime.utcnow()
     for ep in episodes:
-        ep.is_watched = not all_watched
-        if not all_watched:
-            ep.watched_count += 1
+        if ep.is_watched == all_watched: # if all_watched, set to false. if not all_watched, set to true.
+            ep.is_watched = not all_watched
+            if not all_watched:
+                ep.watched_count += 1
+                ep.last_watched_at = now
+                log = models.EpisodeWatchLog(
+                    episode_id=ep.id,
+                    watched_at=now,
+                    source='app'
+                )
+                db.add(log)
+                
     db.commit()
     _update_show_status(show_id, db)
     show = db.query(models.Show).filter_by(id=show_id).first()
@@ -81,14 +194,4 @@ def toggle_show_favorite(id: int, db: Session = Depends(get_db)):
         return {"status": "success", "is_favorite": show.is_favorite}
     return {"status": "error", "message": "Show not found"}
 
-@router.post("/shows/{id}/rewatch")
-def toggle_show_rewatch(id: int, db: Session = Depends(get_db)):
-    show = db.query(models.Show).filter(models.Show.id == id).first()
-    if show:
-        if show.watched_count > 1:
-            show.watched_count = 1
-        else:
-            show.watched_count = 2
-        db.commit()
-        return {"status": "success", "watched_count": show.watched_count}
-    return {"status": "error", "message": "Show not found"}
+# We'll leave rewatch for later since it involves inserting a specific log entry and maybe we don't need it right now or we can implement it simply.

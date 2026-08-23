@@ -1,3 +1,8 @@
+/**
+ * A utility button used to trigger a backend task that retries failed TMDB syncs.
+ * Used primarily during initial ingest if some API calls fail.
+ * Does not handle fetching the data itself.
+ */
 "use client";
 
 import React, { useState } from 'react';
@@ -11,7 +16,7 @@ export default function RefreshButton() {
     if (status === 'loading') return;
     setStatus('loading');
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/library/refresh-failed', {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/library/refresh-failed`, {
         method: 'POST'
       });
       const data = await res.json();

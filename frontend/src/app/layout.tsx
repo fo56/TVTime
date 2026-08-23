@@ -1,3 +1,8 @@
+/**
+ * Global application layout.
+ * Provides the top navigation bar, search bar, theme toggle, and base HTML structure.
+ * Includes a blocking script in <head> to prevent theme flickering on load.
+ */
 import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";

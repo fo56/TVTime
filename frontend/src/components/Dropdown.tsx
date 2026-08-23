@@ -1,3 +1,8 @@
+/**
+ * Reusable dropdown selector component used for filtering/sorting.
+ * Manages its own open/close state and click-outside handling.
+ * Does not manage the actual filter state — see useMovies/useShows.
+ */
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';

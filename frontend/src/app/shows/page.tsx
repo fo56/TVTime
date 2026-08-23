@@ -1,3 +1,8 @@
+/**
+ * Main grid view for the TV Shows library.
+ * Composes the filter bar, the dense poster grid, and the modal for viewing details.
+ * Delegates the heavy lifting of state management to the useShows hook.
+ */
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';

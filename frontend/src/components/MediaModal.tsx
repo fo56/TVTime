@@ -1,3 +1,8 @@
+/**
+ * Modal overlay component for displaying full details of a show or movie.
+ * Handles fetching the deep-dive API payload (which includes nested seasons/episodes).
+ * Acts as the state container for the opened media item.
+ */
 import React, { useEffect, useState } from 'react';
 import { ShowDetail, MovieDetail } from '@/types/media';
 import { SeasonList } from './SeasonList';
@@ -17,7 +22,7 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
   useEffect(() => {
     if (isOpen && id !== null) {
       setLoading(true);
-      fetch(`http://127.0.0.1:8000/api/${type}s/${id}`)
+      fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}`)
         .then(res => res.json())
         .then(data => {
           setDetails(data);
@@ -58,10 +63,10 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
               setDetails={setDetails} 
             />
 
-            {type === 'show' && details && (details as ShowDetail).episodes && (
+            {type === 'show' && (details as ShowDetail).seasons && (
               <SeasonList 
                 showId={id as number} 
-                episodes={(details as ShowDetail).episodes} 
+                seasons={(details as ShowDetail).seasons} 
                 setDetails={setDetails} 
               />
             )}

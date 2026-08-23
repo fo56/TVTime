@@ -1,62 +1,131 @@
+"""
+Pydantic schemas used for request validation and response serialization.
+Defines the exact shape of JSON returned by the API.
+Does not handle database logic or data fetching — purely for data shaping and type hints.
+"""
 from typing import List, Optional
-from pydantic import BaseModel
-from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime, date
+from uuid import UUID
 
 class SearchAddRequest(BaseModel):
     tmdb_id: int
     media_type: str
 
+class GenreResponse(BaseModel):
+    id: int
+    name: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+class WatchLogResponse(BaseModel):
+    id: int
+    episode_id: Optional[int] = None
+    movie_id: Optional[int] = None
+    watched_at: datetime
+    is_rewatch: bool
+    is_backfilled: bool
+    source: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+class RatingResponse(BaseModel):
+    id: int
+    episode_id: Optional[int] = None
+    movie_id: Optional[int] = None
+    rating_value: float
+    voted_at: datetime
+    
+    model_config = ConfigDict(from_attributes=True)
+
 class ShowResponse(BaseModel):
     id: int
+    uuid: UUID
     title: str
     tmdb_id: Optional[int] = None
     poster_path: Optional[str] = None
     overview: Optional[str] = None
-    genres: Optional[str] = None
+    genres: List[str] = []
     year: Optional[int] = None
-    total_episodes: Optional[int] = None
-    language: Optional[str] = None
-    country: Optional[str] = None
     status: str
     is_favorite: bool
-    watched_count: int = 0
+    is_followed: bool
+    is_removed: bool
+    language: Optional[str] = None
+    country: Optional[str] = None
+    
+    # Needs to be explicitly computed in the router
+    watched_episode_count: Optional[int] = None
+    total_episode_count: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class EpisodeResponse(BaseModel):
     id: int
-    season_number: Optional[int] = None
-    episode_number: Optional[int] = None
+    season_number: int
+    episode_number: int
     name: Optional[str] = None
-    is_watched: bool
-    watched_at: Optional[datetime] = None
-    air_date: Optional[datetime] = None
+    air_date: Optional[date] = None
     is_special: bool
+    runtime: Optional[int] = None
+    is_watched: bool
+    last_watched_at: Optional[datetime] = None
+    watched_count: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
+class SeasonResponse(BaseModel):
+    id: int
+    season_number: int
+    is_specials: bool
+    name: Optional[str] = None
+    episodes: List[EpisodeResponse] = []
+    
+    model_config = ConfigDict(from_attributes=True)
 
 class MovieResponse(BaseModel):
     id: int
+    uuid: UUID
     title: str
     tmdb_id: Optional[int] = None
     poster_path: Optional[str] = None
     overview: Optional[str] = None
-    genres: Optional[str] = None
+    genres: List[str] = []
     year: Optional[int] = None
+    is_favorite: bool
+    is_followed: bool
+    is_removed: bool
+    is_watched: bool
+    last_watched_at: Optional[datetime] = None
+    watched_count: int
+    runtime: Optional[int] = None
     language: Optional[str] = None
     country: Optional[str] = None
-    is_watched: bool
-    is_favorite: bool
-    watched_count: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ShowDetailResponse(ShowResponse):
-    watched_episode_count: int
-    episodes: List[EpisodeResponse]
+    seasons: List[SeasonResponse] = []
 
 class MovieDetailResponse(MovieResponse):
+    # Could include watch history or ratings in the future
     pass
+
+class ListItemResponse(BaseModel):
+    id: int
+    item_type: str
+    external_title: str
+    custom_order: int
+    show: Optional[ShowResponse] = None
+    movie: Optional[MovieResponse] = None
+    
+    model_config = ConfigDict(from_attributes=True)
+
+class ListResponse(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None
+    is_public: bool
+    items: List[ListItemResponse] = []
+    
+    model_config = ConfigDict(from_attributes=True)

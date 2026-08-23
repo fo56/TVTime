@@ -1,12 +1,18 @@
+/**
+ * TypeScript interfaces matching the Pydantic schemas from the backend.
+ * Defines the exact shape of JSON consumed by the frontend components.
+ * Does not handle any API fetching logic — see hooks/.
+ */
 export interface Show {
   id: number;
   title: string;
   tmdb_id: number | null;
   poster_path: string | null;
   overview: string | null;
-  genres: string | null;
+  genres: string[];
   year: number | null;
-  total_episodes: number | null;
+  total_episode_count: number | null;
+  watched_episode_count: number;
   language: string | null;
   country: string | null;
   status: string;
@@ -25,9 +31,18 @@ export interface Episode {
   is_special: boolean;
 }
 
-export interface ShowDetail extends Show {
-  watched_episode_count: number;
+export interface Season {
+  id: number;
+  season_number: number | null;
+  is_specials: boolean;
+  name: string | null;
+  overview: string | null;
+  poster_path: string | null;
   episodes: Episode[];
+}
+
+export interface ShowDetail extends Show {
+  seasons: Season[];
 }
 
 export interface Movie {
@@ -36,7 +51,7 @@ export interface Movie {
   tmdb_id: number | null;
   poster_path: string | null;
   overview: string | null;
-  genres: string | null;
+  genres: string[];
   year: number | null;
   language: string | null;
   country: string | null;

@@ -1,10 +1,35 @@
+"""
+Handles the complex synchronization of local TV/Movie records with the TMDB API.
+Responsible for backfilling metadata (posters, genres, runtimes) and pulling down
+deep hierarchies like seasons and episodes.
+"""
 from app.db.database import SessionLocal
-from app.db.models import Show, Movie, Episode
+from app.db import models
 from datetime import datetime
 import time
 from .tmdb_client import get_session, fetch_genres, find_tmdb_id, TMDB_API_KEY
 
+def get_or_create_genre(db, genre_name):
+    """
+    Helper function to safely resolve or create a Genre entity.
+    Commits inside the function to ensure the genre ID is immediately available.
+    """
+    genre = db.query(models.Genre).filter_by(name=genre_name).first()
+    if not genre:
+        genre = models.Genre(name=genre_name)
+        db.add(genre)
+        db.commit()
+    return genre
+
 def sync_single_show(show, session, db, tv_genres=None):
+    """
+    Synchronizes a single TV Show, downloading its core metadata, genres, and all nested seasons/episodes.
+    Also handles converting legacy TVDB/IMDB ids to TMDB ids if necessary.
+    
+    Side effects:
+    - Heavily commits inside this function to incrementally save progress.
+    - Makes multiple outbound HTTP calls.
+    """
     if tv_genres is None:
         tv_genres = fetch_genres(session, "tv")
     
@@ -35,29 +60,48 @@ def sync_single_show(show, session, db, tv_genres=None):
                 
                 g_ids = [g["id"] for g in data.get("genres", [])]
                 names = [tv_genres.get(gid) for gid in g_ids if tv_genres.get(gid)]
-                show.genres = ", ".join(names) if names else show.genres
+                
+                show.genres = []
+                for name in names:
+                    show.genres.append(get_or_create_genre(db, name))
                 
                 first_air_date = data.get("first_air_date")
                 if first_air_date:
                     try: show.year = int(first_air_date.split("-")[0])
                     except: pass
                 
-                show.total_episodes = data.get("number_of_episodes")
                 show.language = data.get("original_language")
                 countries = data.get("origin_country", [])
                 show.country = ", ".join(countries) if countries else None
                 db.commit()
 
                 seasons = data.get("seasons", [])
-                existing_eps = db.query(Episode).filter_by(show_id=show.id).all()
-                ep_map = {(ep.season_number, ep.episode_number): ep for ep in existing_eps}
+                existing_seasons = db.query(models.Season).filter_by(show_id=show.id).all()
+                season_map = {s.season_number: s for s in existing_seasons}
                 
                 for s in seasons:
                     s_num = s.get("season_number")
-                    s_eps_in_db = [ep for ep in existing_eps if ep.season_number == s_num]
                     
-                    if len(s_eps_in_db) == s.get("episode_count", 0):
-                        if all(ep.air_date is not None for ep in s_eps_in_db):
+                    if s_num not in season_map:
+                        new_season = models.Season(
+                            show_id=show.id,
+                            season_number=s_num,
+                            name=s.get("name"),
+                            overview=s.get("overview"),
+                            poster_path=s.get("poster_path"),
+                            is_specials=(s_num == 0)
+                        )
+                        db.add(new_season)
+                        db.commit()
+                        season_map[s_num] = new_season
+                        
+                    season = season_map[s_num]
+                    
+                    existing_eps = db.query(models.Episode).filter_by(season_id=season.id).all()
+                    ep_map = {ep.episode_number: ep for ep in existing_eps}
+                    
+                    if len(existing_eps) == s.get("episode_count", 0):
+                        if all(ep.air_date is not None for ep in existing_eps):
                             continue
                             
                     s_url = f"https://api.themoviedb.org/3/tv/{show.tmdb_id}/season/{s_num}"
@@ -69,20 +113,25 @@ def sync_single_show(show, session, db, tv_genres=None):
                             air_date_str = tmdb_ep.get("air_date")
                             air_date_val = None
                             if air_date_str:
-                                try: air_date_val = datetime.strptime(air_date_str, "%Y-%m-%d")
+                                try: air_date_val = datetime.strptime(air_date_str, "%Y-%m-%d").date()
                                 except: pass
                                 
-                            if (s_num, ep_num) in ep_map:
-                                ep = ep_map[(s_num, ep_num)]
+                            if ep_num in ep_map:
+                                ep = ep_map[ep_num]
                                 ep.name = tmdb_ep.get("name", ep.name)
                                 if air_date_val: ep.air_date = air_date_val
+                                ep.runtime = tmdb_ep.get("runtime")
                             else:
-                                new_ep = Episode(
-                                    show_id=show.id, season_number=s_num, episode_number=ep_num,
-                                    name=tmdb_ep.get("name"), air_date=air_date_val, is_watched=False
+                                new_ep = models.Episode(
+                                    season_id=season.id,
+                                    episode_number=ep_num,
+                                    name=tmdb_ep.get("name"),
+                                    air_date=air_date_val,
+                                    runtime=tmdb_ep.get("runtime"),
+                                    is_watched=False
                                 )
                                 db.add(new_ep)
-                                ep_map[(s_num, ep_num)] = new_ep
+                                ep_map[ep_num] = new_ep
                         db.commit()
                     time.sleep(0.05)
                 print(f"Fully Synced Show: {title_safe}")
@@ -90,6 +139,13 @@ def sync_single_show(show, session, db, tv_genres=None):
             print(f"Error fetching full details for {title_safe}: {e}")
 
 def sync_single_movie(movie, session, db, movie_genres=None):
+    """
+    Synchronizes a single Movie, downloading its core metadata, genres, and runtime.
+    Handles ID conversion if the TMDB ID is missing.
+    
+    Side effects:
+    - Commits inside this function.
+    """
     if movie_genres is None:
         movie_genres = fetch_genres(session, "movie")
         
@@ -120,7 +176,10 @@ def sync_single_movie(movie, session, db, movie_genres=None):
                 
                 g_ids = [g["id"] for g in data.get("genres", [])]
                 names = [movie_genres.get(gid) for gid in g_ids if movie_genres.get(gid)]
-                movie.genres = ", ".join(names) if names else movie.genres
+                
+                movie.genres = []
+                for name in names:
+                    movie.genres.append(get_or_create_genre(db, name))
                 
                 release_date = data.get("release_date")
                 if release_date:
@@ -130,12 +189,17 @@ def sync_single_movie(movie, session, db, movie_genres=None):
                 movie.language = data.get("original_language")
                 countries = data.get("origin_country", [])
                 movie.country = ", ".join(countries) if countries else None
+                movie.runtime = data.get("runtime")
                 db.commit()
                 print(f"Synced Movie: {title_safe}")
         except Exception as e:
             print(f"Error fetching full details for Movie {title_safe}: {e}")
 
 def sync_tmdb():
+    """
+    Batch script runner to synchronize all shows and movies currently in the database.
+    Can be invoked manually from the command line.
+    """
     if not TMDB_API_KEY:
         print("Error: TMDB_API_KEY not found in .env")
         return
@@ -147,12 +211,12 @@ def sync_tmdb():
     tv_genres = fetch_genres(session, "tv")
     movie_genres = fetch_genres(session, "movie")
 
-    shows = db.query(Show).all()
+    shows = db.query(models.Show).all()
     print(f"Found {len(shows)} shows to sync...")
     for show in shows:
         sync_single_show(show, session, db, tv_genres)
 
-    movies = db.query(Movie).all()
+    movies = db.query(models.Movie).all()
     print(f"Found {len(movies)} movies to sync...")
     for movie in movies:
         sync_single_movie(movie, session, db, movie_genres)

@@ -1,3 +1,8 @@
+/**
+ * Global search bar component located in the top navigation.
+ * Queries TMDB directly via the backend and allows adding new items to the library.
+ * Debounces search input to prevent API rate limiting.
+ */
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -35,7 +40,7 @@ export default function SearchBar() {
     const timer = setTimeout(() => {
       if (query.trim().length > 2) {
         setIsSearching(true);
-        fetch(`http://127.0.0.1:8000/api/search?q=${encodeURIComponent(query)}`)
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/search?q=${encodeURIComponent(query)}`)
           .then(res => res.json())
           .then(data => {
             setResults(data.results || []);
@@ -55,6 +60,10 @@ export default function SearchBar() {
     return () => clearTimeout(timer);
   }, [query]);
 
+  /**
+   * Dispatches the API call to add a newly searched item to the library.
+   * Tracks loading state via `addingIds` to prevent duplicate submissions.
+   */
   const handleAdd = async (e: React.MouseEvent, result: SearchResult) => {
     e.preventDefault();
     e.stopPropagation();
@@ -64,7 +73,7 @@ export default function SearchBar() {
     setAddingIds(prev => new Set(prev).add(result.tmdb_id));
     
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/library/add`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/library/add`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

@@ -1,3 +1,8 @@
+"""
+Handles search and ingestion for the TVTime library.
+Provides endpoints for searching TMDB and adding items to the local database.
+Does not handle retrieving the user's existing library — see shows.py and movies.py.
+"""
 import uuid
 from fastapi import APIRouter, Depends, BackgroundTasks
 from sqlalchemy.orm import Session
@@ -10,6 +15,10 @@ from app.services.tmdb_sync import sync_single_show, sync_single_movie
 router = APIRouter(tags=["library"])
 
 def background_sync_item(tmdb_id: int, media_type: str):
+    """
+    Background task to fetch full metadata from TMDB after an item is added to the library.
+    Creates its own DB session so it can run independently of the request lifecycle.
+    """
     db = SessionLocal()
     session = get_session()
     try:
@@ -26,6 +35,10 @@ def background_sync_item(tmdb_id: int, media_type: str):
 
 @router.get("/search")
 def search_tmdb(q: str, db: Session = Depends(get_db)):
+    """
+    Searches TMDB for movies and TV shows matching the query.
+    Annotates the results with `in_library` by checking against our local database.
+    """
     if not TMDB_API_KEY:
         return {"results": []}
     
@@ -50,10 +63,10 @@ def search_tmdb(q: str, db: Session = Depends(get_db)):
             in_library = False
             
             if media_type == "movie":
-                exists = db.query(models.Movie).filter_by(tmdb_id=tmdb_id).first()
+                exists = db.query(models.Movie).filter(models.Movie.tmdb_id == tmdb_id, models.Movie.is_removed == False).first()
                 if exists: in_library = True
             else:
-                exists = db.query(models.Show).filter_by(tmdb_id=tmdb_id).first()
+                exists = db.query(models.Show).filter(models.Show.tmdb_id == tmdb_id, models.Show.is_removed == False).first()
                 if exists: in_library = True
                 
             year = None
@@ -80,6 +93,10 @@ def search_tmdb(q: str, db: Session = Depends(get_db)):
 
 @router.post("/library/add")
 def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """
+    Creates a stub entry for a movie or show in the local database.
+    Queues a background task to fetch and sync the full metadata from TMDB.
+    """
     if req.media_type == "movie":
         existing = db.query(models.Movie).filter_by(tmdb_id=req.tmdb_id).first()
         if not existing:
@@ -100,7 +117,7 @@ def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db:
                 uuid=str(uuid.uuid4()),
                 tmdb_id=req.tmdb_id,
                 title="Loading...",
-                status="Continuing",
+                status="not_started_yet",
                 is_favorite=False
             )
             db.add(new_show)
@@ -114,6 +131,10 @@ def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db:
 
 @router.post("/library/refresh-failed")
 def refresh_failed(background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """
+    Finds items stuck in the 'Loading...' state (e.g., if the background task failed)
+    and re-queues them for a TMDB sync.
+    """
     failed_movies = db.query(models.Movie).filter(models.Movie.title == "Loading...").all()
     for m in failed_movies:
         if m.tmdb_id:

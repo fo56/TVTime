@@ -1,3 +1,7 @@
+/**
+ * Navigation button that toggles between light and dark themes.
+ * Persists user preference to localStorage and updates the DOM `data-theme` attribute.
+ */
 'use client';
 
 import { useEffect, useState } from 'react';

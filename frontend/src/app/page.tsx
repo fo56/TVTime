@@ -1,3 +1,8 @@
+/**
+ * Landing page of the application.
+ * Performs a server-side fetch of dashboard statistics to pre-render the total counts.
+ * Does not handle any library display natively.
+ */
 import Link from 'next/link';
 
 interface Stats {
@@ -8,7 +13,7 @@ interface Stats {
 }
 
 async function getStats(): Promise<Stats> {
-  const res = await fetch('http://127.0.0.1:8000/api/dashboard/stats', { cache: 'no-store' });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/dashboard/stats`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Failed to fetch stats');
   return res.json();
 }

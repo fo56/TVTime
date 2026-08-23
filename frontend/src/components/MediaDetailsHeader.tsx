@@ -1,3 +1,8 @@
+/**
+ * Header component for the Media Modal.
+ * Displays the poster, title, overview, and quick-action tags (Favorite, Rewatch).
+ * Handles API calls for mutations (favoriting, watching, rewatching) directly to keep state localized.
+ */
 import React from 'react';
 import { Heart, RotateCcw } from 'lucide-react';
 import { ShowDetail, MovieDetail } from '@/types/media';
@@ -10,11 +15,15 @@ interface MediaDetailsHeaderProps {
 }
 
 export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetailsHeaderProps) {
+  /**
+   * Toggles the watched status for a movie (shows use SeasonList for this).
+   * Updates the local React state optimistically or based on the API response.
+   */
   const toggleMovieWatched = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (type !== 'movie') return;
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/movies/${id}/watched`, { method: 'POST' });
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/movies/${id}/watched`, { method: 'POST' });
       const data = await res.json();
       if (data.status === 'success') {
         setDetails(prev => {
@@ -26,10 +35,13 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
     } catch(err) { console.error(err); }
   }
 
+  /**
+   * Toggles the favorite status for either a movie or a show.
+   */
   const toggleFavorite = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/${type}s/${id}/favorite`, { method: 'POST' });
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/favorite`, { method: 'POST' });
       const data = await res.json();
       if (data.status === 'success') {
         setDetails(prev => prev ? { ...prev, is_favorite: data.is_favorite } : prev);
@@ -37,10 +49,14 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
     } catch (err) { console.error(err); }
   };
 
+  /**
+   * Increments the rewatch count and creates a new watch log entry.
+   * If the item wasn't watched before, it marks it as watched as well.
+   */
   const toggleRewatch = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const res = await fetch(`http://127.0.0.1:8000/api/${type}s/${id}/rewatch`, { method: 'POST' });
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/rewatch`, { method: 'POST' });
       const data = await res.json();
       if (data.status === 'success') {
         setDetails(prev => {
@@ -95,7 +111,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails }: MediaDetai
 
         <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
           <span className="pricing-tab pricing-tab-selected" style={{ cursor: 'default', fontSize: '0.9rem', padding: '6px 12px' }}>
-            {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episodes || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
+            {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episode_count || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
           </span>
           {details.year && (
             <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.9rem', padding: '6px 12px' }}>

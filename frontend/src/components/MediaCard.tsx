@@ -1,3 +1,8 @@
+/**
+ * Pure presentational component for displaying a movie/show in a grid.
+ * Only handles rendering the poster and basic metadata.
+ * Does not handle click navigation natively — relies on the parent passing an onClick handler.
+ */
 import React from 'react';
 
 export function MediaCard({
@@ -9,7 +14,7 @@ export function MediaCard({
 }: {
   title: string;
   poster_path: string | null;
-  genres: string | null;
+  genres: string[];
   year?: number | null;
   onClick: () => void;
 }) {
@@ -26,7 +31,7 @@ export function MediaCard({
       )}
       <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
         <div className="template-card-meta" style={{ fontSize: '0.85rem', color: 'var(--colors-text-muted)', marginBottom: '8px' }}>
-          {year ? `${year} • ` : ''}{genres?.split(',')[0] || 'Unknown'}
+          {year ? `${year} • ` : ''}{genres?.[0] || 'Unknown'}
         </div>
         <div className="template-card-title" style={{ fontWeight: 600, fontSize: '1.1rem', lineHeight: 1.3 }}>{title}</div>
       </div>

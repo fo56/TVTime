@@ -1,3 +1,8 @@
+/**
+ * Main grid view for the Movies library.
+ * Composes the filter bar, the dense poster grid, and the modal for viewing details.
+ * Delegates the heavy lifting of state management to the useMovies hook.
+ */
 "use client";
 
 import React, { useState } from 'react';
