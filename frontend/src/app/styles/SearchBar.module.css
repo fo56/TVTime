@@ -94,7 +94,7 @@
   padding: 6px 12px;
   border-radius: var(--rounded-full);
   background-color: var(--colors-primary);
-  color: white;
+  color: var(--colors-on-primary);
   border: none;
   font-size: 12px;
   font-weight: 500;

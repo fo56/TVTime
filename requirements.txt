@@ -6,3 +6,5 @@ alembic
 python-dotenv
 pandas
 requests
+
+python-multipart==0.0.32

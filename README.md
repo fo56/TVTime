@@ -1,165 +1,128 @@
-# TVTime Local Backend
+# tvtime
 
-A beautiful, self-hosted frontend and backend alternative to TVTime. Built with FastAPI, PostgreSQL, and Next.js, this app is designed to import, query, and manage your GDPR exports and regular list exports directly from your local machine.
+tvtime shut down and took my watch history with it. this is that data, self-hosted, running on my own postgres, enriched with tmdb since tvtime's api doesn't exist anymore.
 
----
-
-## Table of Contents
-1. [About](#about)
-2. [Features](#features)
-3. [Tech Stack](#tech-stack)
-4. [Architecture](#architecture)
-5. [Project Structure](#project-structure)
-6. [Getting Started](#getting-started)
-7. [Configuration](#configuration)
-8. [Security](#security)
-9. [How to Contribute?](#how-to-contribute)
-10. [What's Next?](#whats-next)
-11. [License](#license)
-12. [Acknowledgements](#acknowledgements)
-13. [Author](#author)
+not rebuilding the whole app. just: shows, episodes, movies, watch history that doesn't lie to you, and something i actually want to open.
 
 ---
 
-## About
-TVTime Local Backend is a personal, self-hosted media tracker designed for users who want to take full control of their TVTime data. Instead of relying on a third-party cloud service, you can export your data (GDPR/Lists), hydrate a local PostgreSQL database, enrich it using the TMDB API, and manage your movie and TV show watch history through a sleek, custom-built React frontend.
+## contents
+1. [what it does](#what-it-does)
+2. [stack](#stack)
+3. [architecture](#architecture)
+4. [structure](#structure)
+5. [running it](#running-it)
+6. [importing your own data](#importing-your-own-data)
+7. [config](#config)
+8. [things worth knowing before you touch the code](#things-worth-knowing-before-you-touch-the-code)
+9. [contributing](#contributing)
+10. [what's not here yet](#whats-not-here-yet)
 
 ---
 
-## Features
-- **Data Import**: Seamlessly import your historical TVTime GDPR exports and list backups.
-- **TMDB Enrichment**: Automatically sync metadata, posters, genres, and runtimes via the TMDB API.
-- **Full Library Management**: Search, filter, and sort your massive media libraries instantly.
-- **Granular Watch Logs**: Track individual episode watches, entire seasons, and movie rewatches.
-- **Virtual Scrolling**: Snappy, infinite-scroll frontend built to handle thousands of media cards without lagging.
-- **Responsive Dashboard**: Get a high-level statistical overview of your total watch history.
+## what it does
+![Dashboard Preview](previews/1.png)
+![Show Details](previews/2.png)
+![Watch Log](previews/3.png)
+- imports shows/episodes/movies from a tvtime gdpr or list export, matches them to tmdb for posters/overview/genres
+- watch history is an append-only log, not a checkbox — rewatch something 6 times, all 6 timestamps exist, nothing gets collapsed into a boolean
+- remove a show, its history doesn't vanish — unless you never actually watched it, then it's just gone, correctly
+- custom lists carried over from tvtime, including things you added to a list but never tracked in your library
+- search + add new titles straight from tmdb going forward, no export needed for new stuff
+- handles thousands of cards without the frontend choking
 
----
+## stack
+fastapi + postgresql + sqlalchemy + alembic on the backend. 
+next.js + typescript on the frontend. 
+tmdb for metadata. 
+docker for the db.
 
-## Tech Stack
-- **Frontend**: React, Next.js, TypeScript, vanilla CSS
-- **Backend**: FastAPI, Python, SQLAlchemy, Alembic (Migrations)
-- **Database**: PostgreSQL (Dockerized)
-- **External API**: The Movie Database (TMDB) API
+## architecture
+strictly decoupled, on purpose:
+- **fastapi** is the api. ingestion, tmdb sync (queued as background tasks so a search-add doesn't hang the request), db operations.
+- **next.js** is a pure client. no business logic — it consumes the api and handles rendering/state, nothing else.
+- **postgres** runs in its own docker container, schema changes go through alembic, never manual `alter table`.
 
----
-
-## Architecture
-The application is strictly decoupled:
-- The **FastAPI Backend** serves as a REST API and handles data ingestion, background task queuing for TMDB syncs, and database operations.
-- The **Next.js Frontend** is a pure presentational client that consumes the REST API and handles complex client-side state like virtualized grid rendering and optimistic UI updates.
-- **PostgreSQL** runs independently in a Docker container to store persistent state, with schema evolution managed by Alembic.
-
----
-
-## Project Structure
+## structure
 ```text
-TVTime/
-├── app/               # FastAPI backend (routers, schemas, services, db)
-├── alembic/           # Database migration scripts
-├── export/            # Directory for TVTime List exports (.csv)
-├── gdpr/              # Directory for TVTime GDPR exports (.csv)
-├── frontend/          # Next.js React frontend
-├── scripts/           # Standalone data import scripts
-├── docs/              # Project documentation and design specs
-├── docker-compose.yml # PostgreSQL docker container definition
-└── requirements.txt   # Backend Python dependencies
+tvtime/
+├── app/               # fastapi backend — routers, schemas, services, db models
+├── alembic/           # migrations
+├── export/            # tvtime json/list exports go here (gitignored)
+├── gdpr/              # tvtime gdpr csv exports go here (gitignored)
+├── frontend/           # next.js frontend
+├── scripts/            # one-off import/maintenance scripts
+├── docker-compose.yml  # postgres container
+└── requirements.txt
 ```
 
----
+## running it
 
-## Getting Started
+**prerequisites**: docker, python 3.12+, node 18+, a [tmdb api key](https://www.themoviedb.org/settings/api) (free, instant).
 
-### Prerequisites
-1. **Docker Desktop** installed and running.
-2. **Python 3.12+** installed.
-3. **Node.js** and **npm** installed.
-4. Your TVTime GDPR exports placed in `gdpr/` and/or regular list exports in `export/`.
+**1. env**
+```bash
+cp .env.example .env
+# put your TMDB_API_KEY and DATABASE_URL in there
+```
 
-### 1. Database Setup
-Start the PostgreSQL database:
+**2. database**
 ```bash
 docker compose up -d
 ```
 
-### 2. Backend Setup
-Create a virtual environment and install dependencies:
-```powershell
-python -m venv venv
+**3. backend**
+```bash
+python -m venv venv #mac : source venv/bin/activate
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
-Apply migrations to build the schema:
-```powershell
 alembic upgrade head
-```
-
-### 3. Data Ingestion
-Import your CSV data, then optionally run the TMDB background sync to download posters and metadata:
-```powershell
-python -m scripts.import_data
-python -m app.services.tmdb_sync
-```
-
-### 4. Run the Apps
-Start the FastAPI server:
-```powershell
-.\venv\Scripts\Activate.ps1
 uvicorn app.main:app --reload
 ```
-Open a new terminal and start the Next.js frontend:
-```powershell
+runs on `http://127.0.0.1:8000`. hit `/health` first — if the db connection isn't right, nothing past this point matters.
+
+**4. frontend**
+```bash
 cd frontend
 npm install
 npm run dev
 ```
-Visit `http://localhost:3000` to access the application.
+`http://localhost:3000`.
 
----
-
-## Configuration
-All backend configuration is managed via a `.env` file at the root. 
-Copy the `.env.example` file:
+## importing your own data
+drop your tvtime gdpr export into `gdpr/` and/or your list export into `export/`, then:
 ```bash
-cp .env.example .env
+python -m scripts.import_data
+python -m app.services.tmdb_sync
 ```
-Ensure you provide a valid `TMDB_API_KEY` to enable metadata fetching.
+the tmdb sync is rate-limited on purpose, it'll take a few minutes depending on library size. don't skip it or you'll have titles with no posters and no metadata.
+
+no export, no problem — search and add directly from tmdb once the app's running.
+
+## config
+everything's in `.env`, copy from `.env.example`. `TMDB_API_KEY` is required for anything metadata-related to work.
+
+## things worth knowing before you touch the code
+- `watched_count` / `last_watched_at` / `is_watched` on episodes and movies are **cached fields**, not the source of truth — the real history lives in `episode_watch_log` / `movie_watch_log`. if these look wrong, run `scripts/recompute_caches.py`. don't hand-edit them.
+- removing a title is conditional: never watched → hard delete. watched at least once → soft delete, comes back with full history if re-added. this logic lives in the delete endpoints, not the schema.
+- this runs on `localhost` only, no auth, no rbac — it's single-user, running on your own machine, there was no point building auth for an audience of one. don't deploy this publicly as-is.
+- cors is locked to `localhost:3000` in `app/main.py`. running the frontend somewhere else is why nothing's loading.
+
+## contributing
+1. fork it
+2. branch off `main` (`feat/whatever`)
+3. commits follow `feat:` / `fix:` / `chore:` — keep them small and actually descriptive
+4. open a pr
+
+## what's not here yet
+- editable ratings/reviews from the ui (data model supports it, ui doesn't yet)
+- pgvector-based recommendations
+- anything social — that data exists in the export but wasn't the point of rebuilding this
 
 ---
 
-## Security
-- The application currently runs exclusively over `localhost` for personal, self-hosted usage.
-- Authentication (RBAC, JWT) is not enforced in the local environment, allowing seamless personal access. 
-- Ensure your `.env` containing your TMDB API keys is never committed to version control (`.gitignore` handles this automatically).
+built because a few years of watch history shouldn't disappear because a company turned its servers off.
 
----
+[tmdb](https://www.themoviedb.org/) for the metadata api.
 
-## How to Contribute?
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feat/my-new-feature`).
-3. Follow the project's codebase knowledge and agent rules defined in `docs/` and `.agents/`.
-4. Commit your changes strictly following Semantic Versioning commit naming (`feat:`, `fix:`, `chore:`).
-5. Push the branch and open a Pull Request.
-
----
-
-## What's Next?
-- **Custom Lists**: Support for creating, managing, and viewing custom watchlists.
-- **Granular Edits**: Advanced UI to edit watch dates, update ratings, and modify reviews directly from the frontend.
-- **Personalized Recommendations**: Implementing `pgvector` to run embedding-based similarity searches across the local library.
-
----
-
-## License
-This project is open-source and available under standard MIT License provisions. See the LICENSE file for details.
-
----
-
-## Acknowledgements
-- [The Movie Database (TMDB)](https://www.themoviedb.org/) for providing the extensive API used for metadata enrichment.
-- [TV Time](https://www.tvtime.com/) for the original tracking experience and GDPR export functionality.
-
----
-
-## Author
-Built by [me](https://www.github.com/fo56) (and Antigravity).
+[tvtime](https://www.tvtime.com/) for the original app and for at least giving a gdpr export on the way out.

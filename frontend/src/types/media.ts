@@ -26,7 +26,8 @@ export interface Episode {
   episode_number: number | null;
   name: string | null;
   is_watched: boolean;
-  watched_at: string | null;
+  last_watched_at: string | null;
+  watched_count: number;
   air_date: string | null;
   is_special: boolean;
   runtime?: number | null;

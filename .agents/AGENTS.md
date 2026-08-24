@@ -61,5 +61,7 @@ trace execution across the whole codebase.
 - Prefer clear naming over comments explaining unclear naming — rename first.
 
 ### Consistency
-- Match the surrounding file's existing comment density and style rather than
   introducing a new convention mid-file.
+
+## Documentation & README
+- **Vibe Check**: Keep the `README.md` in its established vibe (casual, all lowercase, concise, edgy/no-nonsense tone). Do not rewrite it into corporate or highly formal markdown.

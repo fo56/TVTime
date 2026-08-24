@@ -1,0 +1,93 @@
+:root {
+  /* Brand & Accent */
+  --colors-primary: #000000;
+  --colors-canvas: #ffffff;
+  --colors-on-primary: #ffffff;
+  --colors-accent-magenta: #ff00ff;
+
+  /* Surface */
+  --colors-inverse-canvas: #000000;
+  --colors-surface: #f7f7f7;
+  --colors-surface-soft: #f5f5f5;
+  --colors-hairline: #eaeaea;
+  --colors-hairline-soft: #f0f0f0;
+
+  /* Text */
+  --colors-ink: #000000;
+  --colors-text-muted: #555555;
+  --colors-inverse-ink: #ffffff;
+  --colors-on-inverse-soft: rgba(255, 255, 255, 0.16);
+
+  /* Semantic */
+  --colors-semantic-success: #1ea64a;
+  --colors-semantic-error: #ef4444;
+  --colors-overlay-scrim: rgba(0, 0, 0, 0.5);
+
+  /* Typography Sizes (using rem for scaling) */
+  --typography-display-xl: 5.375rem;
+  /* 86px */
+  --typography-display-lg: 4rem;
+  /* 64px */
+  --typography-headline: 1.625rem;
+  /* 26px */
+  --typography-subhead: 1.625rem;
+  /* 26px */
+  --typography-card-title: 1.5rem;
+  /* 24px */
+  --typography-body-lg: 1.25rem;
+  /* 20px */
+  --typography-body: 1.125rem;
+  /* 18px */
+  --typography-body-sm: 1rem;
+  /* 16px */
+  --typography-link: 1.25rem;
+  /* 20px */
+  --typography-button: 1.25rem;
+  /* 20px */
+  --typography-eyebrow: 1.125rem;
+  /* 18px */
+  --typography-caption: 0.75rem;
+  /* 12px */
+
+  /* Spacing */
+  --spacing-hair: 1px;
+  --spacing-xxs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-xxl: 48px;
+  --spacing-section: 48px;
+
+  /* Rounded */
+  --rounded-xs: 2px;
+  --rounded-sm: 6px;
+  --rounded-md: 8px;
+  --rounded-lg: 24px;
+  --rounded-xl: 32px;
+  --rounded-pill: 50px;
+  --rounded-full: 9999px;
+
+  /* Fonts */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+[data-theme='dark'] {
+  --colors-primary: #ffffff;
+  --colors-canvas: #09090b;
+  --colors-on-primary: #000000;
+
+  --colors-inverse-canvas: #ffffff;
+  --colors-surface: #18181b;
+  --colors-surface-soft: #27272a;
+  --colors-hairline: #3f3f46;
+  --colors-hairline-soft: #27272a;
+
+  --colors-ink: #f4f4f5;
+  --colors-text-muted: #a1a1aa;
+  --colors-inverse-ink: #000000;
+  --colors-on-inverse-soft: rgba(0, 0, 0, 0.16);
+  --colors-overlay-scrim: rgba(0, 0, 0, 0.85);
+}

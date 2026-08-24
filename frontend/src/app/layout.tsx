@@ -6,9 +6,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Link from "next/link";
-import ThemeToggle from "@/components/ThemeToggle";
-import SearchBar from "@/components/SearchBar";
-import RefreshButton from "@/components/RefreshButton";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+import SearchBar from "@/components/search/SearchBar";
+import SettingsDropdown from "@/components/settings/SettingsDropdown";
 
 export const metadata: Metadata = {
   title: "TVTime Export Library",
@@ -23,6 +23,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+      </head>
+      <body>
         <script dangerouslySetInnerHTML={{ __html: `
           (function() {
             try {
@@ -37,8 +39,6 @@ export default function RootLayout({
             } catch (e) {}
           })();
         `}} />
-      </head>
-      <body>
         <nav className="top-nav">
           <div style={{ flex: 1, display: 'flex', minWidth: '150px' }}>
             <Link href="/" className="top-nav-logo">
@@ -50,11 +50,11 @@ export default function RootLayout({
             <SearchBar />
           </div>
 
-          <div style={{ flex: 1, display: 'flex', gap: 'var(--spacing-lg)', alignItems: 'center', minWidth: '150px', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-            <Link href="/movies" className="t-subhead" style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>Movies</Link>
-            <Link href="/shows" className="t-subhead" style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>Shows</Link>
+          <div style={{ flex: 1, display: 'flex', gap: 'var(--spacing-xs)', alignItems: 'center', minWidth: '150px', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+            <Link href="/movies" className="nav-link">Movies</Link>
+            <Link href="/shows" className="nav-link">Shows</Link>
             <ThemeToggle />
-            <RefreshButton />
+            <SettingsDropdown />
           </div>
         </nav>
         {children}

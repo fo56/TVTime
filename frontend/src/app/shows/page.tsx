@@ -6,9 +6,9 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { MediaCard } from '@/components/MediaCard';
-import { MediaModal } from '@/components/MediaModal';
-import Dropdown from '@/components/Dropdown';
+import { MediaCard } from '@/components/media/MediaCard';
+import { MediaModal } from '@/components/media/MediaModal';
+import Dropdown from '@/components/ui/Dropdown';
 import { useShows, FilterStatus, SortOption } from '@/hooks/useShows';
 
 export default function ShowsPage() {
@@ -110,14 +110,15 @@ export default function ShowsPage() {
                     title={show.title}
                     poster_path={show.poster_path}
                     genres={show.genres}
+                    is_favorite={show.is_favorite}
+                    status={show.status}
+                    type="show"
                     onClick={() => setSelectedId(show.id)} 
                   />
                 ))}
               </div>
               
-              {visibleCount < filteredShows.length && (
-                <div ref={observerTarget} style={{ height: '50px', width: '100%', marginTop: '20px' }}></div>
-              )}
+              <div ref={observerTarget} style={{ height: '50px', width: '100%', marginTop: '20px', display: visibleCount < filteredShows.length ? 'block' : 'none' }}></div>
             </>
           )}
         </div>

@@ -1,0 +1,62 @@
+/* Typography Classes */
+.t-display-xl {
+  font-size: var(--typography-display-xl);
+  font-weight: 300;
+  line-height: 1.00;
+  letter-spacing: -1.72px;
+}
+
+.t-display-lg {
+  font-size: var(--typography-display-lg);
+  font-weight: 300;
+  line-height: 1.10;
+  letter-spacing: -0.96px;
+}
+
+.t-headline {
+  font-size: var(--typography-headline);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.26px;
+}
+
+.t-subhead {
+  font-size: var(--typography-subhead);
+  font-weight: 300;
+  line-height: 1.35;
+  letter-spacing: -0.26px;
+}
+
+.t-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--typography-eyebrow);
+  font-weight: 400;
+  line-height: 1.30;
+  letter-spacing: 0.54px;
+  text-transform: uppercase;
+}
+
+.t-body-lg {
+  font-size: var(--typography-body-lg);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.t-body {
+  font-size: var(--typography-body);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.t-body-sm {
+  font-size: var(--typography-body-sm);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.t-caption {
+  font-size: var(--typography-caption);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}

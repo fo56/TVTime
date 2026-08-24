@@ -12,6 +12,9 @@ class SearchAddRequest(BaseModel):
     tmdb_id: int
     media_type: str
 
+class WatchActionRequest(BaseModel):
+    action: Optional[str] = None
+
 class GenreResponse(BaseModel):
     id: int
     name: str

@@ -20,9 +20,13 @@ export default function RefreshButton() {
         method: 'POST'
       });
       const data = await res.json();
-      if (data.status === 'success') {
+      if (data.status === 'success' || data.status === 'partial_success') {
         setStatus('success');
-        setMessage(`Queued ${data.movies_queued + data.shows_queued}`);
+        const count = (data.movies_synced || 0) + (data.shows_synced || 0);
+        setMessage(`Synced ${count}`);
+        if (count > 0) {
+          window.dispatchEvent(new Event('library-updated'));
+        }
       } else {
         setStatus('error');
       }

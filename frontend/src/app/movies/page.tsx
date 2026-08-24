@@ -6,9 +6,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { MediaCard } from '@/components/MediaCard';
-import { MediaModal } from '@/components/MediaModal';
-import Dropdown from '@/components/Dropdown';
+import { MediaCard } from '@/components/media/MediaCard';
+import { MediaModal } from '@/components/media/MediaModal';
+import Dropdown from '@/components/ui/Dropdown';
 import { useMovies, FilterStatus, SortOption } from '@/hooks/useMovies';
 
 export default function MoviesPage() {
@@ -110,14 +110,15 @@ export default function MoviesPage() {
                     poster_path={movie.poster_path}
                     genres={movie.genres}
                     year={movie.year}
+                    is_favorite={movie.is_favorite}
+                    is_watched={movie.is_watched}
+                    type="movie"
                     onClick={() => setSelectedId(movie.id)} 
                   />
                 ))}
               </div>
               
-              {visibleCount < filteredMovies.length && (
-                <div ref={observerTarget} style={{ height: '50px', width: '100%', marginTop: '20px' }}></div>
-              )}
+              <div ref={observerTarget} style={{ height: '50px', width: '100%', marginTop: '20px', display: visibleCount < filteredMovies.length ? 'block' : 'none' }}></div>
             </>
           )}
         </div>
