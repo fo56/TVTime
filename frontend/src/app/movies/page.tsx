@@ -112,6 +112,7 @@ export default function MoviesPage() {
           year={movie.year}
           is_favorite={movie.is_favorite}
           is_watched={movie.is_watched}
+          watched_count={movie.watched_count}
           type="movie"
           onClick={() => setSelectedId(movie.id)} 
          />

@@ -42,7 +42,20 @@ export default function SearchBar() {
    }
   }
   document.addEventListener("mousedown", handleClickOutside);
-  return () => document.removeEventListener("mousedown", handleClickOutside);
+  
+  const handleOpenSearch = (e: Event) => {
+   const customEvent = e as CustomEvent;
+   if (customEvent.detail && customEvent.detail.query) {
+    setQuery(customEvent.detail.query);
+    setIsOpen(true);
+   }
+  };
+  window.addEventListener('open-search', handleOpenSearch);
+  
+  return () => {
+   document.removeEventListener("mousedown", handleClickOutside);
+   window.removeEventListener('open-search', handleOpenSearch);
+  };
  }, []);
 
  useEffect(() => {
@@ -68,7 +81,7 @@ export default function SearchBar() {
      })
      .catch(err => {
       console.error(err);
-      
+      toast.error('Search failed. Check network.');
       setIsSearching(false);
      });
    } else {

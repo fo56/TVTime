@@ -47,7 +47,7 @@ class Show(Base):
     year = Column(sa.SmallInteger, nullable=True)
     status = Column(
         Text, 
-        CheckConstraint("status IN ('up_to_date', 'continuing', 'stopped', 'not_started_yet', 'watch_later')", name="chk_show_status"),
+        CheckConstraint("status IN ('up_to_date', 'continuing', 'stopped', 'not_started_yet')", name="chk_show_status"),
         nullable=False, 
         default='not_started_yet'
     )

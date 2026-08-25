@@ -8,9 +8,12 @@ build/
 gdpr/
 export/
 *.db
+*.zip
+*.csv
 
 # Python
 __pycache__/
 venv/
+.venv/
 .env
 .env.*

@@ -12,6 +12,7 @@ router = APIRouter(
     tags=["lists"]
 )
 
+# Returns all custom lists and their associated items
 @router.get("", response_model=List[ListResponse])
 def get_lists(db: Session = Depends(get_db)):
     """
@@ -79,6 +80,7 @@ class ListUpdateRequest(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
 
+# Updates the name of a custom list
 @router.patch("/{list_id}")
 def update_list(list_id: int, request: ListUpdateRequest, db: Session = Depends(get_db)):
     lst = db.query(ListModel).filter_by(id=list_id).first()

@@ -22,9 +22,7 @@ export default function ListsPage() {
   <main className="page-transition">
    <section className="container section-gap" style={{ marginTop: 'var(--spacing-lg)' }}>
     <div style={{ minHeight: '80vh' }}>
-     <h1 className="t-display-xl" style={{ marginBottom: '16px' }}>Lists.</h1>
-     <p className="t-subhead" style={{ color: 'var(--colors-text-muted)', marginBottom: '48px' }}>Your custom collections.</p>
-
+     <h1 className="t-display-xl" style={{ marginBottom: '48px' }}>Lists.</h1>
    {loading ? (
     <div style={{ textAlign: 'center', padding: '100px 0', opacity: 0.5 }}>
      <div className="t-headline">Loading lists...</div>

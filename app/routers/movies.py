@@ -11,6 +11,7 @@ from app.services import movies_service
 
 router = APIRouter(prefix="/movies", tags=["movies"])
 
+# Saves a personal text review for a specific movie
 @router.post("/{id}/comment")
 def add_movie_comment(id: int, payload: CommentRequest, db: Session = Depends(get_db)):
     try:
@@ -22,6 +23,7 @@ def add_movie_comment(id: int, payload: CommentRequest, db: Session = Depends(ge
         raise HTTPException(status_code=500, detail="Database error occurred while adding comment")
 
 
+# Returns all tracked movies in the user's library
 @router.get("", response_model=List[MovieResponse])
 def get_movies(
     skip: int = 0,
@@ -30,6 +32,7 @@ def get_movies(
 ):
     return movies_service.get_movies(db, skip, limit)
 
+# Returns detailed metadata for a single movie
 @router.get("/{id}", response_model=MovieDetailResponse)
 def get_movie_detail(id: int, db: Session = Depends(get_db)):
     data = movies_service.get_movie_detail(db, id)
@@ -37,6 +40,7 @@ def get_movie_detail(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Movie not found")
     return data
 
+# Toggles watch status or adds a rewatch log for a movie
 @router.post("/{id}/watched")
 def toggle_movie_watched(id: int, payload: WatchActionRequest = None, db: Session = Depends(get_db)):
     """
@@ -51,6 +55,7 @@ def toggle_movie_watched(id: int, payload: WatchActionRequest = None, db: Sessio
     except Exception as e:
         raise HTTPException(status_code=500, detail="Database error occurred while updating watch status")
 
+# Saves a 1-10 rating for a movie
 @router.post("/{id}/rating")
 def rate_movie(id: int, payload: RatingRequest, db: Session = Depends(get_db)):
     """
@@ -64,6 +69,7 @@ def rate_movie(id: int, payload: RatingRequest, db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Database error occurred while updating movie rating")
 
+# Toggles the favorite status of a movie
 @router.post("/{id}/favorite")
 def toggle_movie_favorite(id: int, db: Session = Depends(get_db)):
     """
@@ -77,6 +83,7 @@ def toggle_movie_favorite(id: int, db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Database error occurred while updating favorite status")
 
+# Soft-deletes a movie if watched, hard-deletes if unwatched
 @router.delete("/{id}")
 def delete_movie(id: int, db: Session = Depends(get_db)):
     """

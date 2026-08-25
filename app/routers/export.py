@@ -1,3 +1,9 @@
+"""
+Handles data ingestion (import) and extraction (export) of the user's library.
+Includes support for legacy TVTime GDPR zip archives and native JSON backups.
+Does not handle TMDB metadata syncing — see services/tmdb_sync.py.
+"""
+
 import json
 from datetime import datetime, date
 from uuid import UUID
@@ -32,6 +38,7 @@ def serialize_row(row):
             d[k] = float(v)
     return d
 
+# Exports the entire library (shows, movies, history, lists) into a single JSON file
 @router.get("/export")
 def export_data(db: Session = Depends(get_db)):
     """
@@ -62,6 +69,7 @@ def export_data(db: Session = Depends(get_db)):
         }
     )
 
+# Accepts a JSON backup or GDPR ZIP file and ingests it into the database
 @router.post("/import")
 async def import_data(
     file: UploadFile = File(...),
@@ -69,17 +77,13 @@ async def import_data(
     db: Session = Depends(get_db)
 ):
     """
-    Imports a JSON backup file.
+    Imports a JSON backup file or a ZIP file containing JSONs/CSVs.
     If reset_db is true, it deletes all existing data before importing.
     """
-    if not file.filename.endswith('.json'):
-        raise HTTPException(status_code=400, detail="Only JSON files are supported.")
-        
-    try:
-        content = await file.read()
-        data = json.loads(content)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid JSON file: {e}")
+    from app.services.import_service import handle_tvtime_zip_import, import_movies, import_shows, import_lists
+
+    if not (file.filename.endswith('.json') or file.filename.endswith('.zip')):
+        raise HTTPException(status_code=400, detail="Only JSON or ZIP files are supported.")
 
     try:
         if reset_db:
@@ -87,7 +91,30 @@ async def import_data(
             db.execute(text("TRUNCATE TABLE list_items, lists, episode_ratings, movie_ratings, episode_watch_log, movie_watch_log, episodes, seasons, shows, movies, show_genres, movie_genres, genres CASCADE;"))
             db.commit()
 
-        # Insert/Merge in dependency order
+        content = await file.read()
+        
+        if file.filename.endswith('.zip'):
+            handle_tvtime_zip_import(db, content)
+            return {"status": "success", "message": "ZIP Import completed"}
+
+        # Otherwise it's a JSON file
+        data = json.loads(content)
+
+        # Detect format
+        if isinstance(data, list):
+            # It's a legacy TVTime JSON file (movies, series, or lists)
+            filename_lower = file.filename.lower()
+            if 'movies' in filename_lower:
+                import_movies(db, data)
+            elif 'series' in filename_lower:
+                import_shows(db, data)
+            elif 'lists' in filename_lower:
+                import_lists(db, data)
+            else:
+                raise HTTPException(status_code=400, detail="Could not determine the type of TVTime JSON from filename. Name should include 'movies', 'series', or 'lists'.")
+            return {"status": "success", "message": "Legacy JSON Import completed"}
+
+        # Standard custom JSON format
         if "movies" in data:
             for item in data["movies"]:
                 db.merge(models.Movie(**item))

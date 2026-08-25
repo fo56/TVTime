@@ -117,7 +117,17 @@ export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModa
         status={item.item_type === 'show' && media ? media.status : undefined}
         is_watched={item.item_type === 'movie' && media ? media.is_watched : undefined}
         type={item.item_type as 'show' | 'movie'}
-        onClick={() => media && onItemClick(media.id, item.item_type as 'show' | 'movie')}
+        onClick={() => {
+         if (media) {
+          onItemClick(media.id, item.item_type as 'show' | 'movie');
+         } else {
+          // If modal is open, we might want to close it or keep it open.
+          // Since the SearchBar is in the top nav, opening the search bar will overlay over this.
+          // Actually, SearchBar has position relative, but its dropdown has absolute.
+          // Let's just dispatch the event.
+          window.dispatchEvent(new CustomEvent('open-search', { detail: { query: item.external_title } }));
+         }
+        }}
        />
       );
      })}

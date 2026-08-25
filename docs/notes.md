@@ -1,4 +1,56 @@
-- [ ] add embedding model using pgvector to personalize recommendation
+
+
+- [ ] updated .env and .env.example
+- [ ] updated gitignore files
+- [ ] toast for console errors
+- [ ] clear error handling throughout the codebase
+- [ ] a design scheme followed properly
+- [ ] updated readme with proper instructions on how to run the application
+- [ ] comments at necessary places to make code readable
+- [ ] code should be single responsibility, modular, no files between 100-150 lines of code.
+- [ ] the files should be structured properly inside the repo
+- [ ] no unnecessary file to be commited
+- [ ] trust = detail mindset (transparency, reliability important)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+later :
+- add feature for the emotions table or just remove them from database.
+- add embedding model using pgvector to personalize recommendation
 
 things to check myself : 
 - [ ] connect to an online database

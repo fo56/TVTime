@@ -157,6 +157,18 @@ def rate_movie(db: Session, movie_id: int, rating: float) -> Dict[str, Any]:
                     voted_at=now
                 )
                 db.add(new_rating)
+                
+            if not movie.is_watched:
+                movie.is_watched = True
+                movie.watched_count = 1
+                movie.last_watched_at = now
+                log = models.MovieWatchLog(
+                    movie_id=movie_id,
+                    watched_at=now,
+                    source='app',
+                    is_rewatch=False
+                )
+                db.add(log)
         db.commit()
         return {"status": "success", "rating": rating}
     except SQLAlchemyError as e:

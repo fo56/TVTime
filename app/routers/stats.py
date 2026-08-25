@@ -76,7 +76,6 @@ def get_stats(db: Session = Depends(get_db)):
             "up_to_date": show_counts.get("up_to_date", 0),
             "continuing": show_counts.get("continuing", 0),
             "stopped": show_counts.get("stopped", 0),
-            "watch_later": show_counts.get("watch_later", 0),
             "not_started": show_counts.get("not_started_yet", 0),
         },
         "episodes": {

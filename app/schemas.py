@@ -70,6 +70,7 @@ class ShowResponse(BaseModel):
     watched_episode_count: Optional[int] = None
     total_episode_count: Optional[int] = None
     is_rewatched: bool = False
+    watched_count: Optional[int] = 0
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
 

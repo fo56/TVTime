@@ -1,9 +1,22 @@
+"""
+Core logic for importing library data from external sources.
+Handles TVTime GDPR ZIP archives and native JSON backups.
+Responsible for parsing data, mapping legacy statuses to native schemas, and writing to the database.
+Does not handle FastAPI route ingestion — see routers/export.py.
+"""
+
+import json
+import zipfile
+import io
+import pandas as pd
 from datetime import datetime, timezone
 import uuid
+from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.db.models import (
     Show, Season, Episode, Movie, List, ListItem, 
-    EpisodeWatchLog, MovieWatchLog, EpisodeRating
+    EpisodeWatchLog, MovieWatchLog, EpisodeRating, MovieRating
 )
 
 def safe_date(date_str):
@@ -16,7 +29,7 @@ def safe_int(val):
     try: return int(val)
     except: return None
 
-def write_movies(db, movies_data):
+def import_movies(db: Session, movies_data: list):
     for md in movies_data:
         m_id = md.get("id", {})
         m_uuid = md.get("uuid")
@@ -35,29 +48,30 @@ def write_movies(db, movies_data):
                 watched_count=(md.get("rewatch_count", 0) + 1) if is_watched else 0,
                 last_watched_at=(safe_date(md.get("watched_at")) or safe_date(md.get("created_at"))) if is_watched else None
             )
-            db.add(movie)
+            db.merge(movie)
             db.flush()
             
             if md.get("is_watched"):
                 count = md.get("rewatch_count", 0) + 1
                 watched_at = safe_date(md.get("watched_at")) or safe_date(md.get("created_at"))
                 for i in range(count):
-                    wl = MovieWatchLog(
-                        movie_id=movie.id,
-                        watched_at=watched_at,
-                        is_rewatch=(i > 0),
-                        is_backfilled=True,
-                        source="json_export",
-                        raw_key=f"export-movie-{m_uuid}-{i}"
-                    )
-                    db.add(wl)
+                    merged_movie = db.query(Movie).filter_by(uuid=m_uuid).first()
+                    if merged_movie:
+                        wl = MovieWatchLog(
+                            movie_id=merged_movie.id,
+                            watched_at=watched_at,
+                            is_rewatch=(i > 0),
+                            is_backfilled=True,
+                            source="json_export",
+                            raw_key=f"export-movie-{m_uuid}-{i}"
+                        )
+                        db.merge(wl)
         except Exception as e:
             print(f"Skipping movie {md.get('title') or m_uuid} due to error: {e}")
-            db.rollback()
             continue
     db.commit()
 
-def write_shows(db, shows_data):
+def import_shows(db: Session, shows_data: list):
     for sd in shows_data:
         s_id = sd.get("id", {})
         s_uuid = sd.get("uuid")
@@ -69,7 +83,7 @@ def write_shows(db, shows_data):
                 "up_to_date": "up_to_date",
                 "stopped": "stopped",
                 "not_started_yet": "not_started_yet",
-                "watch_later": "watch_later"
+                "watch_later": "not_started_yet" # Fallback mapping
             }
             status = status_map.get(status_raw, "not_started_yet")
             
@@ -82,11 +96,13 @@ def write_shows(db, shows_data):
                 is_favorite=sd.get("is_favorite", False),
                 created_at=safe_date(sd.get("created_at"))
             )
-            db.add(show)
+            existing_show = db.query(Show).filter_by(uuid=s_uuid).first()
+            if existing_show:
+                show.id = existing_show.id
+            show = db.merge(show)
             db.flush()
         except Exception as e:
             print(f"Skipping show {sd.get('title') or s_uuid} due to error: {e}")
-            db.rollback()
             continue
         
         for s_data in sd.get("seasons", []):
@@ -96,7 +112,10 @@ def write_shows(db, shows_data):
                 season_number=season_num,
                 is_specials=(season_num == 0)
             )
-            db.add(season)
+            existing_season = db.query(Season).filter_by(show_id=show.id, season_number=season_num).first()
+            if existing_season:
+                season.id = existing_season.id
+            season = db.merge(season)
             db.flush()
             
             seen_eps = {}
@@ -119,7 +138,7 @@ def write_shows(db, shows_data):
                                 source="json_export",
                                 raw_key=f"export-ep-{e_id.get('tvdb')}-{i}"
                             )
-                            db.add(wl)
+                            db.merge(wl)
                     continue
                     
                 e_id = ep_data.get("id", {})
@@ -134,7 +153,10 @@ def write_shows(db, shows_data):
                     watched_count=ep_data.get("watched_count", 1) if is_watched else 0,
                     last_watched_at=safe_date(ep_data.get("watched_at")) if is_watched else None
                 )
-                db.add(episode)
+                existing_ep = db.query(Episode).filter_by(tvdb_id=e_id.get("tvdb")).first()
+                if existing_ep:
+                    episode.id = existing_ep.id
+                episode = db.merge(episode)
                 db.flush()
                 seen_eps[ep_number] = episode
                 
@@ -150,10 +172,10 @@ def write_shows(db, shows_data):
                             source="json_export",
                             raw_key=f"export-ep-{e_id.get('tvdb')}-{i}"
                         )
-                        db.add(wl)
+                        db.merge(wl)
     db.commit()
 
-def write_lists(db, lists_data):
+def import_lists(db: Session, lists_data: list):
     for ld in lists_data:
         lst = List(
             tv_time_list_id=ld.get("id"),
@@ -162,7 +184,10 @@ def write_lists(db, lists_data):
             is_public=ld.get("is_public", False),
             created_at=safe_date(ld.get("created_at"))
         )
-        db.add(lst)
+        existing_lst = db.query(List).filter_by(tv_time_list_id=ld.get("id")).first()
+        if existing_lst:
+            lst.id = existing_lst.id
+        lst = db.merge(lst)
         db.flush()
         
         for item in ld.get("items", []):
@@ -193,11 +218,10 @@ def write_lists(db, lists_data):
                 movie_id=movie_id,
                 custom_order=custom_order
             )
-            db.add(li)
+            db.merge(li)
     db.commit()
 
-def write_ratings(db, df):
-    import pandas as pd
+def import_ratings_csv(db: Session, df: pd.DataFrame):
     for _, row in df.iterrows():
         tvdb_ep_id = safe_int(row.get('episode_id'))
         vote_key = str(row.get('vote_key'))
@@ -214,5 +238,38 @@ def write_ratings(db, df):
                 voted_at=safe_date(row.get('created_at', None)) or datetime.now(timezone.utc),
                 source_vote_key=vote_key
             )
-            db.add(rating)
+            db.merge(rating)
     db.commit()
+
+def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
+    """
+    Parses a zip file containing legacy TVTime JSON exports and GDPR CSV files.
+    """
+    movies_data = []
+    shows_data = []
+    lists_data = []
+    ratings_df = None
+
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+        for filename in z.namelist():
+            if filename.endswith('.json'):
+                data = json.loads(z.read(filename))
+                # Detect what kind of JSON this is based on filename or content
+                if 'movies' in filename.lower() and isinstance(data, list):
+                    movies_data = data
+                elif 'series' in filename.lower() and isinstance(data, list):
+                    shows_data = data
+                elif 'lists' in filename.lower() and isinstance(data, list):
+                    lists_data = data
+            elif filename.endswith('ratings-3-prod-episode_votes.csv'):
+                csv_bytes = z.read(filename)
+                ratings_df = pd.read_csv(io.BytesIO(csv_bytes))
+                
+    if movies_data:
+        import_movies(db, movies_data)
+    if shows_data:
+        import_shows(db, shows_data)
+    if lists_data:
+        import_lists(db, lists_data)
+    if ratings_df is not None:
+        import_ratings_csv(db, ratings_df)

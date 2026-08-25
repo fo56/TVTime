@@ -29,6 +29,7 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
             "total": s.total, 
             "watched": s.watched or 0,
             "is_rewatched": (s.max_watched or 0) > 1,
+            "max_watched": s.max_watched or 0,
             "user_rating": float(s.avg_rating) if s.avg_rating else None
         } for s in stats
     }
@@ -44,6 +45,7 @@ def _serialize_show(show: models.Show, stats_map: Dict[int, Dict[str, Any]] = No
         d["watched_episode_count"] = stats_map.get(show.id, {}).get("watched", 0)
         d["total_episode_count"] = stats_map.get(show.id, {}).get("total", 0)
         d["is_rewatched"] = stats_map.get(show.id, {}).get("is_rewatched", False)
+        d["watched_count"] = stats_map.get(show.id, {}).get("max_watched", 0)
         d["user_rating"] = stats_map.get(show.id, {}).get("user_rating", None)
     return d
 
@@ -64,12 +66,11 @@ def _update_show_status(show_id: int, db: Session):
     if total_eps > 0 and watched_eps >= total_eps:
         show.status = 'up_to_date'
     elif watched_eps > 0:
-        if show.status in ['up_to_date', 'not_started_yet', 'watch_later', 'not_started', 'stopped']:
+        if show.status in ['up_to_date', 'not_started_yet', 'not_started', 'stopped']:
             show.status = 'continuing'
     else:
         # watched_eps == 0
-        if show.status not in ['watch_later']:
-            show.status = 'not_started_yet'
+        show.status = 'not_started_yet'
         
     try:
         db.commit()
@@ -247,8 +248,13 @@ def set_show_status(db: Session, show_id: int, status: str):
         return None
         
     try:
-        show.status = status
-        db.commit()
+        if status == 'continuing':
+            show.status = status
+            db.commit()
+            _update_show_status(show_id, db)
+        else:
+            show.status = status
+            db.commit()
         return {"status": "success", "show_status": show.status}
     except SQLAlchemyError as e:
         db.rollback()
@@ -276,8 +282,25 @@ def rate_episode(db: Session, episode_id: int, rating: float) -> Dict[str, Any]:
                     voted_at=now
                 )
                 db.add(new_rating)
+                
+            if not episode.is_watched:
+                episode.is_watched = True
+                episode.watched_count = 1
+                episode.last_watched_at = now
+                log = models.EpisodeWatchLog(
+                    episode_id=episode_id,
+                    watched_at=now,
+                    source='app',
+                    is_rewatch=False
+                )
+                db.add(log)
         db.commit()
-        return {"status": "success", "rating": rating}
+        
+        show_id = episode.season.show_id
+        stats_map = _get_show_stats(db, [show_id])
+        new_show_rating = stats_map.get(show_id, {}).get("user_rating", None)
+        
+        return {"status": "success", "rating": rating, "show_rating": new_show_rating}
     except SQLAlchemyError as e:
         db.rollback()
         raise e

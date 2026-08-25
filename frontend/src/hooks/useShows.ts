@@ -81,7 +81,7 @@ export function useShows() {
   if (filter !== 'All') {
    result = shows.filter(show => {
     if (filter === 'Stopped') return show.status === 'stopped';
-    if (filter === 'Haven\'t Started') return show.status === 'not_started_yet' || show.status === 'watch_later';
+    if (filter === 'Haven\'t Started') return show.status === 'not_started_yet';
     if (filter === 'Watching') return show.status === 'continuing';
     if (filter === 'Up to Date') return show.status === 'up_to_date';
     if (filter === 'Favorites') return show.is_favorite;

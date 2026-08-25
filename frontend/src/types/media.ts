@@ -5,41 +5,46 @@
  */
 export interface Show {
  id: number;
+ uuid: string;
  title: string;
  tmdb_id: number | null;
  poster_path: string | null;
  overview: string | null;
  genres: string[];
  year: number | null;
- total_episode_count: number | null;
- watched_episode_count: number;
- language: string | null;
- country: string | null;
  status: string;
  is_favorite: boolean;
+ is_followed: boolean;
+ is_removed: boolean;
+ language: string | null;
+ country: string | null;
+ watched_episode_count: number;
+ total_episode_count: number | null;
  is_rewatched: boolean;
+ watched_count: number;
+ user_rating: number | null;
+ user_comment: string | null;
 }
 
 export interface Episode {
  id: number;
- season_number: number | null;
- episode_number: number | null;
+ season_number: number;
+ episode_number: number;
  name: string | null;
- is_watched: boolean;
- last_watched_at: string | null;
- watched_count: number;
  air_date: string | null;
  is_special: boolean;
  runtime?: number | null;
+ is_watched: boolean;
+ last_watched_at: string | null;
+ watched_count: number;
+ user_rating: number | null;
 }
 
 export interface Season {
  id: number;
- season_number: number | null;
+ season_number: number;
  is_specials: boolean;
  name: string | null;
- overview: string | null;
- poster_path: string | null;
  episodes: Episode[];
 }
 
@@ -49,18 +54,24 @@ export interface ShowDetail extends Show {
 
 export interface Movie {
  id: number;
+ uuid: string;
  title: string;
  tmdb_id: number | null;
  poster_path: string | null;
  overview: string | null;
  genres: string[];
  year: number | null;
- language: string | null;
- country: string | null;
- is_watched: boolean;
  is_favorite: boolean;
+ is_followed: boolean;
+ is_removed: boolean;
+ is_watched: boolean;
+ last_watched_at: string | null;
  watched_count: number;
  runtime?: number | null;
+ language: string | null;
+ country: string | null;
+ user_rating: number | null;
+ user_comment: string | null;
 }
 
 export interface MovieDetail extends Movie {

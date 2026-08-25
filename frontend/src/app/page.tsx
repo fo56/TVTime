@@ -11,7 +11,6 @@ export interface DashboardStats {
   up_to_date: number;
   continuing: number;
   stopped: number;
-  watch_later: number;
   not_started: number;
  };
  episodes: {

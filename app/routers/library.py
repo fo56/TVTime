@@ -11,6 +11,7 @@ from app.services import library_service
 
 router = APIRouter(tags=["library"])
 
+# Triggers a background job to sync all missing metadata for the entire library from TMDB
 @router.post("/sync-all")
 def sync_all_tmdb(background_tasks: BackgroundTasks):
     """
@@ -19,6 +20,7 @@ def sync_all_tmdb(background_tasks: BackgroundTasks):
     background_tasks.add_task(library_service.background_sync_all)
     return {"status": "success", "message": "Full sync started in background"}
 
+# Searches TMDB for new shows or movies to add to the library
 @router.get("/search")
 def search_tmdb(q: str, db: Session = Depends(get_db)):
     """
@@ -27,6 +29,7 @@ def search_tmdb(q: str, db: Session = Depends(get_db)):
     """
     return library_service.search_tmdb_logic(q, db)
 
+# Adds a new show or movie from TMDB to the local library
 @router.post("/add")
 def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """
@@ -35,6 +38,7 @@ def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db:
     """
     return library_service.add_to_library_logic(req, background_tasks, db)
 
+# Triggers a background job to retry fetching metadata for titles that previously failed
 @router.post("/refresh-failed")
 def refresh_failed(db: Session = Depends(get_db)):
     """

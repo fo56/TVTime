@@ -181,7 +181,7 @@ export default function SettingsDropdown() {
 
    <input 
     type="file" 
-    accept=".json" 
+    accept=".json,.zip" 
     style={{ display: 'none' }} 
     ref={fileInputRef} 
     onChange={handleFileChange} 

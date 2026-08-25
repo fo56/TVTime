@@ -10,6 +10,7 @@ from app.db import models
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
+# Returns high-level library statistics (counts, watch time) for the dashboard
 @router.get("/stats")
 def get_dashboard_stats(db: Session = Depends(get_db)):
     """

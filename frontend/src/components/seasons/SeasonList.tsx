@@ -28,12 +28,6 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
   });
  }, [seasons]);
 
- // Set initial expanded season once when seasons load
- React.useEffect(() => {
-  if (sortedSeasons.length > 0 && expandedSeasons.length === 0) {
-   setExpandedSeasons([sortedSeasons[0].id]);
-  }
- }, [sortedSeasons]); // eslint-disable-line react-hooks/exhaustive-deps
 
  const toggleSeasonAccordion = (sId: number) => {
   if (expandedSeasons.includes(sId)) {
@@ -192,8 +186,8 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
  if (sortedSeasons.length === 0) return null;
 
  return (
-  <div style={{ marginTop: '48px' }}>
-   <h3 className="t-headline" style={{ marginBottom: '24px' }}>Seasons</h3>
+  <div style={{ marginTop: '32px' }}>
+   <h3 className="t-eyebrow" style={{ color: 'var(--colors-primary)', marginBottom: '16px' }}>SEASONS</h3>
    
    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
     {sortedSeasons.map(season => {

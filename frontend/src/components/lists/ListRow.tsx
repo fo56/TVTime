@@ -53,7 +53,13 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
         status={item.item_type === 'show' && media ? media.status : undefined}
         is_watched={item.item_type === 'movie' && media ? media.is_watched : undefined}
         type={item.item_type as 'show' | 'movie'}
-        onClick={() => media && onItemClick(media.id, item.item_type as 'show' | 'movie')}
+        onClick={() => {
+         if (media) {
+          onItemClick(media.id, item.item_type as 'show' | 'movie');
+         } else {
+          window.dispatchEvent(new CustomEvent('open-search', { detail: { query: item.external_title } }));
+         }
+        }}
        />
       </div>
      );

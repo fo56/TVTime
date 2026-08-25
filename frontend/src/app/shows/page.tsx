@@ -112,6 +112,7 @@ export default function ShowsPage() {
           genres={show.genres}
           is_favorite={show.is_favorite}
           status={show.status}
+          watched_count={show.watched_count}
           type="show"
           onClick={() => setSelectedId(show.id)} 
          />
