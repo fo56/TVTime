@@ -16,8 +16,10 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
         models.Season.show_id,
         func.count(models.Episode.id).label("total"),
         func.sum(case((models.Episode.is_watched == True, 1), else_=0)).label("watched"),
-        func.max(models.Episode.watched_count).label("max_watched")
-    ).join(models.Episode).filter(
+        func.max(models.Episode.watched_count).label("max_watched"),
+        func.avg(models.EpisodeRating.rating_value).label("avg_rating")
+    ).select_from(models.Season).join(models.Episode, models.Season.id == models.Episode.season_id).outerjoin(models.EpisodeRating, models.Episode.id == models.EpisodeRating.episode_id) \
+     .filter(
         models.Season.show_id.in_(show_ids),
         models.Episode.is_special == False
     ).group_by(models.Season.show_id).all()
@@ -26,7 +28,8 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
         s.show_id: {
             "total": s.total, 
             "watched": s.watched or 0,
-            "is_rewatched": (s.max_watched or 0) > 1
+            "is_rewatched": (s.max_watched or 0) > 1,
+            "user_rating": float(s.avg_rating) if s.avg_rating else None
         } for s in stats
     }
 
@@ -41,6 +44,7 @@ def _serialize_show(show: models.Show, stats_map: Dict[int, Dict[str, Any]] = No
         d["watched_episode_count"] = stats_map.get(show.id, {}).get("watched", 0)
         d["total_episode_count"] = stats_map.get(show.id, {}).get("total", 0)
         d["is_rewatched"] = stats_map.get(show.id, {}).get("is_rewatched", False)
+        d["user_rating"] = stats_map.get(show.id, {}).get("user_rating", None)
     return d
 
 def _update_show_status(show_id: int, db: Session):
@@ -60,7 +64,7 @@ def _update_show_status(show_id: int, db: Session):
     if total_eps > 0 and watched_eps >= total_eps:
         show.status = 'up_to_date'
     elif watched_eps > 0:
-        if show.status in ['up_to_date', 'not_started_yet', 'watch_later', 'not_started']:
+        if show.status in ['up_to_date', 'not_started_yet', 'watch_later', 'not_started', 'stopped']:
             show.status = 'continuing'
     else:
         # watched_eps == 0
@@ -94,7 +98,7 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
         models.Show.is_removed == False
     ).options(
         selectinload(models.Show.genres),
-        selectinload(models.Show.seasons).selectinload(models.Season.episodes)
+        selectinload(models.Show.seasons).selectinload(models.Season.episodes).selectinload(models.Episode.ratings)
     ).first()
     
     if not show:
@@ -103,6 +107,9 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
     stats_map = _get_show_stats(db, [show.id])
     base_data = _serialize_show(show, stats_map)
     
+    comment = db.query(models.Comment).filter_by(show_id=show.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()
+    base_data["user_comment"] = comment.message if comment else None
+    
     seasons_data = []
     for season in show.seasons:
         season_dict = {c.name: getattr(season, c.name) for c in season.__table__.columns}
@@ -110,6 +117,13 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
         for episode in season.episodes:
             ep_dict = {c.name: getattr(episode, c.name) for c in episode.__table__.columns}
             ep_dict["season_number"] = season.season_number
+            
+            if hasattr(episode, "ratings") and episode.ratings:
+                latest_rating = max(episode.ratings, key=lambda r: r.voted_at)
+                ep_dict["user_rating"] = float(latest_rating.rating_value)
+            else:
+                ep_dict["user_rating"] = None
+                
             episodes_data.append(ep_dict)
             
         episodes_data.sort(key=lambda x: x["episode_number"])
@@ -226,3 +240,60 @@ def delete_show(db: Session, show_id: int):
     except SQLAlchemyError as e:
         db.rollback()
         raise e
+
+def set_show_status(db: Session, show_id: int, status: str):
+    show = db.query(models.Show).filter(models.Show.id == show_id).first()
+    if not show:
+        return None
+        
+    try:
+        show.status = status
+        db.commit()
+        return {"status": "success", "show_status": show.status}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise e
+
+def rate_episode(db: Session, episode_id: int, rating: float) -> Dict[str, Any]:
+    episode = db.query(models.Episode).filter_by(id=episode_id).first()
+    if not episode:
+        return None
+        
+    try:
+        now = datetime.now(timezone.utc)
+        existing_rating = db.query(models.EpisodeRating).filter_by(episode_id=episode_id).order_by(models.EpisodeRating.voted_at.desc()).first()
+        if rating == 0:
+            if existing_rating:
+                db.delete(existing_rating)
+        else:
+            if existing_rating:
+                existing_rating.rating_value = rating
+                existing_rating.voted_at = now
+            else:
+                new_rating = models.EpisodeRating(
+                    episode_id=episode_id,
+                    rating_value=rating,
+                    voted_at=now
+                )
+                db.add(new_rating)
+        db.commit()
+        return {"status": "success", "rating": rating}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise e
+
+def add_show_comment(db: Session, show_id: int, message: str) -> Dict[str, Any]:
+    show = db.query(models.Show).filter_by(id=show_id).first()
+    if not show:
+        return None
+        
+    comment = models.Comment(
+        comment_type='comment',
+        show_id=show_id,
+        message=message,
+        created_at=datetime.now(timezone.utc)
+    )
+    db.add(comment)
+    db.commit()
+    
+    return {"status": "success", "message": "Comment saved"}

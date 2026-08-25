@@ -3,64 +3,64 @@ import { Season } from '@/types/media';
 import { EpisodeRow } from './EpisodeRow';
 
 interface SeasonAccordionProps {
-  season: Season;
-  isExpanded: boolean;
-  onToggleExpand: (seasonId: number) => void;
-  onToggleSeasonWatched: (seasonId: number, e: React.MouseEvent, allWatched: boolean) => void;
-  onToggleEpisodeWatched: (episodeId: number, e: React.MouseEvent, isWatched: boolean) => void;
+ season: Season;
+ isExpanded: boolean;
+ onToggleExpand: (seasonId: number) => void;
+ onToggleSeasonWatched: (seasonId: number, e: React.MouseEvent, allWatched: boolean) => void;
+ onToggleEpisodeWatched: (episodeId: number, e: React.MouseEvent, isWatched: boolean) => void;
 }
 
 export function SeasonAccordion({ 
-  season, 
-  isExpanded, 
-  onToggleExpand, 
-  onToggleSeasonWatched, 
-  onToggleEpisodeWatched 
+ season, 
+ isExpanded, 
+ onToggleExpand, 
+ onToggleSeasonWatched, 
+ onToggleEpisodeWatched 
 }: SeasonAccordionProps) {
-  const seasonEps = season.episodes || [];
-  const allWatched = seasonEps.length > 0 && seasonEps.every(ep => ep.is_watched);
-  const seasonNumber = season.season_number;
+ const seasonEps = season.episodes || [];
+ const allWatched = seasonEps.length > 0 && seasonEps.every(ep => ep.is_watched);
+ const seasonNumber = season.season_number;
 
-  return (
-    <div style={{ backgroundColor: 'var(--colors-surface)', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', overflow: 'hidden' }}>
-      <div 
-        onClick={() => onToggleExpand(season.id)}
-        style={{ padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', backgroundColor: 'var(--colors-canvas)' }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <h4 className="t-subhead" style={{ margin: 0 }}>
-            {seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`}
-          </h4>
-          <span style={{ color: 'var(--colors-text-muted)', fontSize: 'var(--typography-body-sm)' }}>
-            ({seasonEps.filter(e => e.is_watched).length} / {seasonEps.length} watched)
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button 
-            onClick={(e) => onToggleSeasonWatched(season.id, e, allWatched)}
-            title={allWatched ? "Mark Season Unwatched" : "Mark Season Watched"}
-            style={{
-              width: '32px', height: '32px', borderRadius: '50%', border: '2px solid',
-              borderColor: allWatched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
-              backgroundColor: allWatched ? 'var(--colors-semantic-success)' : 'transparent',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'all 0.2s ease', flexShrink: 0
-            }}
-          >
-             {allWatched && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
-          </button>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--colors-text-muted)', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </div>
-      </div>
-      
-      {isExpanded && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', backgroundColor: 'var(--colors-hairline)' }}>
-          {seasonEps.map(ep => (
-            <EpisodeRow key={ep.id} episode={ep} onToggleWatched={onToggleEpisodeWatched} />
-          ))}
-        </div>
-      )}
+ return (
+  <div style={{ backgroundColor: 'var(--colors-surface)', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', overflow: 'hidden' }}>
+   <div 
+    onClick={() => onToggleExpand(season.id)}
+    style={{ padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', backgroundColor: 'var(--colors-canvas)' }}
+   >
+    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+     <h4 className="t-subhead" style={{ margin: 0 }}>
+      {seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`}
+     </h4>
+     <span style={{ color: 'var(--colors-text-muted)', fontSize: 'var(--typography-body-sm)' }}>
+      ({seasonEps.filter(e => e.is_watched).length} / {seasonEps.length} watched)
+     </span>
     </div>
-  );
+    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+     <button 
+      onClick={(e) => onToggleSeasonWatched(season.id, e, allWatched)}
+      title={allWatched ? "Mark Season Unwatched" : "Mark Season Watched"}
+      style={{
+       width: '32px', height: '32px', borderRadius: '50%', border: '2px solid',
+       borderColor: allWatched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
+       backgroundColor: allWatched ? 'var(--colors-semantic-success)' : 'transparent',
+       display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'all 0.2s ease', flexShrink: 0
+      }}
+     >
+       {allWatched && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+     </button>
+     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--colors-text-muted)', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>
+      <polyline points="6 9 12 15 18 9"></polyline>
+     </svg>
+    </div>
+   </div>
+   
+   {isExpanded && (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', backgroundColor: 'var(--colors-hairline)' }}>
+     {seasonEps.map(ep => (
+      <EpisodeRow key={ep.id} episode={ep} onToggleWatched={onToggleEpisodeWatched} />
+     ))}
+    </div>
+   )}
+  </div>
+ );
 }

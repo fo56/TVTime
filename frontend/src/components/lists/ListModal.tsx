@@ -1,0 +1,128 @@
+import toast from 'react-hot-toast';
+import React, { useEffect, useState } from 'react';
+import { ListDetail } from '@/hooks/useLists';
+import { MediaCard } from '@/components/media/MediaCard';
+import { Edit2, Check, X } from 'lucide-react';
+
+interface ListModalProps {
+ list: ListDetail;
+ onClose: () => void;
+ onItemClick: (id: number, type: 'show' | 'movie') => void;
+ isTop?: boolean;
+}
+
+export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModalProps) {
+ const [isEditing, setIsEditing] = useState(false);
+ const [editName, setEditName] = useState(list.name);
+ const [editDesc, setEditDesc] = useState(list.description || '');
+
+ useEffect(() => {
+  const handleKeyDown = (e: KeyboardEvent) => {
+   if (e.key === 'Escape' && isTop && !isEditing) onClose();
+   if (e.key === 'Escape' && isEditing) setIsEditing(false);
+  };
+  window.addEventListener('keydown', handleKeyDown);
+  document.body.style.overflow = 'hidden';
+  return () => {
+   window.removeEventListener('keydown', handleKeyDown);
+   document.body.style.overflow = '';
+  };
+ }, [onClose, isTop, isEditing]);
+
+ const handleSave = async () => {
+  try {
+   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/lists/${list.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: editName, description: editDesc })
+   });
+   if (res.ok) {
+    setIsEditing(false);
+    // Dispatch an event so useLists re-fetches
+    window.dispatchEvent(new Event('library-updated'));
+   }
+  } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");  }
+ };
+
+ return (
+  <div className="overlay-scrim" onClick={onClose} style={{ zIndex: 90, paddingTop: '72px' }}>
+   <div 
+    className="modal-card hide-scrollbar" 
+    onClick={e => e.stopPropagation()}
+    style={{ 
+     maxWidth: '1600px', 
+     width: '95vw', 
+     maxHeight: 'calc(100vh - 100px)', 
+     height: '100%',
+     overflowY: 'auto',
+     display: 'flex',
+     flexDirection: 'column',
+     padding: 'var(--spacing-xl) var(--spacing-lg)',
+     borderRadius: 'var(--rounded-lg)'
+    }}
+   >
+    <button className="modal-close" onClick={onClose} style={{ color: 'var(--colors-ink)', zIndex: 100, top: 'var(--spacing-md)', right: 'var(--spacing-md)' }}>&times;</button>
+    
+    <div style={{ marginBottom: '40px', paddingRight: '40px' }}>
+     {isEditing ? (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+       <input 
+        className="input-field" 
+        value={editName} 
+        onChange={e => setEditName(e.target.value)} 
+        style={{ fontSize: '2rem', fontWeight: 700, padding: '8px' }} 
+       />
+       <textarea 
+        className="input-field" 
+        value={editDesc} 
+        onChange={e => setEditDesc(e.target.value)} 
+        style={{ fontSize: '1rem', padding: '8px', minHeight: '60px', resize: 'vertical' }} 
+        placeholder="Description..."
+       />
+       <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+        <button className="btn" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+         <Check size={16} /> Save
+        </button>
+        <button className="btn btn-secondary" onClick={() => setIsEditing(false)} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+         <X size={16} /> Cancel
+        </button>
+       </div>
+      </div>
+     ) : (
+      <>
+       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px' }}>
+        <h2 className="t-display-md" style={{ margin: 0 }}>{list.name}</h2>
+        <button className="btn-icon card-hover" onClick={() => setIsEditing(true)} aria-label="Edit list">
+         <Edit2 size={18} />
+        </button>
+       </div>
+       {list.description && <p className="t-body" style={{ color: 'var(--colors-text-muted)' }}>{list.description}</p>}
+       <p className="t-eyebrow" style={{ marginTop: '16px' }}>{list.items.length} items</p>
+      </>
+     )}
+    </div>
+
+    <div className="media-grid">
+     {list.items.map((item, idx) => {
+      const media = item.item_type === 'show' ? item.show : item.movie;
+      
+      return (
+       <MediaCard 
+        key={`${item.id}-${idx}`}
+        title={media ? media.title : item.external_title}
+        poster_path={media ? media.poster_path : null}
+        genres={media ? media.genres : []}
+        year={media ? media.year : undefined}
+        is_favorite={media ? media.is_favorite : false}
+        status={item.item_type === 'show' && media ? media.status : undefined}
+        is_watched={item.item_type === 'movie' && media ? media.is_watched : undefined}
+        type={item.item_type as 'show' | 'movie'}
+        onClick={() => media && onItemClick(media.id, item.item_type as 'show' | 'movie')}
+       />
+      );
+     })}
+    </div>
+   </div>
+  </div>
+ );
+}

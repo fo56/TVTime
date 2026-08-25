@@ -12,6 +12,9 @@ class SearchAddRequest(BaseModel):
     tmdb_id: int
     media_type: str
 
+class ShowStatusRequest(BaseModel):
+    status: str
+
 class WatchActionRequest(BaseModel):
     action: Optional[str] = None
 
@@ -41,6 +44,12 @@ class RatingResponse(BaseModel):
     
     model_config = ConfigDict(from_attributes=True)
 
+class RatingRequest(BaseModel):
+    rating: float
+
+class CommentRequest(BaseModel):
+    comment: str
+
 class ShowResponse(BaseModel):
     id: int
     uuid: UUID
@@ -61,6 +70,8 @@ class ShowResponse(BaseModel):
     watched_episode_count: Optional[int] = None
     total_episode_count: Optional[int] = None
     is_rewatched: bool = False
+    user_rating: Optional[float] = None
+    user_comment: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -75,6 +86,7 @@ class EpisodeResponse(BaseModel):
     is_watched: bool
     last_watched_at: Optional[datetime] = None
     watched_count: int
+    user_rating: Optional[float] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -105,6 +117,8 @@ class MovieResponse(BaseModel):
     runtime: Optional[int] = None
     language: Optional[str] = None
     country: Optional[str] = None
+    user_rating: Optional[float] = None
+    user_comment: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

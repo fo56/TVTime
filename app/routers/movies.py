@@ -6,10 +6,21 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from app.db.database import get_db
-from app.schemas import MovieResponse, MovieDetailResponse, WatchActionRequest
+from app.schemas import MovieResponse, MovieDetailResponse, WatchActionRequest, RatingRequest, CommentRequest
 from app.services import movies_service
 
 router = APIRouter(prefix="/movies", tags=["movies"])
+
+@router.post("/{id}/comment")
+def add_movie_comment(id: int, payload: CommentRequest, db: Session = Depends(get_db)):
+    try:
+        res = movies_service.add_movie_comment(db, id, payload.comment)
+        if not res:
+            raise HTTPException(status_code=404, detail="Movie not found")
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database error occurred while adding comment")
+
 
 @router.get("", response_model=List[MovieResponse])
 def get_movies(
@@ -39,6 +50,19 @@ def toggle_movie_watched(id: int, payload: WatchActionRequest = None, db: Sessio
         return res
     except Exception as e:
         raise HTTPException(status_code=500, detail="Database error occurred while updating watch status")
+
+@router.post("/{id}/rating")
+def rate_movie(id: int, payload: RatingRequest, db: Session = Depends(get_db)):
+    """
+    Submits a user rating (1-5) for a movie.
+    """
+    try:
+        res = movies_service.rate_movie(db, id, payload.rating)
+        if not res:
+            raise HTTPException(status_code=404, detail="Movie not found")
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database error occurred while updating movie rating")
 
 @router.post("/{id}/favorite")
 def toggle_movie_favorite(id: int, db: Session = Depends(get_db)):

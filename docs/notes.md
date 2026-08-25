@@ -1,23 +1,10 @@
-bugs : 
-- 
-
-future featues :
-- [ ] show dates of when watched on movies and shows (not on episodes as separate, for shows show the date of first and last watched episode)
-- [ ] for each title give an edit option - that lets you remove, add updates dates you watched them on. the edit option let's you change all details about the said title. 
-    for movie, you can change your review, add update delete dates of when watched. the edit option for movie has - rating, review, dates editing. 
-    for shows, it lets you change status to stopped. the edit option has rating, review, and status.
-- [ ] a rating system for each movie, show as a whole and separate episode. it shows 5 grey/yellow stars to rate it. with a review section that lets user add a review about it. 
-- [ ] add a lists feature, the data is already present in export/ to take from. add a page for lists and show it alongside movies, shows in topbar. one list takes the complete horizontal space, with a vertical smooth scroll to show at most 10 titles, and then a arrow key, that then opens a pop up showing all items for that list. all this lists are lined up vertically. 
 - [ ] add embedding model using pgvector to personalize recommendation
 
 things to check myself : 
-- [ ] add a doc about how to write a readme
 - [ ] connect to an online database
 - [ ] find a logo for this application
 - [ ] host on vercel? but it is individual, so is that necessary?
 - [ ] read about which kinda model would suit the recommendation engine for this one. how would it search? where should it search? just your own library or all of tmdb?
-- [ ] how to git version and releases.
-- [ ] should i use electron.js for like desktop app vibe?
 - [ ] i have ipad, maybe i can draw custom pointers/icons/logo and stuff for this application.
 
 
@@ -36,13 +23,3 @@ check before comitting :
 
 instructions for me : 
 - make small commits named properly, like feat:, fix:, chore:, docs:
-- 
-Versioning — semantic versioning (semver)
-
-MAJOR.MINOR.PATCH (e.g. 0.1.0 → 0.2.0 → 1.0.0):
-
-Start at 0.1.0 while it's pre-functional/MVP.
-PATCH (0.1.1) — bug fixes, no new features.
-MINOR (0.2.0) — new feature, backward compatible (e.g. added lists support).
-MAJOR (1.0.0) — first time it's "done" enough to call stable, or a breaking schema change that requires reimport.
-Tag it: git tag v0.2.0 && git push origin v0.2.0.

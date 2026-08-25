@@ -12,13 +12,21 @@ def _serialize_movie(movie: models.Movie) -> Dict[str, Any]:
     """
     d = {c.name: getattr(movie, c.name) for c in movie.__table__.columns}
     d["genres"] = [g.name for g in movie.genres] if movie.genres else []
+    
+    if hasattr(movie, "ratings") and movie.ratings:
+        latest_rating = max(movie.ratings, key=lambda r: r.voted_at)
+        d["user_rating"] = float(latest_rating.rating_value)
+    else:
+        d["user_rating"] = None
+        
     return d
 
 def get_movies(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
     movies = db.query(models.Movie).filter(
         models.Movie.is_removed == False
     ).options(
-        selectinload(models.Movie.genres)
+        selectinload(models.Movie.genres),
+        selectinload(models.Movie.ratings)
     ).order_by(models.Movie.title).offset(skip).limit(limit).all()
     
     return [_serialize_movie(movie) for movie in movies]
@@ -28,13 +36,18 @@ def get_movie_detail(db: Session, movie_id: int) -> Dict[str, Any]:
         models.Movie.id == movie_id,
         models.Movie.is_removed == False
     ).options(
-        selectinload(models.Movie.genres)
+        selectinload(models.Movie.genres),
+        selectinload(models.Movie.ratings)
     ).first()
     
     if not movie:
         return None
         
-    return _serialize_movie(movie)
+    data = _serialize_movie(movie)
+    comment = db.query(models.Comment).filter_by(movie_id=movie.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()
+    data["user_comment"] = comment.message if comment else None
+    
+    return data
 
 def toggle_movie_watched(db: Session, movie_id: int, action: str = None) -> Dict[str, Any]:
     """
@@ -121,3 +134,47 @@ def delete_movie(db: Session, movie_id: int) -> Dict[str, Any]:
     except SQLAlchemyError as e:
         db.rollback()
         raise e
+
+def rate_movie(db: Session, movie_id: int, rating: float) -> Dict[str, Any]:
+    movie = db.query(models.Movie).filter_by(id=movie_id).first()
+    if not movie:
+        return None
+        
+    try:
+        now = datetime.now(timezone.utc)
+        existing_rating = db.query(models.MovieRating).filter_by(movie_id=movie_id).order_by(models.MovieRating.voted_at.desc()).first()
+        if rating == 0:
+            if existing_rating:
+                db.delete(existing_rating)
+        else:
+            if existing_rating:
+                existing_rating.rating_value = rating
+                existing_rating.voted_at = now
+            else:
+                new_rating = models.MovieRating(
+                    movie_id=movie_id,
+                    rating_value=rating,
+                    voted_at=now
+                )
+                db.add(new_rating)
+        db.commit()
+        return {"status": "success", "rating": rating}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise e
+
+def add_movie_comment(db: Session, movie_id: int, message: str) -> Dict[str, Any]:
+    movie = db.query(models.Movie).filter_by(id=movie_id).first()
+    if not movie:
+        return None
+        
+    comment = models.Comment(
+        comment_type='comment',
+        movie_id=movie_id,
+        message=message,
+        created_at=datetime.now(timezone.utc)
+    )
+    db.add(comment)
+    db.commit()
+    
+    return {"status": "success", "message": "Comment saved"}

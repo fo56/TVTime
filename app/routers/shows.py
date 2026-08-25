@@ -7,11 +7,34 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from app.db.database import get_db
-from app.schemas import ShowResponse, ShowDetailResponse, WatchActionRequest
+from app.schemas import ShowResponse, ShowDetailResponse, WatchActionRequest, RatingRequest, CommentRequest, ShowStatusRequest
 from app.services import shows_service
 
 router = APIRouter(prefix="/shows", tags=["shows"])
 episodes_router = APIRouter(prefix="/episodes", tags=["episodes"])
+
+@router.post("/{id}/comment")
+def add_show_comment(id: int, payload: CommentRequest, db: Session = Depends(get_db)):
+    try:
+        res = shows_service.add_show_comment(db, id, payload.comment)
+        if not res:
+            raise HTTPException(status_code=404, detail="Show not found")
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database error occurred while adding comment")
+
+@router.post("/{id}/status")
+def set_show_status(id: int, payload: ShowStatusRequest, db: Session = Depends(get_db)):
+    try:
+        res = shows_service.set_show_status(db, id, payload.status)
+        if not res:
+            raise HTTPException(status_code=404, detail="Show not found")
+        return res
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database error occurred while setting status")
+
 
 @router.get("", response_model=List[ShowResponse])
 def get_shows(
@@ -41,6 +64,19 @@ def toggle_episode_watched(id: int, payload: WatchActionRequest = None, db: Sess
         return res
     except Exception as e:
         raise HTTPException(status_code=500, detail="Database error occurred while updating episode watch status")
+
+@episodes_router.post("/{id}/rating")
+def rate_episode(id: int, payload: RatingRequest, db: Session = Depends(get_db)):
+    """
+    Submits a user rating (1-5) for an episode.
+    """
+    try:
+        res = shows_service.rate_episode(db, id, payload.rating)
+        if not res:
+            raise HTTPException(status_code=404, detail="Episode not found")
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="Database error occurred while updating episode rating")
 
 @router.post("/{id}/seasons/{season_id}/watched")
 def toggle_season_watched(id: int, season_id: int, db: Session = Depends(get_db)):

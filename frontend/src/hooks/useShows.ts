@@ -3,6 +3,7 @@
  * Keeps complex filtering logic out of the UI components.
  * Does not handle mutations (like favoriting or watching) — those happen at the component level.
  */
+import toast from 'react-hot-toast';
 import { useState, useEffect, useMemo } from 'react';
 import { Show } from '@/types/media';
 
@@ -10,121 +11,121 @@ export type FilterStatus = 'All' | 'Watching' | 'Haven\'t Started' | 'Stopped' |
 export type SortOption = 'Recently Added' | 'A-Z' | 'Year (Newest)' | 'Year (Oldest)';
 
 export function useShows() {
-  /**
-   * Fetches TV shows from the API on mount, then provides reactive state
-   * and heavily memoized filtered/sorted lists based on TVTime statuses.
-   */
-  const [shows, setShows] = useState<Show[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<FilterStatus>('All');
-  const [sort, setSort] = useState<SortOption>('Recently Added');
-  const [genreFilter, setGenreFilter] = useState<string>('All Genres');
-  const [languageFilter, setLanguageFilter] = useState<string>('All Languages');
-  const [countryFilter, setCountryFilter] = useState<string>('All Countries');
+ /**
+  * Fetches TV shows from the API on mount, then provides reactive state
+  * and heavily memoized filtered/sorted lists based on TVTime statuses.
+  */
+ const [shows, setShows] = useState<Show[]>([]);
+ const [loading, setLoading] = useState(true);
+ const [filter, setFilter] = useState<FilterStatus>('All');
+ const [sort, setSort] = useState<SortOption>('Recently Added');
+ const [genreFilter, setGenreFilter] = useState<string>('All Genres');
+ const [languageFilter, setLanguageFilter] = useState<string>('All Languages');
+ const [countryFilter, setCountryFilter] = useState<string>('All Countries');
 
-  const fetchShows = () => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows?limit=5000`)
-      .then(res => {
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-        return res.json();
-      })
-      .then(data => {
-        setShows(Array.isArray(data) ? data : []);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setLoading(false);
-      });
-  };
+ const fetchShows = () => {
+  fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows?limit=5000`)
+   .then(res => {
+    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+    return res.json();
+   })
+   .then(data => {
+    setShows(Array.isArray(data) ? data : []);
+    setLoading(false);
+   })
+   .catch(err => {
+    console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");
+    setLoading(false);
+   });
+ };
 
-  useEffect(() => {
-    fetchShows();
-    
-    const handleUpdate = () => fetchShows();
-    window.addEventListener('library-updated', handleUpdate);
-    return () => window.removeEventListener('library-updated', handleUpdate);
-  }, []);
+ useEffect(() => {
+  fetchShows();
+  
+  const handleUpdate = () => fetchShows();
+  window.addEventListener('library-updated', handleUpdate);
+  return () => window.removeEventListener('library-updated', handleUpdate);
+ }, []);
 
-  // Derived lists for dropdowns.
-  // We compute these from the active library dataset so they only show options that actually exist.
-  const allGenres = useMemo(() => {
-    const genres = new Set<string>();
-    shows.forEach(m => {
-      if (m.genres && Array.isArray(m.genres)) m.genres.forEach(g => genres.add(g));
-    });
-    return ['All Genres', ...Array.from(genres).sort()];
-  }, [shows]);
+ // Derived lists for dropdowns.
+ // We compute these from the active library dataset so they only show options that actually exist.
+ const allGenres = useMemo(() => {
+  const genres = new Set<string>();
+  shows.forEach(m => {
+   if (m.genres && Array.isArray(m.genres)) m.genres.forEach(g => genres.add(g));
+  });
+  return ['All Genres', ...Array.from(genres).sort()];
+ }, [shows]);
 
-  const allLanguages = useMemo(() => {
-    const languages = new Set<string>();
-    shows.forEach(m => {
-      if (m.language) m.language.split(', ').forEach(l => languages.add(l.toUpperCase()));
-    });
-    return ['All Languages', ...Array.from(languages).sort()];
-  }, [shows]);
+ const allLanguages = useMemo(() => {
+  const languages = new Set<string>();
+  shows.forEach(m => {
+   if (m.language) m.language.split(', ').forEach(l => languages.add(l.toUpperCase()));
+  });
+  return ['All Languages', ...Array.from(languages).sort()];
+ }, [shows]);
 
-  const allCountries = useMemo(() => {
-    const countries = new Set<string>();
-    shows.forEach(m => {
-      if (m.country) m.country.split(', ').forEach(c => countries.add(c));
-    });
-    return ['All Countries', ...Array.from(countries).sort()];
-  }, [shows]);
+ const allCountries = useMemo(() => {
+  const countries = new Set<string>();
+  shows.forEach(m => {
+   if (m.country) m.country.split(', ').forEach(c => countries.add(c));
+  });
+  return ['All Countries', ...Array.from(countries).sort()];
+ }, [shows]);
 
-  // Core filtering engine.
-  // Memoized so it only recalculates when dependencies change.
-  const filteredShows = useMemo(() => {
-    let result = shows;
-    
-    if (filter !== 'All') {
-      result = shows.filter(show => {
-        if (filter === 'Stopped') return show.status === 'stopped';
-        if (filter === 'Haven\'t Started') return show.status === 'not_started_yet' || show.status === 'watch_later';
-        if (filter === 'Watching') return show.status === 'continuing';
-        if (filter === 'Up to Date') return show.status === 'up_to_date';
-        if (filter === 'Favorites') return show.is_favorite;
-        if (filter === 'Rewatched') return show.is_rewatched;
-        return true;
-      });
-    }
+ // Core filtering engine.
+ // Memoized so it only recalculates when dependencies change.
+ const filteredShows = useMemo(() => {
+  let result = shows;
+  
+  if (filter !== 'All') {
+   result = shows.filter(show => {
+    if (filter === 'Stopped') return show.status === 'stopped';
+    if (filter === 'Haven\'t Started') return show.status === 'not_started_yet' || show.status === 'watch_later';
+    if (filter === 'Watching') return show.status === 'continuing';
+    if (filter === 'Up to Date') return show.status === 'up_to_date';
+    if (filter === 'Favorites') return show.is_favorite;
+    if (filter === 'Rewatched') return show.is_rewatched;
+    return true;
+   });
+  }
 
-    if (genreFilter !== 'All Genres') {
-      result = result.filter(m => m.genres && m.genres.includes(genreFilter));
-    }
+  if (genreFilter !== 'All Genres') {
+   result = result.filter(m => m.genres && m.genres.includes(genreFilter));
+  }
 
-    if (languageFilter !== 'All Languages') {
-      result = result.filter(m => m.language && m.language.toUpperCase().includes(languageFilter));
-    }
+  if (languageFilter !== 'All Languages') {
+   result = result.filter(m => m.language && m.language.toUpperCase().includes(languageFilter));
+  }
 
-    if (countryFilter !== 'All Countries') {
-      result = result.filter(m => m.country && m.country.includes(countryFilter));
-    }
+  if (countryFilter !== 'All Countries') {
+   result = result.filter(m => m.country && m.country.includes(countryFilter));
+  }
 
-    if (sort === 'Recently Added') {
-      result = [...result].sort((a, b) => b.id - a.id);
-    } else if (sort === 'A-Z') {
-      result = [...result].sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sort === 'Year (Newest)') {
-      result = [...result].sort((a, b) => (b.year || 0) - (a.year || 0));
-    } else if (sort === 'Year (Oldest)') {
-      result = [...result].sort((a, b) => {
-        const yA = a.year || 9999;
-        const yB = b.year || 9999;
-        return yA - yB;
-      });
-    }
+  if (sort === 'Recently Added') {
+   result = [...result].sort((a, b) => b.id - a.id);
+  } else if (sort === 'A-Z') {
+   result = [...result].sort((a, b) => a.title.localeCompare(b.title));
+  } else if (sort === 'Year (Newest)') {
+   result = [...result].sort((a, b) => (b.year || 0) - (a.year || 0));
+  } else if (sort === 'Year (Oldest)') {
+   result = [...result].sort((a, b) => {
+    const yA = a.year || 9999;
+    const yB = b.year || 9999;
+    return yA - yB;
+   });
+  }
 
-    return result;
-  }, [shows, filter, sort, genreFilter, languageFilter, countryFilter]);
+  return result;
+ }, [shows, filter, sort, genreFilter, languageFilter, countryFilter]);
 
-  return {
-    loading,
-    filteredShows,
-    filter, setFilter,
-    sort, setSort,
-    genreFilter, setGenreFilter, allGenres,
-    languageFilter, setLanguageFilter, allLanguages,
-    countryFilter, setCountryFilter, allCountries
-  };
+ return {
+  loading,
+  filteredShows,
+  filter, setFilter,
+  sort, setSort,
+  genreFilter, setGenreFilter, allGenres,
+  languageFilter, setLanguageFilter, allLanguages,
+  countryFilter, setCountryFilter, allCountries
+ };
 }
