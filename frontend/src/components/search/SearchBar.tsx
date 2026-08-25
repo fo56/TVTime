@@ -142,7 +142,7 @@ export default function SearchBar() {
  };
 
  return (
-  <div ref={wrapperRef} style={{ position: 'relative', flex: 1, maxWidth: '500px', margin: '0 24px' }}>
+  <div ref={wrapperRef} className="search-bar-wrapper">
    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
     <svg style={{ position: 'absolute', left: '12px', color: 'var(--colors-text-muted)' }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
      <circle cx="11" cy="11" r="8"></circle>

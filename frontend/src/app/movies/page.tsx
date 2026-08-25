@@ -98,11 +98,7 @@ export default function MoviesPage() {
       <>
        <p className="t-eyebrow" style={{ marginBottom: 'var(--spacing-lg)' }}>Showing {filteredMovies.length} titles</p>
        
-       <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', 
-        gap: 'var(--spacing-xs)' 
-       }}>
+       <div className="media-grid" style={{ gap: 'var(--spacing-xs)' }}>
         {filteredMovies.slice(0, visibleCount).map(movie => (
          <MediaCard 
           key={movie.id} 

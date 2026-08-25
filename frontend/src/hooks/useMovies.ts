@@ -47,6 +47,16 @@ export function useMovies() {
   return () => window.removeEventListener('library-updated', handleUpdate);
  }, []);
 
+ useEffect(() => {
+  const hasLoading = movies.some(m => m.title === 'Loading...');
+  if (hasLoading) {
+   const timer = setTimeout(() => {
+    fetchMovies();
+   }, 2000);
+   return () => clearTimeout(timer);
+  }
+ }, [movies]);
+
  // Derived lists for dropdowns.
  // We compute these from the active library dataset so they only show options that actually exist.
  const allGenres = useMemo(() => {

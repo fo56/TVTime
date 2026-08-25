@@ -83,15 +83,16 @@ export default function SettingsDropdown() {
    });
 
    if (!response.ok) {
-    throw new Error('Import failed');
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(`Import failed: ${errorData.detail || response.statusText}`);
    }
 
    toast.success('Import successful! Reloading...', { id: toastId });
    setTimeout(() => window.location.reload(), 1500);
-  } catch (error) {
+  } catch (error: any) {
    console.error('Error importing data:', error);
    
-   toast.error('Failed to import data. Check network or console.', { id: toastId });
+   toast.error(error.message || 'Failed to import data. Check network or console.', { id: toastId });
   } finally {
    setIsImporting(false);
    setIsOpen(false);

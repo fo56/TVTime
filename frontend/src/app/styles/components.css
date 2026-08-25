@@ -50,25 +50,70 @@
 
 /* Header Chrome */
 .top-nav {
-  height: 72px;
+  height: 60px;
   background-color: color-mix(in srgb, var(--colors-canvas) 80%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--spacing-xxl);
+  padding: 0 var(--spacing-md);
   border-bottom: 1px solid var(--colors-hairline);
   position: sticky;
   top: 0;
   z-index: 100;
   transition: all 0.3s ease;
+  flex-wrap: wrap;
+}
+
+.nav-left {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.nav-center {
+  flex: 2;
+  display: flex;
+  justify-content: center;
+}
+
+.nav-right {
+  flex: 1;
+  display: flex;
+  gap: var(--spacing-xs);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+@media (max-width: 767px) {
+  .top-nav {
+    height: auto;
+    padding: var(--spacing-md);
+    gap: var(--spacing-sm);
+  }
+
+  .nav-left,
+  .nav-right {
+    flex: 1;
+  }
+
+  .nav-center {
+    flex: 1 1 100%;
+    order: 3;
+  }
+}
+
+@media (min-width: 768px) {
+  .top-nav {
+    padding: 0 var(--spacing-xxl);
+  }
 }
 
 .top-nav-logo {
   font-family: var(--font-sans);
   font-weight: 800;
-  font-size: var(--typography-card-title);
+  font-size: 1.5rem;
   letter-spacing: -0.5px;
   color: var(--colors-ink);
   text-decoration: none;
@@ -82,7 +127,7 @@
 .nav-link {
   font-family: var(--font-sans);
   font-weight: 500;
-  font-size: var(--typography-body-sm);
+  font-size: 1.2rem;
   color: var(--colors-ink);
   text-decoration: none;
   padding: 8px 12px;
@@ -94,11 +139,91 @@
   background-color: var(--colors-surface-soft);
 }
 
+.search-bar-wrapper {
+  position: relative;
+  flex: 1;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .search-bar-wrapper {
+    max-width: 500px;
+    margin: 0 var(--spacing-lg);
+  }
+}
+
 /* Grid Layouts */
 .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--spacing-md);
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--spacing-sm);
+}
+
+@media (min-width: 600px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+    gap: var(--spacing-md);
+  }
+}
+
+@media (min-width: 960px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  }
+}
+
+.modal-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.modal-split-left {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.modal-split-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .modal-split {
+    flex-direction: row;
+  }
+
+  .modal-split-left {
+    width: 340px;
+  }
+}
+
+.modal-inner-layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 768px) {
+  .modal-inner-layout {
+    flex-direction: row;
+  }
+}
+
+.dashboard-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+}
+
+@media (min-width: 960px) {
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(300px, 400px) 1fr;
+  }
 }
 
 /* Template Card */
@@ -174,6 +299,28 @@
 }
 
 /* Modals */
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .overlay-scrim {
   position: fixed;
   top: 0;
@@ -186,6 +333,7 @@
   justify-content: center;
   z-index: 1000;
   padding: var(--spacing-lg);
+  animation: modalFadeIn 0.2s ease-out forwards;
 }
 
 .hide-scrollbar {
@@ -210,6 +358,8 @@
   overflow-y: auto;
   position: relative;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--colors-hairline);
+  animation: modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .modal-close {
@@ -226,6 +376,16 @@
   justify-content: center;
   cursor: pointer;
   font-size: 20px;
+  color: var(--colors-ink);
+  transition: transform 0.1s ease, background-color 0.2s ease;
+}
+
+.modal-close:hover {
+  background-color: var(--colors-hairline);
+}
+
+.modal-close:active {
+  transform: scale(0.95);
 }
 
 .btn-icon-circular {

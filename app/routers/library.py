@@ -40,10 +40,10 @@ def add_to_library(req: SearchAddRequest, background_tasks: BackgroundTasks, db:
 
 # Triggers a background job to retry fetching metadata for titles that previously failed
 @router.post("/refresh-failed")
-def refresh_failed(db: Session = Depends(get_db)):
+async def refresh_failed(db: Session = Depends(get_db)):
     """
     Finds items stuck in the 'Loading...' state (e.g., if a previous sync failed)
     and synchronously attempts to re-sync them from TMDB.
     Returns any failures directly to the caller.
     """
-    return library_service.refresh_failed_logic(db)
+    return await library_service.refresh_failed_logic(db)

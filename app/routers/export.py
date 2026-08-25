@@ -5,6 +5,7 @@ Does not handle TMDB metadata syncing — see services/tmdb_sync.py.
 """
 
 import json
+import traceback
 from datetime import datetime, date
 from uuid import UUID
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
@@ -116,38 +117,52 @@ async def import_data(
 
         # Standard custom JSON format
         if "movies" in data:
+            print(f"Importing {len(data['movies'])} movies...")
             for item in data["movies"]:
                 db.merge(models.Movie(**item))
         if "shows" in data:
+            print(f"Importing {len(data['shows'])} shows...")
             for item in data["shows"]:
+                if item.get("status") == "watch_later":
+                    item["status"] = "not_started_yet"
                 db.merge(models.Show(**item))
         if "seasons" in data:
+            print(f"Importing {len(data['seasons'])} seasons...")
             for item in data["seasons"]:
                 db.merge(models.Season(**item))
         if "episodes" in data:
+            print(f"Importing {len(data['episodes'])} episodes...")
             for item in data["episodes"]:
                 db.merge(models.Episode(**item))
         if "movie_watch_logs" in data:
+            print(f"Importing {len(data['movie_watch_logs'])} movie watch logs...")
             for item in data["movie_watch_logs"]:
                 db.merge(models.MovieWatchLog(**item))
         if "episode_watch_logs" in data:
+            print(f"Importing {len(data['episode_watch_logs'])} episode watch logs...")
             for item in data["episode_watch_logs"]:
                 db.merge(models.EpisodeWatchLog(**item))
         if "movie_ratings" in data:
+            print(f"Importing {len(data['movie_ratings'])} movie ratings...")
             for item in data["movie_ratings"]:
                 db.merge(models.MovieRating(**item))
         if "episode_ratings" in data:
+            print(f"Importing {len(data['episode_ratings'])} episode ratings...")
             for item in data["episode_ratings"]:
                 db.merge(models.EpisodeRating(**item))
         if "lists" in data:
+            print(f"Importing {len(data['lists'])} lists...")
             for item in data["lists"]:
                 db.merge(models.List(**item))
         if "list_items" in data:
+            print(f"Importing {len(data['list_items'])} list items...")
             for item in data["list_items"]:
                 db.merge(models.ListItem(**item))
 
+        print("Committing all data to the database (this may take a moment)...")
         db.commit()
         return {"status": "success", "message": "Import completed"}
     except Exception as e:
         db.rollback()
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Database import failed: {e}")

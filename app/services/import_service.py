@@ -30,6 +30,7 @@ def safe_int(val):
     except: return None
 
 def import_movies(db: Session, movies_data: list):
+    print(f"Importing {len(movies_data)} legacy movies...")
     for md in movies_data:
         m_id = md.get("id", {})
         m_uuid = md.get("uuid")
@@ -72,6 +73,7 @@ def import_movies(db: Session, movies_data: list):
     db.commit()
 
 def import_shows(db: Session, shows_data: list):
+    print(f"Importing {len(shows_data)} legacy shows... This imports all seasons and episodes, so it may take a while.")
     for sd in shows_data:
         s_id = sd.get("id", {})
         s_uuid = sd.get("uuid")
@@ -136,7 +138,7 @@ def import_shows(db: Session, shows_data: list):
                                 is_rewatch=(i > 0),
                                 is_backfilled=True,
                                 source="json_export",
-                                raw_key=f"export-ep-{e_id.get('tvdb')}-{i}"
+                                raw_key=f"export-ep-{s_uuid}-s{season_num}e{ep_number}-{i}"
                             )
                             db.merge(wl)
                     continue
@@ -153,7 +155,7 @@ def import_shows(db: Session, shows_data: list):
                     watched_count=ep_data.get("watched_count", 1) if is_watched else 0,
                     last_watched_at=safe_date(ep_data.get("watched_at")) if is_watched else None
                 )
-                existing_ep = db.query(Episode).filter_by(tvdb_id=e_id.get("tvdb")).first()
+                existing_ep = db.query(Episode).filter_by(season_id=season.id, episode_number=ep_number).first()
                 if existing_ep:
                     episode.id = existing_ep.id
                 episode = db.merge(episode)
@@ -170,12 +172,13 @@ def import_shows(db: Session, shows_data: list):
                             is_rewatch=(i > 0),
                             is_backfilled=True,
                             source="json_export",
-                            raw_key=f"export-ep-{e_id.get('tvdb')}-{i}"
+                            raw_key=f"export-ep-{s_uuid}-s{season_num}e{ep_number}-{i}"
                         )
                         db.merge(wl)
     db.commit()
 
 def import_lists(db: Session, lists_data: list):
+    print(f"Importing {len(lists_data)} legacy lists...")
     for ld in lists_data:
         lst = List(
             tv_time_list_id=ld.get("id"),
@@ -200,14 +203,37 @@ def import_lists(db: Session, lists_data: list):
             
             if item_type == "movie":
                 movie = db.query(Movie).filter_by(uuid=item.get("uuid")).first()
-                if movie: movie_id = movie.id
+                if movie: 
+                    movie_id = movie.id
+                else:
+                    new_movie = Movie(
+                        uuid=tv_time_uuid,
+                        title=ext_title,
+                        is_removed=True,
+                        is_watched=False
+                    )
+                    db.add(new_movie)
+                    db.flush()
+                    movie_id = new_movie.id
             elif item_type == "series":
                 item_type = "show"
                 tvdb_id = item.get("tvdb_id")
                 tv_time_uuid = str(uuid.uuid4())
                 
                 show = db.query(Show).filter_by(tvdb_id=tvdb_id).first()
-                if show: show_id = show.id
+                if show: 
+                    show_id = show.id
+                else:
+                    new_show = Show(
+                        uuid=tv_time_uuid,
+                        tvdb_id=tvdb_id,
+                        title=ext_title,
+                        status='not_started_yet',
+                        is_removed=True
+                    )
+                    db.add(new_show)
+                    db.flush()
+                    show_id = new_show.id
                 
             li = ListItem(
                 list_id=lst.id,
@@ -222,6 +248,7 @@ def import_lists(db: Session, lists_data: list):
     db.commit()
 
 def import_ratings_csv(db: Session, df: pd.DataFrame):
+    print(f"Importing {len(df)} ratings from CSV...")
     for _, row in df.iterrows():
         tvdb_ep_id = safe_int(row.get('episode_id'))
         vote_key = str(row.get('vote_key'))
@@ -249,6 +276,8 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
     shows_data = []
     lists_data = []
     ratings_df = None
+
+    print("Extracting and parsing TVTime GDPR ZIP archive...")
 
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
         for filename in z.namelist():

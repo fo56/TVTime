@@ -71,7 +71,7 @@ class Show(Base):
 class Season(Base):
     __tablename__ = "seasons"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    show_id = Column(BigInteger, ForeignKey("shows.id", ondelete="CASCADE"), nullable=False)
+    show_id = Column(BigInteger, ForeignKey("shows.id", ondelete="CASCADE"), nullable=False, index=True)
     season_number = Column(sa.SmallInteger, nullable=False)
     is_specials = Column(Boolean, nullable=False, default=False)
     name = Column(Text, nullable=True)
@@ -88,7 +88,7 @@ class Season(Base):
 class Episode(Base):
     __tablename__ = "episodes"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    season_id = Column(BigInteger, ForeignKey("seasons.id", ondelete="CASCADE"), nullable=False)
+    season_id = Column(BigInteger, ForeignKey("seasons.id", ondelete="CASCADE"), nullable=False, index=True)
     tvdb_id = Column(BigInteger, unique=True, nullable=True)
     tmdb_id = Column(BigInteger, unique=True, nullable=True)
     episode_number = Column(sa.SmallInteger, nullable=False)
@@ -196,7 +196,7 @@ class MovieWatchLog(Base):
 class EpisodeRating(Base):
     __tablename__ = "episode_ratings"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    episode_id = Column(BigInteger, ForeignKey("episodes.id", ondelete="CASCADE"), nullable=False)
+    episode_id = Column(BigInteger, ForeignKey("episodes.id", ondelete="CASCADE"), nullable=False, index=True)
     rating_value = Column(Numeric(3,1), nullable=False)
     voted_at = Column(DateTime(timezone=True), nullable=False)
     source_vote_key = Column(Text, unique=True, nullable=True)
@@ -206,7 +206,7 @@ class EpisodeRating(Base):
 class MovieRating(Base):
     __tablename__ = "movie_ratings"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    movie_id = Column(BigInteger, ForeignKey("movies.id", ondelete="CASCADE"), nullable=False)
+    movie_id = Column(BigInteger, ForeignKey("movies.id", ondelete="CASCADE"), nullable=False, index=True)
     rating_value = Column(Numeric(3,1), nullable=False)
     voted_at = Column(DateTime(timezone=True), nullable=False)
     source_vote_key = Column(Text, unique=True, nullable=True)
@@ -229,7 +229,7 @@ class Comment(Base):
 class ShowReaction(Base):
     __tablename__ = "show_reactions"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    show_id = Column(BigInteger, ForeignKey("shows.id", ondelete="CASCADE"), nullable=False)
+    show_id = Column(BigInteger, ForeignKey("shows.id", ondelete="CASCADE"), nullable=False, index=True)
     emotion_id = Column(sa.SmallInteger, nullable=False)
     count = Column(Integer, nullable=False, default=0)
 
@@ -242,7 +242,7 @@ class ShowReaction(Base):
 class MovieReaction(Base):
     __tablename__ = "movie_reactions"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    movie_id = Column(BigInteger, ForeignKey("movies.id", ondelete="CASCADE"), nullable=False)
+    movie_id = Column(BigInteger, ForeignKey("movies.id", ondelete="CASCADE"), nullable=False, index=True)
     emotion_id = Column(sa.SmallInteger, nullable=False)
     count = Column(Integer, nullable=False, default=0)
 
@@ -266,7 +266,7 @@ class List(Base):
 class ListItem(Base):
     __tablename__ = "list_items"
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    list_id = Column(BigInteger, ForeignKey("lists.id", ondelete="CASCADE"), nullable=False)
+    list_id = Column(BigInteger, ForeignKey("lists.id", ondelete="CASCADE"), nullable=False, index=True)
     item_type = Column(Text, CheckConstraint("item_type IN ('show', 'movie')", name="chk_list_item_type"), nullable=False)
     tv_time_uuid = Column(UUID(as_uuid=True), nullable=False)
     external_title = Column(Text, nullable=False)

@@ -4,7 +4,7 @@
  * Does not handle click navigation natively — relies on the parent passing an onClick handler.
  */
 import React from 'react';
-import { CheckCircle2, MinusCircle, PlayCircle, Heart, Circle } from 'lucide-react';
+import { CheckCircle2, MinusCircle, PlayCircle, Heart, Circle, Plus } from 'lucide-react';
 
 export function MediaCard({
     title,
@@ -12,6 +12,7 @@ export function MediaCard({
     genres,
     year,
     onClick,
+    onAddClick,
     is_favorite,
     status,
     is_watched,
@@ -23,6 +24,7 @@ export function MediaCard({
     genres: string[];
     year?: number | null;
     onClick: () => void;
+    onAddClick?: (e: React.MouseEvent) => void;
     is_favorite?: boolean;
     status?: string | null;
     is_watched?: boolean;
@@ -64,8 +66,28 @@ export function MediaCard({
                         <PlayCircle size={24} color="#3b82f6" fill="white" strokeWidth={1.5} />
                     ) : null}
                 </div>
+
+                {/* Bottom-Right: Add Icon */}
+                {onAddClick && (
+                    <button 
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onAddClick(e);
+                        }}
+                        style={{ 
+                            position: 'absolute', bottom: '8px', right: '8px', 
+                            backgroundColor: '#FFD700', color: '#000', 
+                            borderRadius: '50%', width: '32px', height: '32px', 
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                            border: 'none', cursor: 'pointer', 
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.3)', zIndex: 2 
+                        }}
+                    >
+                        <Plus size={20} strokeWidth={2.5} />
+                    </button>
+                )}
             </div>
-            <div style={{ padding: '8px 4px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
+            <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
                 <div className="template-card-meta" style={{ fontSize: '0.85rem', color: 'var(--colors-text-muted)', marginBottom: '4px' }}>
                     {year ? `${year} • ` : ''}{genres?.[0] || 'Unknown'}
                 </div>

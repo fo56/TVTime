@@ -98,12 +98,8 @@ export default function ShowsPage() {
       <>
        <p className="t-eyebrow" style={{ marginBottom: 'var(--spacing-lg)' }}>Showing {filteredShows.length} titles</p>
        
-       {/* Denser grid using inline style for 5/6 columns */}
-       <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', 
-        gap: 'var(--spacing-xs)' 
-       }}>
+       {/* Denser grid using responsive media-grid class */}
+       <div className="media-grid" style={{ gap: 'var(--spacing-xs)' }}>
         {filteredShows.slice(0, visibleCount).map(show => (
          <MediaCard 
           key={show.id} 

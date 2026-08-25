@@ -24,41 +24,29 @@
   --colors-overlay-scrim: rgba(0, 0, 0, 0.5);
 
   /* Typography Sizes (using rem for scaling) */
-  --typography-display-xl: 5.375rem;
-  /* 86px */
-  --typography-display-lg: 4rem;
-  /* 64px */
-  --typography-headline: 1.625rem;
-  /* 26px */
-  --typography-subhead: 1.625rem;
-  /* 26px */
-  --typography-card-title: 1.5rem;
-  /* 24px */
-  --typography-body-lg: 1.25rem;
-  /* 20px */
-  --typography-body: 1.125rem;
-  /* 18px */
-  --typography-body-sm: 1rem;
-  /* 16px */
-  --typography-link: 1.25rem;
-  /* 20px */
-  --typography-button: 1.25rem;
-  /* 20px */
-  --typography-eyebrow: 1.125rem;
-  /* 18px */
+  --typography-display-xl: 4.5rem;
+  --typography-display-lg: 3.2rem;
+  --typography-headline: 1.25rem;
+  --typography-subhead: 1.25rem;
+  --typography-card-title: 1.125rem;
+  --typography-body-lg: 1.125rem;
+  --typography-body: 1rem;
+  --typography-body-sm: 0.875rem;
+  --typography-link: 1rem;
+  --typography-button: 1rem;
+  --typography-eyebrow: 0.875rem;
   --typography-caption: 0.75rem;
-  /* 12px */
 
   /* Spacing */
   --spacing-hair: 1px;
-  --spacing-xxs: 4px;
-  --spacing-xs: 8px;
-  --spacing-sm: 12px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-xxl: 48px;
-  --spacing-section: 48px;
+  --spacing-xxs: 0.125rem;
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 0.75rem;
+  --spacing-lg: 1rem;
+  --spacing-xl: 1.5rem;
+  --spacing-xxl: 2rem;
+  --spacing-section: 2rem;
 
   /* Rounded */
   --rounded-xs: 2px;

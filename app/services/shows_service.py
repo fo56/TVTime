@@ -95,8 +95,7 @@ def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
 
 def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
     show = db.query(models.Show).filter(
-        models.Show.id == show_id,
-        models.Show.is_removed == False
+        models.Show.id == show_id
     ).options(
         selectinload(models.Show.genres),
         selectinload(models.Show.seasons).selectinload(models.Season.episodes).selectinload(models.Episode.ratings)
@@ -238,6 +237,19 @@ def delete_show(db: Session, show_id: int):
         show.is_removed = True
         db.commit()
         return {"status": "success", "message": "Show removed from library"}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise e
+
+def restore_show(db: Session, show_id: int):
+    show = db.query(models.Show).filter(models.Show.id == show_id).first()
+    if not show:
+        return None
+        
+    try:
+        show.is_removed = False
+        db.commit()
+        return {"status": "success", "message": "Show added to library"}
     except SQLAlchemyError as e:
         db.rollback()
         raise e

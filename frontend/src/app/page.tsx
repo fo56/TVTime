@@ -41,17 +41,13 @@ export default async function Home() {
  const stats = await getStats();
 
  return (
-  <div style={{ 
-   display: 'grid', 
-   gridTemplateColumns: 'minmax(300px, 400px) 1fr', 
-   gap: 'var(--spacing-xxl)', 
+  <div className="dashboard-layout" style={{ 
    padding: 'var(--spacing-xl) var(--spacing-xxl)',
-   height: 'calc(100vh - 72px)', 
-   overflow: 'hidden'
+   minHeight: 'calc(100vh - 72px)'
   }}>
    
    {/* Left Column: Statistics */}
-   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)', overflowY: 'auto', paddingRight: 'var(--spacing-md)' }}>
+   <div className="hide-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)', paddingRight: 'var(--spacing-md)', maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
     <DashboardShowsStats shows={stats.shows} episodes={stats.episodes} />
     <DashboardMoviesStats movies={stats.movies} />
    </div>

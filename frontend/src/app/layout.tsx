@@ -52,18 +52,18 @@ export default function RootLayout({
       }
      }}
     />
-    <nav className="top-nav">
-     <div style={{ flex: 1, display: 'flex', minWidth: '150px' }}>
+    <nav className="top-nav" suppressHydrationWarning>
+     <div className="nav-left">
       <Link href="/" className="top-nav-logo">
        TV Time
       </Link>
      </div>
      
-     <div style={{ flex: 2, display: 'flex', justifyContent: 'center' }}>
+     <div className="nav-center">
       <SearchBar />
      </div>
 
-     <div style={{ flex: 1, display: 'flex', gap: 'var(--spacing-xs)', alignItems: 'center', minWidth: '150px', justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+     <div className="nav-right">
       <Link href="/movies" className="nav-link">Movies</Link>
       <Link href="/shows" className="nav-link">Shows</Link>
       <Link href="/lists" className="nav-link">Lists</Link>

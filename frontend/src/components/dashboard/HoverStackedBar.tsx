@@ -93,8 +93,6 @@ export default function HoverStackedBar({ items, stackedLegend }: HoverStackedBa
    {/* Legend */}
    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
     {items.map((item, idx) => {
-     if (item.numericValue === 0) return null;
-     
      if (stackedLegend) {
       return (
        <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

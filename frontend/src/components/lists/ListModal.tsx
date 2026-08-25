@@ -44,46 +44,96 @@ export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModa
   } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");  }
  };
 
+ const handleDirectAdd = async (title: string, type: 'show' | 'movie') => {
+  try {
+   const toastId = toast.loading(`Adding ${title}...`);
+   const searchRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/search/tmdb?query=${encodeURIComponent(title)}`);
+   const searchData = await searchRes.json();
+   if (searchData.status === 'success' && searchData.results && searchData.results.length > 0) {
+    const match = searchData.results.find((r: any) => r.media_type === type) || searchData.results[0];
+    
+    const addRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/library/add`, {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ tmdb_id: match.tmdb_id, media_type: match.media_type })
+    });
+    const addData = await addRes.json();
+    if (addData.status === 'success') {
+     toast.success(`Added ${title} to library`, { id: toastId });
+     window.dispatchEvent(new Event('library-updated'));
+    } else {
+     toast.error(`Failed to add: ${addData.message}`, { id: toastId });
+    }
+   } else {
+    toast.error('Could not find item on TMDB', { id: toastId });
+   }
+  } catch (err) {
+   console.error(err);
+   toast.dismiss();
+   toast.error('An error occurred while adding');
+  }
+ };
+
  return (
-  <div className="overlay-scrim" onClick={onClose} style={{ zIndex: 90, paddingTop: '72px' }}>
+  <div className="overlay-scrim" onClick={onClose}>
    <div 
     className="modal-card hide-scrollbar" 
     onClick={e => e.stopPropagation()}
     style={{ 
      maxWidth: '1600px', 
      width: '95vw', 
-     maxHeight: 'calc(100vh - 100px)', 
-     height: '100%',
+     height: '90vh',
      overflowY: 'auto',
      display: 'flex',
      flexDirection: 'column',
-     padding: 'var(--spacing-xl) var(--spacing-lg)',
-     borderRadius: 'var(--rounded-lg)'
+     padding: 'var(--spacing-xl)',
+     position: 'relative',
+     backgroundColor: 'var(--colors-surface)'
     }}
    >
-    <button className="modal-close" onClick={onClose} style={{ color: 'var(--colors-ink)', zIndex: 100, top: 'var(--spacing-md)', right: 'var(--spacing-md)' }}>&times;</button>
+    <button className="modal-close" onClick={onClose} style={{ zIndex: 10 }}>
+     <X size={24} />
+    </button>
     
     <div style={{ marginBottom: '40px', paddingRight: '40px' }}>
      {isEditing ? (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
        <input 
-        className="input-field" 
         value={editName} 
         onChange={e => setEditName(e.target.value)} 
-        style={{ fontSize: '2rem', fontWeight: 700, padding: '8px' }} 
+        style={{ 
+         fontSize: '2rem', 
+         fontWeight: 700, 
+         padding: '12px 16px', 
+         backgroundColor: 'var(--colors-canvas)',
+         color: 'var(--colors-ink)',
+         border: '1px solid var(--colors-hairline)',
+         borderRadius: 'var(--rounded-md)',
+         outline: 'none'
+        }} 
        />
        <textarea 
-        className="input-field" 
         value={editDesc} 
         onChange={e => setEditDesc(e.target.value)} 
-        style={{ fontSize: '1rem', padding: '8px', minHeight: '60px', resize: 'vertical' }} 
+        style={{ 
+         fontSize: '1rem', 
+         padding: '12px 16px', 
+         minHeight: '80px', 
+         resize: 'vertical',
+         backgroundColor: 'var(--colors-canvas)',
+         color: 'var(--colors-ink)',
+         border: '1px solid var(--colors-hairline)',
+         borderRadius: 'var(--rounded-md)',
+         outline: 'none',
+         fontFamily: 'inherit'
+        }} 
         placeholder="Description..."
        />
        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-        <button className="btn" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <button className="btn btn-primary" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
          <Check size={16} /> Save
         </button>
-        <button className="btn btn-secondary" onClick={() => setIsEditing(false)} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <button className="btn btn-secondary" onClick={() => setIsEditing(false)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
          <X size={16} /> Cancel
         </button>
        </div>
@@ -92,7 +142,7 @@ export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModa
       <>
        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px' }}>
         <h2 className="t-display-md" style={{ margin: 0 }}>{list.name}</h2>
-        <button className="btn-icon card-hover" onClick={() => setIsEditing(true)} aria-label="Edit list">
+        <button className="btn-icon-circular" onClick={() => setIsEditing(true)} aria-label="Edit list">
          <Edit2 size={18} />
         </button>
        </div>
@@ -128,6 +178,10 @@ export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModa
           window.dispatchEvent(new CustomEvent('open-search', { detail: { query: item.external_title } }));
          }
         }}
+        onAddClick={!media ? (e) => {
+         e.stopPropagation();
+         handleDirectAdd(item.external_title, item.item_type as 'show' | 'movie');
+        } : undefined}
        />
       );
      })}

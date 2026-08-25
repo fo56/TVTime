@@ -1,51 +1,20 @@
-
-
-- [ ] updated .env and .env.example
-- [ ] updated gitignore files
-- [ ] toast for console errors
-- [ ] clear error handling throughout the codebase
-- [ ] a design scheme followed properly
-- [ ] updated readme with proper instructions on how to run the application
-- [ ] comments at necessary places to make code readable
-- [ ] code should be single responsibility, modular, no files between 100-150 lines of code.
-- [ ] the files should be structured properly inside the repo
-- [ ] no unnecessary file to be commited
-- [ ] trust = detail mindset (transparency, reliability important)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- media modal isnt responsive for mobile
+- modal boxes are a bit to rounded, compared to poster roundedness.
+- change of filter or something loads the data, it doesnt automatically show once loaded.
+- there is something wrong with the rating. i mark it as 5 but it shows 2.5. for shows.
+- the watched shouldnt count the specials. they should just be a part of watchtime.
+- unwatching should remove all watchcounts.
+- the plus is not visible for add to library
+- show in metadata is that title is part of any list like #list_name
+- add an option to allow adding new titles to lists
+- make new lists, delete lists, update etc basically crud.
+- reorder lists
+- reorder items in lists
+- searching takes a lot of time
+- the search options that do pop up should close until esc or somewhere out of it is tapped.
+- in movies/ and shows when hovering it works fine, but in lists on hovering, the rounded corners get overlapped.
+- there is like this small buffer when you click on a title where it first tries to open the actual modal card, but then just opens the add to library card.
+- add that view on tmdb in add to library medai modal also after overview.
 
 
 later :

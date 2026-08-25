@@ -24,6 +24,7 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
     let isSubscribed = true;
     let timeoutId: NodeJS.Timeout;
     let attempts = 0;
+    let didPoll = false;
     const MAX_ATTEMPTS = 15;
 
     const fetchDetails = () => {
@@ -36,6 +37,7 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
           setDetails(data);
 
           if (data.title === 'Loading...') {
+            didPoll = true;
             attempts++;
             if (attempts < MAX_ATTEMPTS) {
               timeoutId = setTimeout(fetchDetails, 1000);
@@ -44,6 +46,9 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
               setDetails({ ...data, title: 'Sync Failed - Check Network' });
             }
           } else {
+            if (didPoll) {
+              window.dispatchEvent(new Event('library-updated'));
+            }
             setLoading(false);
           }
         })
@@ -73,15 +78,15 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
       if (e.key === 'Escape') onClose();
     };
     if (isOpen) {
-     window.addEventListener('keydown', handleKeyDown);
-     document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
     } else {
-     document.body.style.overflow = 'unset';
+      document.body.style.overflow = 'unset';
     }
-    
+
     return () => {
-     window.removeEventListener('keydown', handleKeyDown);
-     document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'unset';
     };
   }, [isOpen, onClose]);
 
@@ -90,14 +95,12 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
   return (
     <div className="overlay-scrim" onClick={onClose}>
       <div
-        className="modal-card hide-scrollbar"
+        className="modal-card hide-scrollbar modal-inner-layout"
         onClick={e => e.stopPropagation()}
         style={{
-          width: '1400px',
+          width: details && details.is_removed ? '800px' : '1200px',
           maxWidth: '95vw',
-          height: '85vh',
-          display: 'flex',
-          flexDirection: 'row',
+          height: details && details.is_removed ? 'auto' : '600px',
           overflow: 'hidden',
           padding: 0
         }}
@@ -106,20 +109,73 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
 
         {loading ? (
           <div style={{ padding: '24px' }}><p className="t-body">Loading details...</p></div>
+        ) : details && details.is_removed ? (
+          <div style={{ padding: '40px', width: '100%', display: 'flex', gap: '40px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            {details.poster_path ? (
+              <img
+                src={`https://image.tmdb.org/t/p/w500${details.poster_path}`}
+                alt={details.title}
+                style={{ width: '280px', flexShrink: 0, aspectRatio: '2 / 3', borderRadius: 'var(--rounded-md)', objectFit: 'cover', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}
+              />
+            ) : (
+              <div style={{ width: '280px', flexShrink: 0, aspectRatio: '2 / 3', backgroundColor: 'var(--colors-surface-soft)', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>No Image</div>
+            )}
+
+            <div style={{ flex: 1, minWidth: '350px', display: 'flex', flexDirection: 'column' }}>
+              <div className="t-eyebrow" style={{ color: 'var(--colors-primary)', marginBottom: '12px' }}>
+                {type === 'show' ? 'SHOW' : 'MOVIE'}
+              </div>
+
+              <h2 className="t-headline" style={{ marginBottom: '20px', fontSize: '2rem' }}>{details.title}</h2>
+
+              <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
+                {details.year && (
+                  <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>
+                    {details.year}
+                  </span>
+                )}
+              </div>
+
+              {details.overview && (
+                <div style={{ marginBottom: '40px' }}>
+                  <h3 className="t-eyebrow" style={{ marginBottom: '16px' }}>Overview</h3>
+                  <p className="t-body" style={{ color: 'var(--colors-text-muted)', lineHeight: '1.6' }}>{details.overview}</p>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '12px', marginTop: 'auto' }}>
+                <button
+                  className="btn btn-primary"
+                  onClick={async () => {
+                    try {
+                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/restore`, { method: 'POST' });
+                      if (res.ok) {
+                        toast.success("Added to library! Syncing full details in background...", { duration: 4000 });
+                        setDetails(prev => prev ? { ...prev as any, is_removed: false } : prev);
+                        window.dispatchEvent(new Event('library-updated'));
+                      }
+                    } catch (err) { console.error(err); toast.error("Failed to restore item"); }
+                  }}
+                >
+                  Add to Library
+                </button>
+              </div>
+            </div>
+          </div>
         ) : details ? (
           <>
 
-              <MediaDetailsHeader
-                details={details}
-                type={type}
-                id={id as number}
-                setDetails={setDetails as any}
-                onClose={onClose}
-              />
+            <MediaDetailsHeader
+              details={details}
+              type={type}
+              id={id as number}
+              setDetails={setDetails as any}
+              onClose={onClose}
+            />
 
 
             {type === 'show' && (details as ShowDetail).seasons && (
-              <div className="hide-scrollbar" style={{ flex: 45, overflowY: 'auto', padding: '24px', backgroundColor: 'var(--colors-background)' }}>
+              <div className="hide-scrollbar" style={{ flex: '45 1 0%', minWidth: 0, overflowY: 'auto', padding: '24px', backgroundColor: 'var(--colors-background)' }}>
                 <SeasonList
                   showId={id as number}
                   seasons={(details as ShowDetail).seasons}

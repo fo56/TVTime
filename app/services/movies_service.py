@@ -33,8 +33,7 @@ def get_movies(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
 
 def get_movie_detail(db: Session, movie_id: int) -> Dict[str, Any]:
     movie = db.query(models.Movie).filter(
-        models.Movie.id == movie_id,
-        models.Movie.is_removed == False
+        models.Movie.id == movie_id
     ).options(
         selectinload(models.Movie.genres),
         selectinload(models.Movie.ratings)
@@ -131,6 +130,22 @@ def delete_movie(db: Session, movie_id: int) -> Dict[str, Any]:
         movie.is_removed = True
         db.commit()
         return {"status": "success", "message": "Movie removed from library"}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise e
+
+def restore_movie(db: Session, movie_id: int) -> Dict[str, Any]:
+    """
+    Restores a soft-deleted movie to the user's library by setting is_removed=False.
+    """
+    movie = db.query(models.Movie).filter(models.Movie.id == movie_id).first()
+    if not movie:
+        return None
+        
+    try:
+        movie.is_removed = False
+        db.commit()
+        return {"status": "success", "message": "Movie added to library"}
     except SQLAlchemyError as e:
         db.rollback()
         raise e
