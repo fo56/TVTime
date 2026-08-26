@@ -50,6 +50,12 @@ class RatingRequest(BaseModel):
 class CommentRequest(BaseModel):
     comment: str
 
+class ListBase(BaseModel):
+    id: int
+    name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
 class ShowResponse(BaseModel):
     id: int
     uuid: UUID
@@ -73,8 +79,13 @@ class ShowResponse(BaseModel):
     watched_count: Optional[int] = 0
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
+    lists: List[ListBase] = []
 
     model_config = ConfigDict(from_attributes=True)
+
+class DashboardShowsResponse(BaseModel):
+    currently_watching: List[ShowResponse]
+    upcoming: List[ShowResponse]
 
 class EpisodeResponse(BaseModel):
     id: int
@@ -120,6 +131,7 @@ class MovieResponse(BaseModel):
     country: Optional[str] = None
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
+    lists: List[ListBase] = []
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -146,5 +158,27 @@ class ListResponse(BaseModel):
     description: Optional[str] = None
     is_public: bool
     items: List[ListItemResponse] = []
+    total_items: int = 0
     
     model_config = ConfigDict(from_attributes=True)
+
+class CreateListRequest(BaseModel):
+    name: str
+    description: Optional[str] = None
+    is_public: bool = False
+
+class UpdateListRequest(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_public: Optional[bool] = None
+
+class ReorderItem(BaseModel):
+    id: int
+    custom_order: int
+
+class ReorderRequest(BaseModel):
+    items: List[ReorderItem]
+
+class AddListItemRequest(BaseModel):
+    item_type: str
+    local_id: int

@@ -46,6 +46,13 @@ def get_movie_detail(db: Session, movie_id: int) -> Dict[str, Any]:
     comment = db.query(models.Comment).filter_by(movie_id=movie.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()
     data["user_comment"] = comment.message if comment else None
     
+    list_items = db.query(models.ListItem).options(selectinload(models.ListItem.list_parent)).filter_by(movie_id=movie.id).all()
+    lists_data = []
+    for item in list_items:
+        if item.list_parent:
+            lists_data.append({"id": item.list_parent.id, "name": item.list_parent.name})
+    data["lists"] = lists_data
+    
     return data
 
 def toggle_movie_watched(db: Session, movie_id: int, action: str = None) -> Dict[str, Any]:

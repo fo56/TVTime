@@ -145,10 +145,26 @@ async def import_data(
         if "movie_ratings" in data:
             print(f"Importing {len(data['movie_ratings'])} movie ratings...")
             for item in data["movie_ratings"]:
+                rv = item.get("rating_value")
+                if rv is not None:
+                    try:
+                        rv = float(rv)
+                        if 5 < rv <= 10: rv = rv / 2.0
+                        elif rv < 0 or rv > 5: continue
+                        item["rating_value"] = rv
+                    except: continue
                 db.merge(models.MovieRating(**item))
         if "episode_ratings" in data:
             print(f"Importing {len(data['episode_ratings'])} episode ratings...")
             for item in data["episode_ratings"]:
+                rv = item.get("rating_value")
+                if rv is not None:
+                    try:
+                        rv = float(rv)
+                        if 5 < rv <= 10: rv = rv / 2.0
+                        elif rv < 0 or rv > 5: continue
+                        item["rating_value"] = rv
+                    except: continue
                 db.merge(models.EpisodeRating(**item))
         if "lists" in data:
             print(f"Importing {len(data['lists'])} lists...")

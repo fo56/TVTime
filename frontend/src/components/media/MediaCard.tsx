@@ -69,21 +69,21 @@ export function MediaCard({
 
                 {/* Bottom-Right: Add Icon */}
                 {onAddClick && (
-                    <button 
+                    <button
                         onClick={(e) => {
                             e.stopPropagation();
                             onAddClick(e);
                         }}
-                        style={{ 
-                            position: 'absolute', bottom: '8px', right: '8px', 
-                            backgroundColor: '#FFD700', color: '#000', 
-                            borderRadius: '50%', width: '32px', height: '32px', 
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                            border: 'none', cursor: 'pointer', 
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.3)', zIndex: 2 
+                        style={{
+                            position: 'absolute', bottom: '10px', right: '4px',
+                            backgroundColor: '#FFD700', color: '#000',
+                            borderRadius: '50%', width: '32px', height: '32px',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            border: 'none', cursor: 'pointer',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.3)', zIndex: 2
                         }}
                     >
-                        <Plus size={20} strokeWidth={2.5} />
+                        <Plus size={20} strokeWidth={2.5} color="#000" />
                     </button>
                 )}
             </div>

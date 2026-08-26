@@ -254,7 +254,12 @@ def import_ratings_csv(db: Session, df: pd.DataFrame):
         vote_key = str(row.get('vote_key'))
         
         if pd.isna(vote_key) or vote_key == "nan": continue
-        try: rating_val = int(vote_key.split('-')[-1])
+        try: 
+            rating_val = int(vote_key.split('-')[-1])
+            if rating_val > 5 and rating_val <= 10:
+                rating_val = rating_val / 2.0
+            if rating_val < 0 or rating_val > 5:
+                continue
         except: continue
         
         ep = db.query(Episode).filter_by(tvdb_id=tvdb_ep_id).first()

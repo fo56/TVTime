@@ -1,8 +1,92 @@
 import toast from 'react-hot-toast';
 import React, { useEffect, useState } from 'react';
-import { ListDetail } from '@/hooks/useLists';
+import { ListDetail, ListItem, useLists } from '@/hooks/useLists';
 import { MediaCard } from '@/components/media/MediaCard';
-import { Edit2, Check, X } from 'lucide-react';
+import { Edit2, Check, X, Trash2, Grid, GripVertical } from 'lucide-react';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+  useSortable
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+interface SortableItemProps {
+  item: ListItem;
+  onItemClick: (id: number, type: 'show' | 'movie') => void;
+  onRemove: (id: number) => void;
+  isReordering: boolean;
+}
+
+function SortableItem({ item, onItemClick, onRemove, isReordering }: SortableItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: item.id.toString() });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    cursor: isReordering ? 'grab' : 'default',
+  };
+
+  const media = item.item_type === 'show' ? item.show : item.movie;
+  const title = media ? media.title : item.external_title;
+
+  return (
+    <div ref={setNodeRef} style={{ ...style, position: 'relative' }} {...(isReordering ? attributes : {})} {...(isReordering ? listeners : {})}>
+      <div style={{ pointerEvents: isReordering ? 'none' : 'auto' }}>
+        <MediaCard
+          title={title}
+          poster_path={media ? media.poster_path : null}
+          genres={media ? media.genres : []}
+          year={media ? media.year : undefined}
+          is_favorite={media ? media.is_favorite : false}
+          status={item.item_type === 'show' && media ? media.status : undefined}
+          is_watched={item.item_type === 'movie' && media ? media.is_watched : undefined}
+          type={item.item_type as 'show' | 'movie'}
+          onClick={() => {
+            if (isReordering) return;
+            if (media) {
+              onItemClick(media.id, item.item_type as 'show' | 'movie');
+            }
+          }}
+        />
+      </div>
+      
+      {/* If reordering, we can show a small drag handle overlay or just let them drag the card. Since the whole card is draggable, we just need a visual indicator. */}
+      {isReordering && (
+        <div style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: '4px', padding: '4px', color: 'white' }}>
+          <GripVertical size={16} />
+        </div>
+      )}
+      
+      {/* If NOT reordering, show remove button on top right */}
+      {!isReordering && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onRemove(item.id); }}
+          style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,0,0,0.8)', color: 'white', borderRadius: '50%', padding: '6px', border: 'none', cursor: 'pointer' }}
+          title="Remove from list"
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 interface ListModalProps {
  list: ListDetail;
@@ -11,15 +95,30 @@ interface ListModalProps {
  isTop?: boolean;
 }
 
-export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModalProps) {
+export function ListModal({ list: initialList, onClose, onItemClick, isTop = true }: ListModalProps) {
  const [isEditing, setIsEditing] = useState(false);
- const [editName, setEditName] = useState(list.name);
- const [editDesc, setEditDesc] = useState(list.description || '');
+ const [isReordering, setIsReordering] = useState(false);
+ const [editName, setEditName] = useState(initialList.name);
+ const [editDesc, setEditDesc] = useState(initialList.description || '');
+ const [localList, setLocalList] = useState<ListDetail>(initialList);
+ const [isLoadingItems, setIsLoadingItems] = useState(true);
+ const [removeItemConfirmId, setRemoveItemConfirmId] = useState<number | null>(null);
+ 
+ const { reorderListItems, removeFromList, updateList, fetchListItems } = useLists();
+
+ useEffect(() => {
+  setIsLoadingItems(true);
+  fetchListItems(initialList.id).then(items => {
+   setLocalList({ ...initialList, items, total_items: items.length });
+   setIsLoadingItems(false);
+  });
+ }, [initialList.id]);
 
  useEffect(() => {
   const handleKeyDown = (e: KeyboardEvent) => {
-   if (e.key === 'Escape' && isTop && !isEditing) onClose();
+   if (e.key === 'Escape' && isTop && !isEditing && !removeItemConfirmId) onClose();
    if (e.key === 'Escape' && isEditing) setIsEditing(false);
+   if (e.key === 'Escape' && removeItemConfirmId) setRemoveItemConfirmId(null);
   };
   window.addEventListener('keydown', handleKeyDown);
   document.body.style.overflow = 'hidden';
@@ -27,51 +126,50 @@ export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModa
    window.removeEventListener('keydown', handleKeyDown);
    document.body.style.overflow = '';
   };
- }, [onClose, isTop, isEditing]);
+ }, [onClose, isTop, isEditing, removeItemConfirmId]);
 
  const handleSave = async () => {
   try {
-   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/lists/${list.id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: editName, description: editDesc })
-   });
-   if (res.ok) {
-    setIsEditing(false);
-    // Dispatch an event so useLists re-fetches
-    window.dispatchEvent(new Event('library-updated'));
-   }
-  } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");  }
+   await updateList(localList.id, editName, editDesc);
+   setIsEditing(false);
+   window.dispatchEvent(new Event('library-updated'));
+  } catch (err) { 
+   console.error(err); 
+  }
  };
 
- const handleDirectAdd = async (title: string, type: 'show' | 'movie') => {
-  try {
-   const toastId = toast.loading(`Adding ${title}...`);
-   const searchRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/search/tmdb?query=${encodeURIComponent(title)}`);
-   const searchData = await searchRes.json();
-   if (searchData.status === 'success' && searchData.results && searchData.results.length > 0) {
-    const match = searchData.results.find((r: any) => r.media_type === type) || searchData.results[0];
-    
-    const addRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/library/add`, {
-     method: 'POST',
-     headers: { 'Content-Type': 'application/json' },
-     body: JSON.stringify({ tmdb_id: match.tmdb_id, media_type: match.media_type })
-    });
-    const addData = await addRes.json();
-    if (addData.status === 'success') {
-     toast.success(`Added ${title} to library`, { id: toastId });
-     window.dispatchEvent(new Event('library-updated'));
-    } else {
-     toast.error(`Failed to add: ${addData.message}`, { id: toastId });
-    }
-   } else {
-    toast.error('Could not find item on TMDB', { id: toastId });
-   }
-  } catch (err) {
-   console.error(err);
-   toast.dismiss();
-   toast.error('An error occurred while adding');
+ const sensors = useSensors(
+   useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+   useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+ );
+
+ const handleDragEnd = (event: DragEndEvent) => {
+  const { active, over } = event;
+
+  if (over && active.id !== over.id) {
+    const oldIndex = localList.items.findIndex(i => i.id.toString() === active.id);
+    const newIndex = localList.items.findIndex(i => i.id.toString() === over.id);
+
+    const newItems = arrayMove(localList.items, oldIndex, newIndex);
+    setLocalList({ ...localList, items: newItems });
+
+    // Payload for backend
+    const payload = newItems.map((item, index) => ({ id: item.id, custom_order: index + 1 }));
+    reorderListItems(localList.id, payload);
   }
+ };
+
+ const executeRemoveItem = () => {
+  if (!removeItemConfirmId) return;
+  const item = localList.items.find(i => i.id === removeItemConfirmId);
+  if (item) {
+    const localId = item.item_type === 'show' ? item.show?.id : item.movie?.id;
+    if (localId) {
+     removeFromList(localList.id, item.item_type, localId);
+     setLocalList({ ...localList, items: localList.items.filter(i => i.id !== removeItemConfirmId), total_items: localList.total_items - 1 });
+    }
+  }
+  setRemoveItemConfirmId(null);
  };
 
  return (
@@ -86,106 +184,139 @@ export function ListModal({ list, onClose, onItemClick, isTop = true }: ListModa
      overflowY: 'auto',
      display: 'flex',
      flexDirection: 'column',
-     padding: 'var(--spacing-xl)',
+     padding: 0,
      position: 'relative',
      backgroundColor: 'var(--colors-surface)'
     }}
    >
-    <button className="modal-close" onClick={onClose} style={{ zIndex: 10 }}>
-     <X size={24} />
-    </button>
     
-    <div style={{ marginBottom: '40px', paddingRight: '40px' }}>
-     {isEditing ? (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-       <input 
-        value={editName} 
-        onChange={e => setEditName(e.target.value)} 
-        style={{ 
-         fontSize: '2rem', 
-         fontWeight: 700, 
-         padding: '12px 16px', 
-         backgroundColor: 'var(--colors-canvas)',
-         color: 'var(--colors-ink)',
-         border: '1px solid var(--colors-hairline)',
-         borderRadius: 'var(--rounded-md)',
-         outline: 'none'
-        }} 
-       />
-       <textarea 
-        value={editDesc} 
-        onChange={e => setEditDesc(e.target.value)} 
-        style={{ 
-         fontSize: '1rem', 
-         padding: '12px 16px', 
-         minHeight: '80px', 
-         resize: 'vertical',
-         backgroundColor: 'var(--colors-canvas)',
-         color: 'var(--colors-ink)',
-         border: '1px solid var(--colors-hairline)',
-         borderRadius: 'var(--rounded-md)',
-         outline: 'none',
-         fontFamily: 'inherit'
-        }} 
-        placeholder="Description..."
-       />
-       <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-        <button className="btn btn-primary" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-         <Check size={16} /> Save
-        </button>
-        <button className="btn btn-secondary" onClick={() => setIsEditing(false)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-         <X size={16} /> Cancel
-        </button>
-       </div>
+    {/* Sticky Header */}
+    <div style={{ 
+      position: 'sticky', top: 0, zIndex: 20, backgroundColor: 'var(--colors-surface)', 
+      padding: 'var(--spacing-xl)', borderBottom: '1px solid var(--colors-hairline)',
+      display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' 
+    }}>
+      <div style={{ flex: 1, paddingRight: '40px' }}>
+       {isEditing ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+         <input 
+          value={editName} 
+          onChange={e => setEditName(e.target.value)} 
+          style={{ 
+           fontSize: '2rem', 
+           fontWeight: 700, 
+           padding: '12px 16px', 
+           backgroundColor: 'var(--colors-canvas)',
+           color: 'var(--colors-ink)',
+           border: '1px solid var(--colors-hairline)',
+           borderRadius: 'var(--rounded-md)',
+           outline: 'none'
+          }} 
+         />
+         <textarea 
+          value={editDesc} 
+          onChange={e => setEditDesc(e.target.value)} 
+          style={{ 
+           fontSize: '1rem', 
+           padding: '12px 16px', 
+           minHeight: '80px', 
+           resize: 'vertical',
+           backgroundColor: 'var(--colors-canvas)',
+           color: 'var(--colors-ink)',
+           border: '1px solid var(--colors-hairline)',
+           borderRadius: 'var(--rounded-md)',
+           outline: 'none',
+           fontFamily: 'inherit'
+          }} 
+          placeholder="Description..."
+         />
+         <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+          <button className="btn btn-primary" onClick={handleSave} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+           <Check size={16} /> Save
+          </button>
+          <button className="btn btn-secondary" onClick={() => setIsEditing(false)} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+           <X size={16} /> Cancel
+          </button>
+         </div>
+        </div>
+       ) : (
+        <>
+         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px' }}>
+          <h2 className="t-display-md" style={{ margin: 0 }}>{localList.name}</h2>
+          <button className="btn-icon-circular" onClick={() => setIsEditing(true)} aria-label="Edit list">
+           <Edit2 size={18} />
+          </button>
+         </div>
+         {localList.description && <p className="t-body" style={{ color: 'var(--colors-text-muted)' }}>{localList.description}</p>}
+         <p className="t-eyebrow" style={{ marginTop: '16px' }}>{localList.total_items} items</p>
+        </>
+       )}
       </div>
-     ) : (
-      <>
-       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '8px' }}>
-        <h2 className="t-display-md" style={{ margin: 0 }}>{list.name}</h2>
-        <button className="btn-icon-circular" onClick={() => setIsEditing(true)} aria-label="Edit list">
-         <Edit2 size={18} />
-        </button>
-       </div>
-       {list.description && <p className="t-body" style={{ color: 'var(--colors-text-muted)' }}>{list.description}</p>}
-       <p className="t-eyebrow" style={{ marginTop: '16px' }}>{list.items.length} items</p>
-      </>
-     )}
+      
+      {!isEditing && localList.items && localList.items.length > 0 && (
+       <button 
+        onClick={() => setIsReordering(!isReordering)}
+        className={`btn ${isReordering ? 'btn-primary' : 'btn-outline'}`}
+        style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', gap: '6px' }}
+       >
+        {isReordering ? <><Check size={16} /> Done Reordering</> : <><Grid size={16} /> Reorder Items</>}
+       </button>
+      )}
+
+      <button onClick={onClose} style={{ position: 'absolute', top: 'var(--spacing-xl)', right: 'var(--spacing-xl)', background: 'none', border: 'none', color: 'var(--colors-text-muted)', cursor: 'pointer' }}>
+        <X size={24} />
+      </button>
     </div>
 
-    <div className="media-grid">
-     {list.items.map((item, idx) => {
-      const media = item.item_type === 'show' ? item.show : item.movie;
-      
-      return (
-       <MediaCard 
-        key={`${item.id}-${idx}`}
-        title={media ? media.title : item.external_title}
-        poster_path={media ? media.poster_path : null}
-        genres={media ? media.genres : []}
-        year={media ? media.year : undefined}
-        is_favorite={media ? media.is_favorite : false}
-        status={item.item_type === 'show' && media ? media.status : undefined}
-        is_watched={item.item_type === 'movie' && media ? media.is_watched : undefined}
-        type={item.item_type as 'show' | 'movie'}
-        onClick={() => {
-         if (media) {
-          onItemClick(media.id, item.item_type as 'show' | 'movie');
-         } else {
-          // If modal is open, we might want to close it or keep it open.
-          // Since the SearchBar is in the top nav, opening the search bar will overlay over this.
-          // Actually, SearchBar has position relative, but its dropdown has absolute.
-          // Let's just dispatch the event.
-          window.dispatchEvent(new CustomEvent('open-search', { detail: { query: item.external_title } }));
-         }
-        }}
-        onAddClick={!media ? (e) => {
-         e.stopPropagation();
-         handleDirectAdd(item.external_title, item.item_type as 'show' | 'movie');
-        } : undefined}
-       />
-      );
-     })}
+    {/* Content Area */}
+    <div style={{ padding: 'var(--spacing-xl)' }}>
+      {isLoadingItems ? (
+        <div style={{ textAlign: 'center', padding: '100px 0', opacity: 0.5 }}>
+          <div className="t-headline">Loading items...</div>
+        </div>
+      ) : localList.items.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '100px 0', opacity: 0.5 }}>
+          <div className="t-headline">This list is empty</div>
+          <p>Add some items to get started.</p>
+        </div>
+      ) : (
+        <DndContext 
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext 
+            items={localList.items.map(i => i.id.toString())}
+            strategy={rectSortingStrategy}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '16px' }}>
+              {localList.items.map((item) => (
+                <SortableItem 
+                  key={item.id} 
+                  item={item} 
+                  onItemClick={onItemClick} 
+                  onRemove={(id) => setRemoveItemConfirmId(id)}
+                  isReordering={isReordering}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
     </div>
+
+    {removeItemConfirmId && (
+     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ backgroundColor: 'var(--colors-surface)', padding: '32px', borderRadius: 'var(--rounded-lg)', width: '90%', maxWidth: '400px', border: '1px solid var(--colors-hairline)', textAlign: 'center' }}>
+       <h2 className="t-headline" style={{ marginTop: 0, marginBottom: '16px' }}>Remove Item?</h2>
+       <p className="t-body" style={{ marginBottom: '24px', color: 'var(--colors-text-muted)' }}>Are you sure you want to remove this item from the list?</p>
+       <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+        <button className="btn btn-secondary" onClick={() => setRemoveItemConfirmId(null)}>Cancel</button>
+        <button className="btn btn-primary" style={{ backgroundColor: 'var(--colors-semantic-error)' }} onClick={executeRemoveItem}>Remove</button>
+       </div>
+      </div>
+     </div>
+    )}
    </div>
   </div>
  );

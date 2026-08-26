@@ -21,7 +21,8 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
     ).select_from(models.Season).join(models.Episode, models.Season.id == models.Episode.season_id).outerjoin(models.EpisodeRating, models.Episode.id == models.EpisodeRating.episode_id) \
      .filter(
         models.Season.show_id.in_(show_ids),
-        models.Episode.is_special == False
+        models.Episode.is_special == False,
+        models.Season.is_specials == False
     ).group_by(models.Season.show_id).all()
     
     return {
@@ -93,6 +94,59 @@ def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
     
     return [_serialize_show(show, stats_map) for show in shows]
 
+def get_dashboard_shows(db: Session) -> Dict[str, List[Dict[str, Any]]]:
+    from datetime import date, datetime, timezone
+    from sqlalchemy import or_, func
+    
+    # 1. Currently Watching
+    continuing_shows = db.query(models.Show).filter(
+        models.Show.is_removed == False,
+        models.Show.status == 'continuing'
+    ).options(selectinload(models.Show.genres)).all()
+    
+    c_show_ids = [s.id for s in continuing_shows]
+    stats_map = _get_show_stats(db, c_show_ids) if c_show_ids else {}
+    
+    last_watched_map = {}
+    if c_show_ids:
+        latest_watches = db.query(
+            models.Season.show_id,
+            func.max(models.EpisodeWatchLog.watched_at).label('max_watched_at')
+        ).join(models.Episode, models.EpisodeWatchLog.episode_id == models.Episode.id)\
+         .join(models.Season, models.Episode.season_id == models.Season.id)\
+         .filter(models.Season.show_id.in_(c_show_ids))\
+         .group_by(models.Season.show_id).all()
+        last_watched_map = {row.show_id: row.max_watched_at for row in latest_watches}
+        
+    c_shows_serialized = [_serialize_show(s, stats_map) for s in continuing_shows]
+    c_shows_serialized.sort(
+        key=lambda x: last_watched_map.get(x["id"]) or datetime.min.replace(tzinfo=timezone.utc), 
+        reverse=True
+    )
+
+    # 2. Upcoming Shows
+    # Any show in library that has an episode with air_date > today or air_date is NULL
+    upcoming_episodes_subq = db.query(models.Season.show_id).join(
+        models.Episode, models.Season.id == models.Episode.season_id
+    ).filter(
+        or_(models.Episode.air_date == None, models.Episode.air_date > date.today())
+    ).distinct().subquery()
+    
+    upcoming_shows = db.query(models.Show).join(
+        upcoming_episodes_subq, models.Show.id == upcoming_episodes_subq.c.show_id
+    ).filter(
+        models.Show.is_removed == False
+    ).options(selectinload(models.Show.genres)).all()
+    
+    u_show_ids = [s.id for s in upcoming_shows]
+    u_stats_map = _get_show_stats(db, u_show_ids) if u_show_ids else {}
+    u_shows_serialized = [_serialize_show(s, u_stats_map) for s in upcoming_shows]
+    
+    return {
+        "currently_watching": c_shows_serialized,
+        "upcoming": u_shows_serialized
+    }
+
 def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
     show = db.query(models.Show).filter(
         models.Show.id == show_id
@@ -132,6 +186,13 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
         
     seasons_data.sort(key=lambda x: x["season_number"])
     base_data["seasons"] = seasons_data
+    
+    list_items = db.query(models.ListItem).options(selectinload(models.ListItem.list_parent)).filter_by(show_id=show.id).all()
+    lists_data = []
+    for item in list_items:
+        if item.list_parent:
+            lists_data.append({"id": item.list_parent.id, "name": item.list_parent.name})
+    base_data["lists"] = lists_data
     
     return base_data
 
@@ -182,7 +243,7 @@ def toggle_episode_watched(db: Session, episode_id: int, action: str = None):
         db.rollback()
         raise e
 
-def toggle_season_watched(db: Session, show_id: int, season_id: int):
+def toggle_season_watched(db: Session, show_id: int, season_id: int, action: str = None):
     season = db.query(models.Season).filter_by(id=season_id, show_id=show_id).first()
     if not season:
         return None
@@ -192,25 +253,51 @@ def toggle_season_watched(db: Session, show_id: int, season_id: int):
         return {"error": "No episodes in season"}
     
     try:
-        all_watched = all(ep.is_watched for ep in episodes)
         now = datetime.now(timezone.utc)
-        for ep in episodes:
-            if ep.is_watched == all_watched:
-                ep.is_watched = not all_watched
-                if not all_watched:
+        
+        if action == "unwatch":
+            db.query(models.EpisodeWatchLog).filter(
+                models.EpisodeWatchLog.episode_id.in_([e.id for e in episodes])
+            ).delete(synchronize_session=False)
+            for ep in episodes:
+                ep.is_watched = False
+                ep.watched_count = 0
+                ep.last_watched_at = None
+            is_watched_result = False
+        else:
+            if action is None:
+                all_watched = all(ep.is_watched for ep in episodes)
+                new_state = not all_watched
+            else:
+                new_state = True
+                
+            is_watched_result = new_state
+            
+            if new_state:
+                for ep in episodes:
+                    ep.is_watched = True
                     ep.watched_count += 1
                     ep.last_watched_at = now
                     log = models.EpisodeWatchLog(
                         episode_id=ep.id,
                         watched_at=now,
-                        source='app'
+                        source='app',
+                        is_rewatch=(ep.watched_count > 1)
                     )
                     db.add(log)
+            else:
+                db.query(models.EpisodeWatchLog).filter(
+                    models.EpisodeWatchLog.episode_id.in_([e.id for e in episodes])
+                ).delete(synchronize_session=False)
+                for ep in episodes:
+                    ep.is_watched = False
+                    ep.watched_count = 0
+                    ep.last_watched_at = None
                     
         db.commit()
         _update_show_status(show_id, db)
         show = db.query(models.Show).filter_by(id=show_id).first()
-        return {"status": "success", "is_watched": not all_watched, "show_status": show.status if show else None}
+        return {"status": "success", "is_watched": is_watched_result, "show_status": show.status if show else None}
     except SQLAlchemyError as e:
         db.rollback()
         raise e

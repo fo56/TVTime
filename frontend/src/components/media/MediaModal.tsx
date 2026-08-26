@@ -8,6 +8,8 @@ import React, { useEffect, useState } from 'react';
 import { ShowDetail, MovieDetail } from '@/types/media';
 import { SeasonList } from '@/components/seasons/SeasonList';
 import { MediaDetailsHeader } from './MediaDetailsHeader';
+import { ExternalLink } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 interface MediaModalProps {
   isOpen: boolean;
@@ -95,20 +97,28 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
   return (
     <div className="overlay-scrim" onClick={onClose}>
       <div
-        className="modal-card hide-scrollbar modal-inner-layout"
+        className={`modal-card hide-scrollbar ${!details || details.is_removed ? '' : 'modal-inner-layout'}`}
         onClick={e => e.stopPropagation()}
-        style={{
+        style={loading ? {
+          width: 'auto',
+          height: 'auto',
+          minWidth: '300px',
+          minHeight: '200px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px',
+          overflow: 'hidden'
+        } : {
           width: details && details.is_removed ? '800px' : '1200px',
           maxWidth: '95vw',
-          height: details && details.is_removed ? 'auto' : '600px',
-          overflow: 'hidden',
           padding: 0
         }}
       >
         <button className="modal-close" onClick={onClose} style={{ zIndex: 10 }}>&times;</button>
 
         {loading ? (
-          <div style={{ padding: '24px' }}><p className="t-body">Loading details...</p></div>
+          <div><p className="t-body">Loading details...</p></div>
         ) : details && details.is_removed ? (
           <div style={{ padding: '40px', width: '100%', display: 'flex', gap: '40px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
             {details.poster_path ? (
@@ -139,7 +149,12 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
               {details.overview && (
                 <div style={{ marginBottom: '40px' }}>
                   <h3 className="t-eyebrow" style={{ marginBottom: '16px' }}>Overview</h3>
-                  <p className="t-body" style={{ color: 'var(--colors-text-muted)', lineHeight: '1.6' }}>{details.overview}</p>
+                  <p className="t-body" style={{ color: 'var(--colors-text-muted)', lineHeight: '1.6' }}>
+                    {details.overview}
+                    <a href={`https://www.themoviedb.org/${type === 'show' ? 'tv' : 'movie'}/${details.tmdb_id || (details as any).external_id || details.id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: '0.8rem' }}>
+                      TMDB <ExternalLink size={14} />
+                    </a>
+                  </p>
                 </div>
               )}
 
@@ -175,7 +190,7 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
 
 
             {type === 'show' && (details as ShowDetail).seasons && (
-              <div className="hide-scrollbar" style={{ flex: '45 1 0%', minWidth: 0, overflowY: 'auto', padding: '24px', backgroundColor: 'var(--colors-background)' }}>
+              <div className="modal-column-seasons hide-scrollbar">
                 <SeasonList
                   showId={id as number}
                   seasons={(details as ShowDetail).seasons}

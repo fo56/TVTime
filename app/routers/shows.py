@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from app.db.database import get_db
 from app.db import models
+from app import schemas
 from app.schemas import ShowResponse, ShowDetailResponse, WatchActionRequest, RatingRequest, CommentRequest, ShowStatusRequest
 from app.services import shows_service
 from app.services.tmdb_sync import sync_single_show
@@ -35,6 +36,10 @@ def set_show_status(id: int, payload: ShowStatusRequest, db: Session = Depends(g
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
 
+
+@router.get("/dashboard", response_model=schemas.DashboardShowsResponse)
+def get_dashboard_shows(db: Session = Depends(get_db)):
+    return shows_service.get_dashboard_shows(db)
 
 # Returns all tracked shows in the user's library
 @router.get("", response_model=List[ShowResponse])
@@ -76,11 +81,12 @@ def rate_episode(id: int, payload: RatingRequest, db: Session = Depends(get_db))
 
 # Toggles watch status for all episodes in a specific season
 @router.post("/{id}/seasons/{season_id}/watched")
-def toggle_season_watched(id: int, season_id: int, db: Session = Depends(get_db)):
+def toggle_season_watched(id: int, season_id: int, payload: WatchActionRequest = None, db: Session = Depends(get_db)):
     """
     Batch toggles the watched status for an entire season.
     """
-    res = shows_service.toggle_season_watched(db, id, season_id)
+    action = payload.action if payload else None
+    res = shows_service.toggle_season_watched(db, id, season_id, action)
     if not res:
         raise HTTPException(status_code=404, detail="Season not found")
     if "error" in res:

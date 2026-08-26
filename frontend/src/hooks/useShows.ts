@@ -4,7 +4,7 @@
  * Does not handle mutations (like favoriting or watching) — those happen at the component level.
  */
 import toast from 'react-hot-toast';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Show } from '@/types/media';
 
 export type FilterStatus = 'All' | 'Watching' | 'Haven\'t Started' | 'Stopped' | 'Up to Date' | 'Favorites' | 'Rewatched';
@@ -17,41 +17,43 @@ export function useShows() {
   */
  const [shows, setShows] = useState<Show[]>([]);
  const [loading, setLoading] = useState(true);
+ const [error, setError] = useState<string | null>(null);
  const [filter, setFilter] = useState<FilterStatus>('All');
  const [sort, setSort] = useState<SortOption>('Recently Added');
  const [genreFilter, setGenreFilter] = useState<string>('All Genres');
  const [languageFilter, setLanguageFilter] = useState<string>('All Languages');
  const [countryFilter, setCountryFilter] = useState<string>('All Countries');
 
- const fetchShows = () => {
-  fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows?limit=5000`)
-   .then(res => {
-    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-    return res.json();
-   })
-   .then(data => {
-    setShows(Array.isArray(data) ? data : []);
-    setLoading(false);
-   })
-   .catch(err => {
-    console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");
-    setLoading(false);
-   });
- };
+ const fetchShows = useCallback(async (background = false) => {
+  try {
+   if (!background) setLoading(true);
+   setError(null);
+   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows?limit=5000`);
+   if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+   const data = await res.json();
+   setShows(Array.isArray(data) ? data : []);
+  } catch (err: any) {
+   console.error(err);
+   toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");
+   setError(err.message);
+  } finally {
+   setLoading(false);
+  }
+ }, []);
 
  useEffect(() => {
   fetchShows();
   
-  const handleUpdate = () => fetchShows();
+  const handleUpdate = () => fetchShows(true);
   window.addEventListener('library-updated', handleUpdate);
   return () => window.removeEventListener('library-updated', handleUpdate);
- }, []);
+ }, [fetchShows]);
 
  useEffect(() => {
   const hasLoading = shows.some(s => s.title === 'Loading...');
   if (hasLoading) {
    const timer = setTimeout(() => {
-    fetchShows();
+    fetchShows(true);
    }, 2000);
    return () => clearTimeout(timer);
   }

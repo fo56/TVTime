@@ -11,6 +11,7 @@ import { MediaModal } from '@/components/media/MediaModal';
 import SearchPreviewModal from './SearchPreviewModal';
 import SearchResultsDropdown from './SearchResultsDropdown';
 import toast from 'react-hot-toast';
+import { X } from 'lucide-react';
 
 export interface SearchResult {
  tmdb_id: number;
@@ -156,12 +157,19 @@ export default function SearchBar() {
      onFocus={() => { if (results.length > 0) setIsOpen(true); }}
      className={styles.searchInput}
     />
-    {isSearching && (
-     <div style={{ position: 'absolute', right: '12px' }}>
-      <span className={styles.spinner}></span>
-     </div>
-    )}
-   </div>
+     {isSearching ? (
+      <div style={{ position: 'absolute', right: '12px' }}>
+       <span className={styles.spinner}></span>
+      </div>
+     ) : query.length > 0 ? (
+      <div 
+       style={{ position: 'absolute', right: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--colors-text-muted)' }}
+       onClick={() => { setQuery(''); setResults([]); setIsOpen(false); }}
+      >
+       <X size={16} />
+      </div>
+     ) : null}
+    </div>
 
    {isOpen && results.length > 0 && (
     <SearchResultsDropdown 

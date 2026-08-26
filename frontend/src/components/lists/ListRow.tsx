@@ -13,30 +13,38 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
     if (!list.items || list.items.length === 0) return null;
 
     const displayItems = list.items.slice(0, 10);
-    const hasMore = list.items.length > 10;
+    const hasMore = list.total_items > 10;
 
-    const handleDirectAdd = async (title: string, type: 'show' | 'movie') => {
+    const handleDirectAdd = async (title: string, type: 'show' | 'movie', tmdbId?: number) => {
         try {
             const toastId = toast.loading(`Adding ${title}...`);
-            const searchRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/search/tmdb?query=${encodeURIComponent(title)}`);
-            const searchData = await searchRes.json();
-            if (searchData.status === 'success' && searchData.results && searchData.results.length > 0) {
-                const match = searchData.results.find((r: any) => r.media_type === type) || searchData.results[0];
+            let matchTmdbId = tmdbId;
+            let matchType = type;
 
-                const addRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/library/add`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tmdb_id: match.tmdb_id, media_type: match.media_type })
-                });
-                const addData = await addRes.json();
-                if (addData.status === 'success') {
-                    toast.success(`Added ${title} to library`, { id: toastId });
-                    window.dispatchEvent(new Event('library-updated'));
+            if (!matchTmdbId) {
+                const searchRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/library/search?q=${encodeURIComponent(title)}`);
+                const searchData = await searchRes.json();
+                if (searchData.results && searchData.results.length > 0) {
+                    const match = searchData.results.find((r: any) => r.media_type === (type === 'show' ? 'tv' : 'movie')) || searchData.results[0];
+                    matchTmdbId = match.tmdb_id;
+                    matchType = match.media_type === 'tv' ? 'show' : match.media_type;
                 } else {
-                    toast.error(`Failed to add: ${addData.message}`, { id: toastId });
+                    toast.error('Could not find item on TMDB', { id: toastId });
+                    return;
                 }
+            }
+
+            const addRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/library/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tmdb_id: matchTmdbId, media_type: matchType === 'show' ? 'tv' : 'movie' })
+            });
+            const addData = await addRes.json();
+            if (addData.status === 'success') {
+                toast.success(`Added ${title} to library`, { id: toastId });
+                window.dispatchEvent(new Event('library-updated'));
             } else {
-                toast.error('Could not find item on TMDB', { id: toastId });
+                toast.error(`Failed to add: ${addData.message}`, { id: toastId });
             }
         } catch (err) {
             console.error(err);
@@ -47,26 +55,6 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
 
     return (
         <div style={{ marginBottom: '48px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                <div>
-                    <h2 className="t-headline" style={{ margin: 0, fontSize: '1.5rem', marginBottom: list.description ? '4px' : '0' }}>{list.name}</h2>
-                    {list.description && (
-                        <p className="t-body" style={{ color: 'var(--colors-text-muted)', fontSize: '0.8rem', margin: 0, maxWidth: '600px' }}>
-                            {list.description}
-                        </p>
-                    )}
-                </div>
-                {hasMore && (
-                    <button
-                        onClick={() => onViewAll(list)}
-                        className="btn btn-secondary"
-                        style={{ padding: '6px 16px', fontSize: '1rem', backgroundColor: 'var(--colors-canvas)' }}
-                    >
-                        View All
-                    </button>
-                )}
-            </div>
-
             <div
                 className="hide-scrollbar"
                 style={{
@@ -98,9 +86,9 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
                                         window.dispatchEvent(new CustomEvent('open-search', { detail: { query: item.external_title } }));
                                     }
                                 }}
-                                onAddClick={!media ? (e) => {
+                                onAddClick={!media || media.is_removed ? (e) => {
                                     e.stopPropagation();
-                                    handleDirectAdd(item.external_title, item.item_type as 'show' | 'movie');
+                                    handleDirectAdd(media ? media.title : item.external_title, item.item_type as 'show' | 'movie', media?.tmdb_id);
                                 } : undefined}
                             />
                         </div>
@@ -125,7 +113,7 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
                             <div style={{ fontSize: '2rem', marginBottom: '8px' }}>&rarr;</div>
                             <div className="t-subhead">View All</div>
                             <div className="t-body" style={{ color: 'var(--colors-text-muted)', fontSize: '0.85rem' }}>
-                                +{list.items.length - 10} more
+                                +{list.total_items - 10} more
                             </div>
                         </div>
                     </div>

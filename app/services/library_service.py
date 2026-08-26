@@ -214,6 +214,10 @@ def add_to_library_logic(req: SearchAddRequest, background_tasks: BackgroundTask
                     
                 return {"status": "success", "local_id": new_movie.id}
             else:
+                if existing.is_removed:
+                    existing.is_removed = False
+                    db.commit()
+                    background_tasks.add_task(background_sync, "movie", existing.id)
                 return {"status": "success", "local_id": existing.id}
                     
         elif req.media_type == "tv":
@@ -233,6 +237,10 @@ def add_to_library_logic(req: SearchAddRequest, background_tasks: BackgroundTask
                     
                 return {"status": "success", "local_id": new_show.id}
             else:
+                if existing.is_removed:
+                    existing.is_removed = False
+                    db.commit()
+                    background_tasks.add_task(background_sync, "tv", existing.id)
                 return {"status": "success", "local_id": existing.id}
         else:
             raise HTTPException(status_code=400, detail="Invalid media type")

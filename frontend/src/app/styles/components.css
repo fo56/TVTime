@@ -204,12 +204,38 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 
 @media (min-width: 768px) {
   .modal-inner-layout {
     flex-direction: row;
+    height: 600px;
+    overflow: hidden;
+  }
+}
+
+.modal-column-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.modal-column-seasons {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--spacing-xl);
+  background-color: var(--colors-background);
+}
+
+@media (min-width: 768px) {
+  .modal-column-details {
+    flex: 55 1 0%;
+  }
+  .modal-column-seasons {
+    flex: 45 1 0%;
   }
 }
 

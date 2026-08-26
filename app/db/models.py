@@ -259,6 +259,7 @@ class List(Base):
     name = Column(Text, nullable=False)
     description = Column(Text, nullable=True)
     is_public = Column(Boolean, nullable=False, default=False)
+    custom_order = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), nullable=False)
 
     items = relationship("ListItem", back_populates="list_parent", cascade="all, delete-orphan")

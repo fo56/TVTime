@@ -1,10 +1,11 @@
 import toast from 'react-hot-toast';
 import React from 'react';
-import { Heart, CheckCircle2, Trash2, ExternalLink, Circle, Edit2 } from 'lucide-react';
+import { Heart, CheckCircle2, Trash2, ExternalLink, Circle, Edit2, ListPlus } from 'lucide-react';
 import { confirmAlert } from 'react-confirm-alert';
 import 'react-confirm-alert/src/react-confirm-alert.css';
 import { ShowDetail, MovieDetail } from '@/types/media';
 import RatingStars from './RatingStars';
+import { useLists } from '@/hooks/useLists';
 
 interface MediaDetailsHeaderProps {
   details: ShowDetail | MovieDetail;
@@ -17,6 +18,34 @@ interface MediaDetailsHeaderProps {
 export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: MediaDetailsHeaderProps) {
   const [isEditingReview, setIsEditingReview] = React.useState(false);
   const [reviewDraft, setReviewDraft] = React.useState(details.user_comment || '');
+  
+  const { lists, addToList, removeFromList } = useLists();
+  const [showListMenu, setShowListMenu] = React.useState(false);
+  const listMenuRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (listMenuRef.current && !listMenuRef.current.contains(event.target as Node)) {
+        setShowListMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [listMenuRef]);
+
+  const toggleList = (listId: number) => {
+    const isInList = details.lists?.some(l => l.id === listId);
+    if (isInList) {
+      removeFromList(listId, type, id);
+      setDetails(prev => prev ? { ...prev as any, lists: prev.lists?.filter(l => l.id !== listId) || [] } : prev);
+    } else {
+      addToList(listId, type, id);
+      const listObj = lists.find(l => l.id === listId);
+      if (listObj) {
+        setDetails(prev => prev ? { ...prev as any, lists: [...(prev.lists || []), { id: listId, name: listObj.name }] } : prev);
+      }
+    }
+  };
 
   React.useEffect(() => {
     if (!isEditingReview) {
@@ -149,16 +178,14 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
   };
 
   const handleRate = async (rating: number) => {
-    // Rating comes from RatingStars as 1-5, convert to 2-10 scale for DB
-    const dbRating = rating * 2;
     const previousRating = (details as any).user_rating;
     const previousWatched = type === 'movie' ? (details as MovieDetail).is_watched : undefined;
     const previousWatchedCount = type === 'movie' ? (details as MovieDetail).watched_count : undefined;
 
     setDetails(prev => prev ? {
       ...prev as any,
-      user_rating: dbRating === 0 ? null : dbRating,
-      ...(type === 'movie' && dbRating > 0 ? {
+      user_rating: rating === 0 ? null : rating,
+      ...(type === 'movie' && rating > 0 ? {
         is_watched: true,
         watched_count: !previousWatched ? (previousWatchedCount || 1) : previousWatchedCount
       } : {})
@@ -168,7 +195,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/rating`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating: dbRating })
+        body: JSON.stringify({ rating: rating })
       });
       const data = await res.json();
       if (data.status !== 'success') {
@@ -220,19 +247,21 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', padding: '0 8px', marginTop: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0, fontSize: '0.8rem' }}>RATING</h3>
-            <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', fontSize: '0.8rem' }}>
-              {details.user_rating ? (details.user_rating / 2).toFixed(1) : '—'}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0, fontSize: '0.8rem' }}>RATING</h3>
+              <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', fontSize: '0.8rem' }}>
+                {details.user_rating ? (details.user_rating).toFixed(1) : '—'}
+              </span>
+            </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <RatingStars rating={details.user_rating ? details.user_rating / 2 : null} onRate={handleRate} size={36} readonly={type === 'show'} hideValue={true} gap={8} />
+            <RatingStars rating={details.user_rating ? details.user_rating : null} onRate={handleRate} size={36} readonly={type === 'show'} hideValue={true} gap={8} />
           </div>
         </div>
       </div>
 
       {/* Right Column (Details) */}
-      <div style={{ display: 'flex', flexDirection: 'column', flex: '55 1 0%', minWidth: 0 }}>
+      <div className="modal-column-details">
         <div style={{ padding: '24px 24px 0 24px', flexShrink: 0 }}>
           {/* Type */}
           <div style={{ marginBottom: '16px' }}>
@@ -243,7 +272,29 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
             <button onClick={toggleFavorite} className={`pricing-tab ${details.is_favorite ? 'pricing-tab-selected' : ''}`} style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Heart size={14} fill={details.is_favorite ? '#ff3d8b' : 'none'} color={details.is_favorite ? '#ff3d8b' : 'currentColor'} /> Favorite
             </button>
-            {type === 'show' && (
+            <div style={{ position: 'relative' }} ref={listMenuRef}>
+              <button onClick={() => setShowListMenu(!showListMenu)} className="pricing-tab" style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ListPlus size={14} /> Add to List
+              </button>
+              {showListMenu && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '8px', backgroundColor: 'var(--colors-surface)', border: '1px solid var(--colors-hairline)', borderRadius: 'var(--rounded-md)', padding: '8px', zIndex: 10, minWidth: '180px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
+                  {lists.length === 0 ? (
+                    <div className="t-caption" style={{ padding: '8px', color: 'var(--colors-text-muted)' }}>No lists yet</div>
+                  ) : (
+                    lists.map(list => {
+                      const isSelected = details.lists?.some(l => l.id === list.id);
+                      return (
+                        <label key={list.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', cursor: 'pointer', borderRadius: '4px' }}>
+                          <input type="checkbox" checked={isSelected || false} onChange={() => toggleList(list.id)} />
+                          <span className="t-body" style={{ fontSize: '0.9rem' }}>{list.name}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+            {type === 'show' && ['continuing', 'stopped', 'up_to_date'].includes((details as ShowDetail).status || '') && (
               <button onClick={toggleStatus} className="pricing-tab" style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 {(details as ShowDetail).status === 'stopped' ? (
                   <><Circle size={10} fill="#e53e3e" color="#e53e3e" /> Resume</>
@@ -322,6 +373,9 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
             )}
             {details.genres?.map(g => (
               <span key={g} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>{g}</span>
+            ))}
+            {details.lists?.map(l => (
+              <span key={`list-${l.id}`} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px', color: 'var(--colors-primary)', fontWeight: 'bold' }}>#{l.name}</span>
             ))}
           </div>
         </div>

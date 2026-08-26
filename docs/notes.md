@@ -1,21 +1,19 @@
-- media modal isnt responsive for mobile
-- modal boxes are a bit to rounded, compared to poster roundedness.
-- change of filter or something loads the data, it doesnt automatically show once loaded.
-- there is something wrong with the rating. i mark it as 5 but it shows 2.5. for shows.
-- the watched shouldnt count the specials. they should just be a part of watchtime.
-- unwatching should remove all watchcounts.
-- the plus is not visible for add to library
-- show in metadata is that title is part of any list like #list_name
-- add an option to allow adding new titles to lists
-- make new lists, delete lists, update etc basically crud.
-- reorder lists
-- reorder items in lists
-- searching takes a lot of time
-- the search options that do pop up should close until esc or somewhere out of it is tapped.
-- in movies/ and shows when hovering it works fine, but in lists on hovering, the rounded corners get overlapped.
-- there is like this small buffer when you click on a title where it first tries to open the actual modal card, but then just opens the add to library card.
-- add that view on tmdb in add to library medai modal also after overview.
+for lists : 
+- it tries to fetch all data at once, slowing it down. how about we fetch like 2 lists at a time? will that be slower?
+- the delete dialog box isnt same for lists.
+- even for items not in library, we can add to lists, so add that option. 
+- for lists having less than 10 items, there is no view all option, not letting the user reorder the lists.
+- there are double list name appearing, because of some outer block that has been made. remove that outer block. remove the edit option as on viewing all, it is already there. and move the delete option adjacent to list name. 
+- also show in bracket after list name the number of titles in it.
+- when opening the list modal, lock the upper portion on scroll.
+- for the reordering in list modal, can it be in the 2d grid format reordering. right now it is a list form reordering, but for too many items, that is a lot of scrolling.
+- all the list components that have been added, make sure they follow design scheme.
 
+- searching takes a lot of time - fetchimg from tmdb, it feels like all search results are shown together
+- the search options that do pop up should close until esc or somewhere out of it is tapped.
+- add the view on tmdb option in the add to library medai modal also right after overview section.
+- on dashboard, where it is like currently watching (upcoming feature), i want to divide that section in two - showing currently watching shows in one and upcoming in the other. if the seasons dont have an air date or air date is in future, it is an upcoming season of the show. for currently watching, put the most recently marked episode as completed on top.
+- give a cross in search bar to remove the text if something is typed.
 
 later :
 - add feature for the emotions table or just remove them from database.
