@@ -157,7 +157,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
         return (
           <div className="modal-card" style={{ padding: '24px', maxWidth: '400px', backgroundColor: 'var(--colors-surface)', color: 'var(--colors-ink)', border: '1px solid var(--colors-hairline)' }}>
             <h2 className="t-headline" style={{ margin: 0, color: 'var(--colors-semantic-error)' }}>Confirm Delete</h2>
-            <p className="t-body" style={{ margin: '16px 0' }}>Are you sure you want to remove this {type} from your library? This action cannot be undone.</p>
+            <p className="t-body" style={{ margin: '16px 0' }}>Remove this {type} from your library? Your watch history is kept, and you can restore it anytime.</p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
               <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onConfirmClose}>Cancel</button>
               <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', background: 'var(--colors-semantic-error)', color: '#fff', border: 'none' }} onClick={async () => {
