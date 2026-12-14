@@ -9,8 +9,7 @@ from app.db.database import get_db
 from app.db import models
 from app.schemas import MovieResponse, MovieDetailResponse, WatchActionRequest, RatingRequest, CommentRequest
 from app.services import movies_service
-from app.services.tmdb_sync import sync_single_movie
-from app.services.tmdb_client import get_session
+from app.services.library_service import background_sync
 
 router = APIRouter(prefix="/movies", tags=["movies"])
 
@@ -92,9 +91,10 @@ def restore_movie(id: int, background_tasks: BackgroundTasks, db: Session = Depe
     if not res:
         raise HTTPException(status_code=404, detail="Movie not found")
     
-    movie = db.query(models.Movie).filter_by(id=id).first()
-    if movie:
-        session = get_session()
-        background_tasks.add_task(sync_single_movie, movie, session, db)
-        
+    # Re-pull TMDB metadata in the background. background_sync opens its own db
+    # session + async http client: the request-scoped `db` is closed by the time
+    # background tasks run. (This used to pass a sync `requests` session into the
+    # async sync function, so the re-sync always failed silently.)
+    background_tasks.add_task(background_sync, "movie", id)
+
     return res
