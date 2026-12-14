@@ -43,10 +43,11 @@ services:
       - path: .env
         required: false
     environment:
-      # Overrides DATABASE_URL from .env: inside the docker network the db is
-      # reachable at host "db", not "localhost". The explicit +psycopg2 driver matters:
-      # sqlalchemy 2.1+ defaults plain postgresql:// to psycopg 3, which isn't installed.
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-tvtime}
+      # Credentials come from DATABASE_URL in .env (same as local dev); only the
+      # host is swapped, because inside the docker network the db is "db", not
+      # "localhost". See get_database_url() in app/db/database.py.
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     ports:
       # the browser calls the api directly, so it has to be published on the host

@@ -25,8 +25,14 @@ load_dotenv()
 from app.db.models import Base
 target_metadata = Base.metadata
 
-# Override sqlalchemy.url with our environment variable
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL"))
+# Override sqlalchemy.url with the same URL the api uses (see app/db/database.py).
+# NOTE: alembic's config is configparser-based, so a literal "%" (e.g. in a
+# url-encoded password) must be doubled or it's read as interpolation syntax.
+from app.db.database import get_database_url
+config.set_main_option(
+    "sqlalchemy.url",
+    get_database_url().render_as_string(hide_password=False).replace("%", "%%"),
+)
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
