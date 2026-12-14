@@ -550,7 +550,7 @@ Uses `useShows()` hook which:
 3. Provides memoized filter/sort pipelines:
    - **Status filters:** All, Watching (`continuing`), Up to Date, Haven't Started, Stopped, Favorites, Rewatched
    - **Facet filters:** Genre, Language, Country (dynamically derived from current dataset)
-   - **Sort options:** Recently Added (by ID desc), A-Z, Year Newest/Oldest
+   - **Sort options:** Recent Activity (default: `last_activity_at` desc, the later of date added and last watch, computed by the list endpoints from the watch logs via `app/services/activity.py`; deliberately *not* `updated_at`, which a TMDB sync also bumps), A-Z, Year Newest/Oldest
 
 **Virtualization:** Uses `IntersectionObserver` to progressively render 50 items at a time (infinite scroll).
 
