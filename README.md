@@ -19,9 +19,9 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 
 ## what it does
 ![Dashboard Preview](previews/dash.png)
-![Watch Log](previews/movie.png)
-![Show Details](previews/show.png)
-![Lists](previews/list.png)
+![Watch Log](previews/movie.jpg)
+![Show Details](previews/show.jpg)
+![Lists](previews/list.jpg)
 
 - imports shows/episodes/movies from a tvtime gdpr export (zip) or json backup, matches to tmdb for posters/overview/genres
 - watch history is an append-only log — rewatch something 6 times, all 6 timestamps exist, nothing gets collapsed into a boolean
