@@ -4,6 +4,7 @@ import DashboardShowsStats from '@/components/dashboard/DashboardShowsStats';
 import DashboardMoviesStats from '@/components/dashboard/DashboardMoviesStats';
 import { formatTime } from '@/utils/formatTime';
 import { SERVER_API_URL } from '@/utils/serverApiUrl';
+import RecentlyWatched, { RecentItem } from '@/components/dashboard/RecentlyWatched';
 
 // Interfaces mapping to /api/stats response
 export interface DashboardStats {
@@ -37,8 +38,16 @@ async function getStats(): Promise<DashboardStats> {
 }
 
 
+// Most recently watched shows/movies for the poster grid (see dashboard_service.py)
+async function getRecentlyWatched(): Promise<RecentItem[]> {
+ const res = await fetch(`${SERVER_API_URL}/dashboard/recent`, { cache: 'no-store' });
+ if (!res.ok) throw new Error('Failed to fetch recently watched');
+ return res.json();
+}
+
 export default async function Home() {
- const stats = await getStats();
+ // Independent requests, so fetch them in parallel rather than one after the other
+ const [stats, recentlyWatched] = await Promise.all([getStats(), getRecentlyWatched()]);
 
  return (
   <div className="dashboard-layout" style={{ 
@@ -52,7 +61,7 @@ export default async function Home() {
     <DashboardMoviesStats movies={stats.movies} />
    </div>
 
-   {/* Right Column: Hero & Currently Watching Placeholder */}
+   {/* Right Column: Hero & Recently Watched */}
    <div style={{
     display: 'flex',
     flexDirection: 'column',
@@ -74,6 +83,7 @@ export default async function Home() {
      </div>
     </div>
 
+    <RecentlyWatched items={recentlyWatched} />
    </div>
 
   </div>
