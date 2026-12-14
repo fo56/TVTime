@@ -4,6 +4,7 @@ import DashboardShowsStats from '@/components/dashboard/DashboardShowsStats';
 import DashboardMoviesStats from '@/components/dashboard/DashboardMoviesStats';
 import DashboardShowsList from '@/components/dashboard/DashboardShowsList';
 import { formatTime } from '@/utils/formatTime';
+import { SERVER_API_URL } from '@/utils/serverApiUrl';
 
 // Interfaces mapping to /api/stats response
 export interface DashboardStats {
@@ -31,13 +32,13 @@ export interface DashboardStats {
 }
 
 async function getStats(): Promise<DashboardStats> {
- const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/stats`, { cache: 'no-store' });
+ const res = await fetch(`${SERVER_API_URL}/stats`, { cache: 'no-store' });
  if (!res.ok) throw new Error('Failed to fetch stats');
  return res.json();
 }
 
 async function getDashboardShows() {
- const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows/dashboard`, { cache: 'no-store' });
+ const res = await fetch(`${SERVER_API_URL}/shows/dashboard`, { cache: 'no-store' });
  if (!res.ok) throw new Error('Failed to fetch dashboard shows');
  return res.json();
 }

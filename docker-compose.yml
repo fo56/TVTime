@@ -1,18 +1,71 @@
-version: '3.8'
+# Runs the whole app — database, api and frontend — with one command:
+#   docker compose up -d --build
+# (the start.* launcher scripts in the repo root do exactly this, then open the browser).
+#
+# restart: unless-stopped means once it's been started, it comes back by itself
+# whenever docker desktop starts, until you explicitly `docker compose stop` it.
+# So if docker desktop launches at login, the app is just always there.
+#
+# Ports are bound to 127.0.0.1 on purpose: the app has no auth (see README), so it
+# must not be reachable from other devices on the network.
 
 services:
   db:
     image: postgres:15-alpine
+    # NOTE: container + volume names kept from the original db-only setup so an
+    # existing library carries over untouched.
     container_name: tvtime_db
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-tvtime}
     ports:
-      - "5432:5432"
+      # still exposed so local dev (uvicorn from a venv) can reach it
+      - "127.0.0.1:5432:5432"
     volumes:
       - tvtime_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # api waits on this so migrations don't run against a db that's still booting
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-tvtime}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: .
+    container_name: tvtime_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Overrides DATABASE_URL from .env: inside the docker network the db is
+      # reachable at host "db", not "localhost". The explicit +psycopg2 driver matters:
+      # sqlalchemy 2.1+ defaults plain postgresql:// to psycopg 3, which isn't installed.
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-tvtime}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    ports:
+      # the browser calls the api directly, so it has to be published on the host
+      - "127.0.0.1:8000:8000"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api}
+    container_name: tvtime_web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      # server components fetch over the docker network — see frontend/src/utils/serverApiUrl.ts
+      API_INTERNAL_URL: http://api:8000/api
+    ports:
+      - "127.0.0.1:3000:3000"
 
 volumes:
   tvtime_postgres_data:
