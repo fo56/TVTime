@@ -11,12 +11,20 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
     Computes total and watched episode counts for a batch of shows.
     Excludes specials from the count entirely.
     Uses database grouping for efficiency rather than looping over episodes.
+
+    full_watches = how many times the *whole* show has been watched: the lowest
+    watched_count across its episodes. NOTE: this used to be the highest count,
+    so rewatching a single episode flagged a half-watched show as "rewatched"
+    (x2 badge, Rewatched filter). Episodes dated in the future are skipped so an
+    announced new season doesn't reset a finished rewatch to 0.
     """
+    today = date.today()
+    aired_or_undated = or_(models.Episode.air_date == None, models.Episode.air_date <= today)
     stats = db.query(
         models.Season.show_id,
         func.count(models.Episode.id).label("total"),
         func.sum(case((models.Episode.is_watched == True, 1), else_=0)).label("watched"),
-        func.max(models.Episode.watched_count).label("max_watched"),
+        func.min(case((aired_or_undated, models.Episode.watched_count), else_=None)).label("full_watches"),
         func.avg(models.EpisodeRating.rating_value).label("avg_rating")
     ).select_from(models.Season).join(models.Episode, models.Season.id == models.Episode.season_id).outerjoin(models.EpisodeRating, models.Episode.id == models.EpisodeRating.episode_id) \
      .filter(
@@ -29,8 +37,8 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
         s.show_id: {
             "total": s.total, 
             "watched": s.watched or 0,
-            "is_rewatched": (s.max_watched or 0) > 1,
-            "max_watched": s.max_watched or 0,
+            "is_rewatched": (s.full_watches or 0) > 1,
+            "full_watches": s.full_watches or 0,
             "user_rating": float(s.avg_rating) if s.avg_rating else None
         } for s in stats
     }
@@ -46,7 +54,7 @@ def _serialize_show(show: models.Show, stats_map: Dict[int, Dict[str, Any]] = No
         d["watched_episode_count"] = stats_map.get(show.id, {}).get("watched", 0)
         d["total_episode_count"] = stats_map.get(show.id, {}).get("total", 0)
         d["is_rewatched"] = stats_map.get(show.id, {}).get("is_rewatched", False)
-        d["watched_count"] = stats_map.get(show.id, {}).get("max_watched", 0)
+        d["watched_count"] = stats_map.get(show.id, {}).get("full_watches", 0)
         d["user_rating"] = stats_map.get(show.id, {}).get("user_rating", None)
     return d
 
