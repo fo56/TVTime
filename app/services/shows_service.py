@@ -5,6 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from datetime import date, datetime, timezone
 
 from app.db import models
+from app.services.activity import latest_activity
 
 def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any]]:
     """
@@ -100,8 +101,22 @@ def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
         
     show_ids = [s.id for s in shows]
     stats_map = _get_show_stats(db, show_ids)
-    
-    return [_serialize_show(show, stats_map) for show in shows]
+
+    # Latest episode watch per show, from the watch log (source of truth), for
+    # the "Recent Activity" sort — see app/services/activity.py.
+    last_watched = dict(db.query(
+        models.Season.show_id, func.max(models.EpisodeWatchLog.watched_at)
+    ).join(models.Episode, models.EpisodeWatchLog.episode_id == models.Episode.id)
+     .join(models.Season, models.Episode.season_id == models.Season.id)
+     .filter(models.Season.show_id.in_(show_ids))
+     .group_by(models.Season.show_id).all())
+
+    result = []
+    for show in shows:
+        data = _serialize_show(show, stats_map)
+        data["last_activity_at"] = latest_activity(show.created_at, last_watched.get(show.id))
+        result.append(data)
+    return result
 
 # Shows the user has given up on never appear on the dashboard.
 DASHBOARD_STATUSES = ('continuing', 'up_to_date')

@@ -72,6 +72,8 @@ class ShowResponse(BaseModel):
     language: Optional[str] = None
     country: Optional[str] = None
     updated_at: datetime
+    # Later of date added and last watch; only filled by the list endpoints (see services/activity.py)
+    last_activity_at: Optional[datetime] = None
     
     # Needs to be explicitly computed in the router
     watched_episode_count: Optional[int] = None
@@ -131,6 +133,8 @@ class MovieResponse(BaseModel):
     language: Optional[str] = None
     country: Optional[str] = None
     updated_at: datetime
+    # Later of date added and last watch; only filled by the list endpoints (see services/activity.py)
+    last_activity_at: Optional[datetime] = None
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
     lists: List[ListBase] = []
