@@ -14,15 +14,8 @@
 
 ### dashboard
 - **the currently watching / upcoming section isn't on the page anymore** (removed in the wip commit). `DashboardShowsList` and `/api/shows/dashboard` still exist and are ready to plug back in.
-- **"upcoming" currently includes every show** (stopped, finished, all of them). it counts any episode with no air date as upcoming, but imported episodes have no air dates until a tmdb sync, and specials often never get one. fix: ignore season 0, only count shows that are continuing / up to date, and only count a season as upcoming if it has no air date *and* no watched episodes, or its air date is in the future.
+- the split itself is fixed in the backend: "currently watching" = continuing shows with aired episodes left; "upcoming" = caught up but with future / announced episodes (specials and stopped shows ignored). it just needs to be on the page again.
 - "currently watching" sorting by most recently watched episode is already done in the backend.
-
-## bugs found while going through the app
-- **list items that aren't in your library can't be removed from a list.** the delete endpoint looks items up by library id (`show_id`/`movie_id`), which those items don't have, so the trash button silently does nothing. delete by list item id instead.
-- **list modal: the close X overlaps the "reorder items" button.**
-- **search shows stale results.** typing fast fires several requests with nothing cancelling the old ones, so a slow earlier response can overwrite the newer one. abort the previous fetch (`AbortController`).
-- **tmdb connection retries make a dead network feel like a hang.** search retries the connection 5 times; for a user-facing search 1 is enough.
-- **"this action cannot be undone"** on removing a title is wrong: it's a soft delete and there's a restore button.
 
 ## suggestions
 - **show progress for "sync library".** it runs in the background for minutes with zero feedback; a progress counter (x / y synced) in settings would help.

@@ -334,6 +334,7 @@ erDiagram
 | Method | Path | Function | Description |
 |---|---|---|---|
 | GET | `/api/shows` | `get_shows` | Lists all non-removed shows with computed stats (watched/total eps, rewatch status, avg rating) |
+| GET | `/api/shows/dashboard` | `get_dashboard_shows` | Dashboard split. **currently_watching**: continuing shows with aired unwatched episodes, most recently watched first. **upcoming**: continuing/up-to-date shows with every aired episode watched but future or undated-announced episodes left. Specials and stopped shows ignored; shows with no air dates at all (never synced) are judged on status alone and are never "upcoming" |
 | GET | `/api/shows/{id}` | `get_show_detail` | Returns full show with nested seasons → episodes, user comment, ratings |
 | POST | `/api/shows/{id}/comment` | `add_show_comment` | Saves a text review as a `Comment` row |
 | POST | `/api/shows/{id}/status` | `set_show_status` | Manually sets show status (`continuing`, `stopped`, etc.) |
@@ -511,6 +512,8 @@ All times are in **minutes** (raw runtime values from TMDB). The frontend's `for
 |---|---|---|
 | GET | `/api/lists` | Returns all lists with items, eager-loaded show/movie relations |
 | PATCH | `/api/lists/{id}` | Updates list name/description |
+| DELETE | `/api/lists/{id}/items?item_type&local_id` | Removes an entry by its library show/movie id (used from the media detail view) |
+| DELETE | `/api/lists/{id}/items/{item_id}` | Removes an entry by list item id. Also works for entries that were never matched to a library title (`external_title` only) |
 
 The GET endpoint is complex: it joins through `ListItem` → `Show`/`Movie`, then batch-fetches show stats via `_get_show_stats()`, and manually serializes the result (not using Pydantic's `from_attributes` due to the computed fields).
 
@@ -535,7 +538,7 @@ This is a **Next.js Server Component** — it fetches `/api/stats` server-side w
 
 Layout: Two-column grid:
 - **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts
-- **Right column:** Hero section with total watch time, placeholder for "Currently Watching"
+- **Right column:** Hero section with total watch time. The currently watching / upcoming lists (`DashboardShowsList`, fed by `/api/shows/dashboard`) are not rendered right now
 
 ### 6.3 Shows Page
 
