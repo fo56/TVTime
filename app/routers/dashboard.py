@@ -1,12 +1,14 @@
 """
-Provides read-only dashboard endpoints for high-level library statistics.
+Provides read-only dashboard endpoints: high-level library statistics and the
+recently watched strip.
 Does not handle detailed show/movie listing — see library.py.
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.db.database import get_db
 from app.db import models
+from app.services import dashboard_service
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
@@ -31,3 +33,11 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "total_episodes_watched": episode_watches,
         "total_movies_watched": movie_watches
     }
+
+# Returns the most recently watched shows and movies (one entry per title) for the dashboard
+@router.get("/recent")
+def get_recently_watched(
+    limit: int = Query(dashboard_service.DEFAULT_RECENT_LIMIT, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    return dashboard_service.get_recently_watched(db, limit)
