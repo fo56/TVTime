@@ -63,7 +63,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 | **Icons** | lucide-react |
 | **Notifications** | react-hot-toast |
 | **Dialogs** | react-confirm-alert |
-| **HTTP Client (backend)** | `requests` with retry adapter (429/5xx backoff) |
+| **HTTP Client (backend)** | `httpx` only — async client for sync/add, sync client for search; transport retries on connection errors |
 | **Infrastructure** | Docker Compose runs db + api + web (`Dockerfile`, `frontend/Dockerfile`); `start.*` launchers wrap it. Manual uvicorn / `npm run dev` for development |
 
 ---
@@ -152,7 +152,7 @@ tvtime/
 │       ├── movies_service.py     # Movie CRUD, watch toggling, favorites
 │       ├── library_service.py    # TMDB search, add-to-library, background sync orchestration
 │       ├── import_service.py     # TVTime JSON/ZIP/CSV import pipeline
-│       ├── tmdb_client.py        # HTTP session factory, genre fetcher, external ID lookup
+│       ├── tmdb_client.py        # httpx client factory + TMDB endpoint wrappers (genres, /find, search)
 │       ├── tmdb_mapper.py        # Maps TMDB API JSON → SQLAlchemy model fields
 │       └── tmdb_sync.py          # Orchestrates per-show/per-movie sync from TMDB
 │
@@ -410,12 +410,13 @@ erDiagram
 5. A **FastAPI BackgroundTask** runs `background_sync()` which:
    - Creates its own `SessionLocal()` DB session
    - Calls `sync_single_show()` or `sync_single_movie()` to fetch full metadata
+   - Restoring a removed title (`POST /{shows|movies}/{id}/restore`) uses the same `background_sync()`
 6. Frontend polls the detail endpoint with up to 15 retries (1s intervals) until `title !== "Loading..."`
 
 ### 5.4 TMDB Synchronization
 
 **Files:**
-- `app/services/tmdb_client.py` — HTTP session with retry adapter (5 retries, backoff on 429/5xx)
+- `app/services/tmdb_client.py` — httpx clients (5 transport retries on connection errors) and TMDB endpoint wrappers
 - `app/services/tmdb_mapper.py` — Maps TMDB JSON response fields to SQLAlchemy model attributes
 - `app/services/tmdb_sync.py` — Orchestrates the full sync for a show or movie
 
@@ -430,7 +431,7 @@ erDiagram
    - For each episode: create or update `Episode` record (name, air_date, runtime)
    - Crucially: **preserves existing `is_watched` state** — only creates new episodes as `is_watched=False`
 5. If status is `continuing` and no unwatched non-special episodes remain → auto-update to `up_to_date`
-6. Rate-limited with `time.sleep(0.05)` between API calls
+6. Rate-limited with `asyncio.sleep(0.05)` between API calls
 
 #### Movie Sync Flow (`sync_single_movie`)
 
@@ -675,8 +676,8 @@ Standard SQLAlchemy pattern:
 ### 7.7 Rate Limiting
 
 **TMDB API rate limiting** is handled by:
-1. The `requests` retry adapter in `tmdb_client.py` (auto-retries on 429 with backoff)
-2. Explicit `time.sleep(0.05)` between API calls in sync operations
+1. Sequential sync with an explicit `asyncio.sleep(0.05)` between API calls — keeps bulk sync well under TMDB's limit. NOTE: httpx transport retries only cover connection errors, not 429/5xx responses
+2. Genre lists fetched once per sync-all instead of once per title
 3. The sync being a background task (doesn't block the user)
 
 **No rate limiting on the application's own API** — unnecessary for single-user localhost usage.
