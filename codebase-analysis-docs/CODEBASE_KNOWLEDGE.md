@@ -64,7 +64,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 | **Notifications** | react-hot-toast |
 | **Dialogs** | react-confirm-alert |
 | **HTTP Client (backend)** | `requests` with retry adapter (429/5xx backoff) |
-| **Infrastructure** | Docker Compose (PostgreSQL only), uvicorn dev server |
+| **Infrastructure** | Docker Compose runs db + api + web (`Dockerfile`, `frontend/Dockerfile`); `start.*` launchers wrap it. Manual uvicorn / `npm run dev` for development |
 
 ---
 
@@ -76,7 +76,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 
 - **FastAPI** is a pure REST API server. It handles data ingestion, TMDB synchronization (via background tasks), and all database operations. It has zero awareness of the frontend.
 - **Next.js** is a pure client. It renders UI and manages state but contains **no business logic**. All data mutations go through API calls.
-- **PostgreSQL** runs in its own Docker container. Schema changes go exclusively through Alembic — never manual DDL.
+- **PostgreSQL**, the API and the frontend each run in their own Docker container (ports bound to 127.0.0.1). The API container runs `alembic upgrade head` on every start. Schema changes go exclusively through Alembic — never manual DDL.
 
 ### Data Flow
 
@@ -222,7 +222,10 @@ tvtime/
 │   └── notes.md                  # Development notes
 ├── previews/                      # Screenshot images for README
 │
-├── docker-compose.yml             # PostgreSQL container definition
+├── docker-compose.yml             # db + api + web containers
+├── Dockerfile                     # API image (runs migrations, then uvicorn)
+├── start.sh / start.command / start.bat  # One-click launchers (start docker, compose up, open browser)
+├── stop.sh / stop.bat             # docker compose stop
 ├── requirements.txt               # Python dependencies
 ├── alembic.ini                    # Alembic configuration
 ├── .env.example                   # Environment variable template
@@ -313,6 +316,7 @@ erDiagram
 |---|---|
 | `5f67dfe889e1` (initial) | Full 16-table schema consolidation — creates all tables, indexes, and constraints |
 | `c79c14d48efb` | Removes `watch_later` from the show status CHECK constraint |
+| `a3d9e1f40b7c` | Adds `lists.custom_order` (backfilled by id) and the missing FK indexes declared with `index=True` in models. Idempotent — skips anything that already exists |
 
 ---
 
@@ -1034,13 +1038,14 @@ GET    /health                             → {status, database}
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string. Use `postgresql+psycopg2://` — SQLAlchemy 2.1+ defaults bare `postgresql://` to psycopg 3, which isn't installed. Overridden inside Docker to point at host `db` |
 | `TMDB_API_KEY` | Yes | — | TMDB API v3 key |
 | `FRONTEND_URL` | No | `http://localhost:3000` | CORS allowed origin |
 | `POSTGRES_USER` | No | `postgres` | Docker Compose DB user |
 | `POSTGRES_PASSWORD` | No | `postgres` | Docker Compose DB password |
 | `POSTGRES_DB` | No | `tvtime` | Docker Compose DB name |
-| `NEXT_PUBLIC_API_URL` | Yes (frontend) | — | Backend API URL for the frontend (e.g., `http://localhost:8000/api`) |
+| `NEXT_PUBLIC_API_URL` | Yes (frontend) | — | Backend API URL the *browser* uses (e.g., `http://localhost:8000/api`). Inlined at build time — a Docker build arg |
+| `API_INTERNAL_URL` | No (Docker only) | — | API URL for server components inside Docker (`http://api:8000/api`); falls back to `NEXT_PUBLIC_API_URL`. See `frontend/src/utils/serverApiUrl.ts` |
 
 ---
 

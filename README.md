@@ -38,13 +38,13 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 - fastapi + postgresql + sqlalchemy + alembic on the backend
 - next.js + react + typescript on the frontend
 - tmdb for metadata
-- docker for the db
+- docker for everything — db, api and frontend each get a container
 
 ## architecture
 strictly decoupled, on purpose:
 - **fastapi** is the api. ingestion, tmdb sync (queued as background tasks so a search-add doesn't hang the request), db operations. zero awareness of the frontend.
 - **next.js** is a pure client. no business logic — it consumes the api, handles rendering and state, nothing else.
-- **postgres** runs in its own docker container, schema changes go through alembic, never manual `alter table`.
+- **postgres**, the api and the frontend each run in their own docker container. the dashboard is server-rendered, so it reaches the api over the docker network (`API_INTERNAL_URL`) while the browser uses `localhost:8000` — see `frontend/src/utils/serverApiUrl.ts`. postgres schema changes go through alembic, never manual `alter table`.
 
 frontend hooks (`useShows`, `useMovies`, `useLists`) all listen for a `library-updated` window event and re-fetch whenever anything changes anywhere — watch a show, add something, import a backup, doesn't matter, everything stays in sync without prop-drilling.
 
@@ -54,45 +54,51 @@ tvtime/
 ├── app/               # fastapi backend — routers, services, schemas, db models
 ├── alembic/           # migrations
 ├── frontend/          # next.js frontend
-├── docker-compose.yml # postgres container
+├── docker-compose.yml # db + api + web containers
+├── Dockerfile         # api image (frontend/Dockerfile for the web one)
+├── start.* / stop.*   # double-click launchers
 └── requirements.txt
 ```
 
 ## running it
 
-**prerequisites**: docker, python 3.12+, node 18+, a [tmdb api key](https://www.themoviedb.org/settings/api) (free, instant).
+**prerequisites**: [docker desktop](https://www.docker.com/products/docker-desktop/) and a [tmdb api key](https://www.themoviedb.org/settings/api) (free, instant). that's it — no python, no node.
 
-**1. env**
+**double-click to open**
+- windows: `start.bat`
+- mac: `start.command` (first time: right-click → open, because gatekeeper)
+- linux: `./start.sh`
+
+it starts docker if it isn't running, asks for your tmdb key on the very first run (saved to `.env`), builds + starts the db, api and frontend, waits, then opens `http://localhost:3000`. first run builds images so give it a few minutes; after that it's seconds. migrations run on their own every time the api starts.
+
+**make it an actual app**: with tvtime open in chrome/edge, hit the install icon in the address bar (or ⋮ → "install tvtime"). now it has its own desktop/dock icon and opens in its own window like a real app.
+
+**never think about it again**: the containers are `restart: unless-stopped`, so if docker desktop is set to start at login (settings → general), tvtime is just *there* every time you boot — click the installed app icon and go. no launcher needed.
+
+**stopping**: `stop.bat` / `./stop.sh` (data stays in the docker volume). start it again with the launcher.
+
+**pulled new code?** run the launcher again — it rebuilds whatever changed.
+
+### dev mode (hot reload)
+the docker setup is a production build, so for actually working on the code, run things by hand. stop the docker api/web first (`docker compose stop api web`) or the ports clash.
+
 ```bash
-cp .env.example .env
-# put your TMDB_API_KEY and DATABASE_URL in there
+cp .env.example .env            # put your TMDB_API_KEY in there
+docker compose up -d db         # just the database
 
-cd frontend
-cp .env.example .env.local
-```
-
-**2. database**
-```bash
-docker compose up -d
-```
-
-**3. backend**
-```bash
 python -m venv .venv
 source .venv/bin/activate       # windows: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 alembic upgrade head
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload   # http://127.0.0.1:8000 — hit /health first
 ```
-runs on `http://127.0.0.1:8000`. hit `/health` first — if the db connection isn't right, nothing past this point matters.
 
-**4. frontend**
 ```bash
 cd frontend
+echo "NEXT_PUBLIC_API_URL=http://localhost:8000/api" > .env.local
 npm install
-npm run dev
+npm run dev                     # http://localhost:3000
 ```
-`http://localhost:3000`.
 
 ## importing your own data
 open settings (gear icon, top right) and upload either your tvtime gdpr export (`.zip`) or a `.json` backup. the backend figures out which one it is, unzips if needed, maps legacy statuses, loads everything. you'll get a choice between merging into what's already there or wiping the db first.
@@ -102,7 +108,7 @@ run "sync library" from settings afterward to pull posters/overviews/episode dat
 no export, no problem — search and add directly from tmdb using the search bar up top.
 
 ## config
-everything's in `.env` (backend) and `frontend/.env.local`. `TMDB_API_KEY` is required for any metadata to load. `NEXT_PUBLIC_API_URL` needs to point at wherever the backend actually is if you're not running defaults.
+everything's in `.env` (the launcher creates it on first run). `TMDB_API_KEY` is required for any metadata to load. `NEXT_PUBLIC_API_URL` is where the *browser* finds the api — it's baked into the frontend at build time, so change it and re-run the launcher. in dev mode the frontend reads it from `frontend/.env.local` instead.
 
 ## things worth knowing before you touch the code
 - `watched_count` / `last_watched_at` / `is_watched` on episodes and movies are **cached fields**, not the source of truth — the real history lives in `episode_watch_log` / `movie_watch_log`. never set these directly without also writing a watch log row, or the cache silently drifts.
