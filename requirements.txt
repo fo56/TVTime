@@ -8,3 +8,6 @@ pandas
 requests
 
 python-multipart==0.0.32
+httpx
+tqdm
+python-dateutil
