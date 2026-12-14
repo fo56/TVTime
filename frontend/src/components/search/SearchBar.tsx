@@ -69,11 +69,14 @@ export default function SearchBar() {
   return () => window.removeEventListener('keydown', handleKeyDown);
  }, [previewMedia]);
 
+ // Debounced search. Each new query aborts the previous request: without that, a
+ // slow earlier response could land after a newer one and overwrite its results.
  useEffect(() => {
+  const controller = new AbortController();
   const timer = setTimeout(() => {
    if (query.trim().length > 0) {
     setIsSearching(true);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/library/search?q=${encodeURIComponent(query)}`)
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/library/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
      .then(res => res.json())
      .then(data => {
       setResults(data.results || []);
@@ -81,6 +84,8 @@ export default function SearchBar() {
       setIsOpen(true);
      })
      .catch(err => {
+      // Aborted because the user kept typing: expected, and the newer request owns the spinner.
+      if (err.name === 'AbortError') return;
       console.error(err);
       toast.error('Search failed. Check network.');
       setIsSearching(false);
@@ -91,7 +96,10 @@ export default function SearchBar() {
    }
   }, 300);
 
-  return () => clearTimeout(timer);
+  return () => {
+   clearTimeout(timer);
+   controller.abort();
+  };
  }, [query]);
 
  /**
