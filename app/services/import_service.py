@@ -8,7 +8,7 @@ Does not handle FastAPI route ingestion — see routers/export.py.
 import json
 import zipfile
 import io
-import pandas as pd
+import csv
 from datetime import datetime, timezone
 import uuid
 from sqlalchemy.orm import Session
@@ -247,13 +247,28 @@ def import_lists(db: Session, lists_data: list):
             db.merge(li)
     db.commit()
 
-def import_ratings_csv(db: Session, df: pd.DataFrame):
-    print(f"Importing {len(df)} ratings from CSV...")
-    for _, row in df.iterrows():
+def parse_csv_rows(csv_bytes: bytes) -> list[dict]:
+    """
+    Parses CSV bytes into a list of {column: value} dicts (all values are strings;
+    empty cells are "").
+    NOTE: stdlib csv instead of pandas on purpose — this is the only CSV we read,
+    and pandas + numpy added ~125 MB to the venv/docker image for it.
+    utf-8-sig strips the BOM some exporters put at the start of the file.
+    """
+    return list(csv.DictReader(io.StringIO(csv_bytes.decode("utf-8-sig"))))
+
+def import_ratings_csv(db: Session, rows: list[dict]):
+    """
+    Imports episode ratings from the GDPR `ratings-3-prod-episode_votes.csv` rows.
+    vote_key ends in the score (e.g. "...-4"); 6-10 scores are halved onto the
+    1-5 scale, anything else out of range is skipped. Commits at the end.
+    """
+    print(f"Importing {len(rows)} ratings from CSV...")
+    for row in rows:
         tvdb_ep_id = safe_int(row.get('episode_id'))
-        vote_key = str(row.get('vote_key'))
-        
-        if pd.isna(vote_key) or vote_key == "nan": continue
+        vote_key = (row.get('vote_key') or "").strip()
+
+        if not vote_key: continue
         try: 
             rating_val = int(vote_key.split('-')[-1])
             if rating_val > 5 and rating_val <= 10:
@@ -280,7 +295,7 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
     movies_data = []
     shows_data = []
     lists_data = []
-    ratings_df = None
+    rating_rows = None
 
     print("Extracting and parsing TVTime GDPR ZIP archive...")
 
@@ -296,8 +311,7 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
                 elif 'lists' in filename.lower() and isinstance(data, list):
                     lists_data = data
             elif filename.endswith('ratings-3-prod-episode_votes.csv'):
-                csv_bytes = z.read(filename)
-                ratings_df = pd.read_csv(io.BytesIO(csv_bytes))
+                rating_rows = parse_csv_rows(z.read(filename))
                 
     if movies_data:
         import_movies(db, movies_data)
@@ -305,5 +319,5 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
         import_shows(db, shows_data)
     if lists_data:
         import_lists(db, lists_data)
-    if ratings_df is not None:
-        import_ratings_csv(db, ratings_df)
+    if rating_rows is not None:
+        import_ratings_csv(db, rating_rows)
