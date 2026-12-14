@@ -51,6 +51,17 @@ services:
     ports:
       # the browser calls the api directly, so it has to be published on the host
       - "127.0.0.1:8000:8000"
+    healthcheck:
+      # Healthy only once migrations are done, uvicorn is serving AND the db answers
+      # (/health returns 200 even on a db error, so the body is checked too).
+      # python instead of curl because the slim image has no curl.
+      test: ["CMD", "python", "-c", "import json,urllib.request,sys; sys.exit(json.load(urllib.request.urlopen('http://localhost:8000/health'))['status'] != 'ok')"]
+      interval: 3s
+      timeout: 5s
+      retries: 5
+      # migrations on a big library can take a while on first start; failures
+      # during this window don't count against retries
+      start_period: 300s
 
   web:
     build:
@@ -60,7 +71,11 @@ services:
     container_name: tvtime_web
     restart: unless-stopped
     depends_on:
-      - api
+      # Wait for a *healthy* api, not just a started one — otherwise the launcher opens
+      # the browser while migrations are still running and the server-rendered
+      # dashboard's fetch fails (React error #441).
+      api:
+        condition: service_healthy
     environment:
       # server components fetch over the docker network — see frontend/src/utils/serverApiUrl.ts
       API_INTERNAL_URL: http://api:8000/api
