@@ -316,7 +316,9 @@ erDiagram
 |---|---|
 | `5f67dfe889e1` (initial) | Full 16-table schema consolidation — creates all tables, indexes, and constraints |
 | `c79c14d48efb` | Removes `watch_later` from the show status CHECK constraint |
+| `19a5b443eadb` | Adds `updated_at` to `shows`/`movies` and the named CHECK constraints on comments, watch logs and list items |
 | `a3d9e1f40b7c` | Adds `lists.custom_order` (backfilled by id) and the missing FK indexes declared with `index=True` in models. Idempotent — skips anything that already exists |
+| `e4b7c2a9d1f3` | Merge point joining `19a5b443eadb` and `a3d9e1f40b7c` (written in parallel off `c79c14d48efb`). No schema changes |
 
 ---
 

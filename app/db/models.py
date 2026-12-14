@@ -7,7 +7,7 @@ from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime, D
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from .database import Base
-from datetime import datetime
+from datetime import datetime, timezone
 import sqlalchemy as sa
 from sqlalchemy.sql import func
 
@@ -59,6 +59,7 @@ class Show(Base):
     language = Column(Text, nullable=True)
     country = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
 
     genres = relationship("Genre", secondary=show_genres, backref="shows")
     seasons = relationship("Season", back_populates="show", cascade="all, delete-orphan")
@@ -143,6 +144,7 @@ class Movie(Base):
     language = Column(Text, nullable=True)
     country = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc))
 
     genres = relationship("Genre", secondary=movie_genres, backref="movies")
     watch_logs = relationship("MovieWatchLog", back_populates="movie", cascade="all, delete-orphan")

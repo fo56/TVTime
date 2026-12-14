@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import func
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
@@ -123,7 +124,7 @@ def get_list_items(list_id: int, db: Session = Depends(get_db)):
 
 @router.post("")
 def create_list(request: CreateListRequest, db: Session = Depends(get_db)):
-    max_order = db.query(db.func.max(ListModel.custom_order)).scalar() or 0
+    max_order = db.query(func.max(ListModel.custom_order)).scalar() or 0
     new_list = ListModel(
         tv_time_list_id=uuid.uuid4(),
         name=request.name,
@@ -200,7 +201,7 @@ def add_list_item(list_id: int, request: AddListItemRequest, db: Session = Depen
         if exists:
             return {"status": "success", "id": exists.id}
             
-    max_order = db.query(db.func.max(ListItem.custom_order)).filter_by(list_id=list_id).scalar() or 0
+    max_order = db.query(func.max(ListItem.custom_order)).filter_by(list_id=list_id).scalar() or 0
     new_item = ListItem(
         list_id=list_id,
         item_type=request.item_type,

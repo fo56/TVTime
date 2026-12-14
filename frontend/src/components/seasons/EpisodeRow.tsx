@@ -35,6 +35,7 @@ export function EpisodeRow({ episode: initialEpisode, onToggleWatched }: Episode
    const data = await res.json();
    if (data.status === 'success') {
     window.dispatchEvent(new CustomEvent('show-rating-updated', { detail: { show_rating: data.show_rating } }));
+    window.dispatchEvent(new Event('library-updated'));
    } else {
     setEpisode((prev: any) => ({ ...prev, user_rating: previousRating, is_watched: previousWatched, watched_count: previousWatchedCount }));
    }

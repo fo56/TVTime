@@ -204,6 +204,8 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
           user_rating: previousRating,
           ...(type === 'movie' ? { is_watched: previousWatched, watched_count: previousWatchedCount } : {})
         } : prev);
+      } else {
+        window.dispatchEvent(new Event('library-updated'));
       }
     } catch (err) {
       setDetails(prev => prev ? {

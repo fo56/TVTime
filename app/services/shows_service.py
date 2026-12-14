@@ -73,6 +73,7 @@ def _update_show_status(show_id: int, db: Session):
         # watched_eps == 0
         show.status = 'not_started_yet'
         
+    show.updated_at = datetime.now(timezone.utc)
     try:
         db.commit()
     except SQLAlchemyError as e:
@@ -393,6 +394,12 @@ def rate_episode(db: Session, episode_id: int, rating: float) -> Dict[str, Any]:
                     is_rewatch=False
                 )
                 db.add(log)
+        
+        show_id = episode.season.show_id
+        show = db.query(models.Show).filter_by(id=show_id).first()
+        if show:
+            show.updated_at = datetime.now(timezone.utc)
+            
         db.commit()
         
         show_id = episode.season.show_id
@@ -416,6 +423,7 @@ def add_show_comment(db: Session, show_id: int, message: str) -> Dict[str, Any]:
         created_at=datetime.now(timezone.utc)
     )
     db.add(comment)
+    show.updated_at = datetime.now(timezone.utc)
     db.commit()
     
     return {"status": "success", "message": "Comment saved"}

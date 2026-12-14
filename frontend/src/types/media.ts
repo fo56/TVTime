@@ -24,6 +24,7 @@ export interface Show {
  watched_count: number;
  user_rating: number | null;
  user_comment: string | null;
+ updated_at: string;
  lists: { id: number; name: string }[];
 }
 
@@ -73,6 +74,7 @@ export interface Movie {
  country: string | null;
  user_rating: number | null;
  user_comment: string | null;
+ updated_at: string;
  lists: { id: number; name: string }[];
 }
 
