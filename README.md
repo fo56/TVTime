@@ -29,7 +29,7 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 - show status (up to date / continuing / stopped / not started) auto-updates as you watch, or set it manually
 - custom lists carried over from tvtime, including things you added to a list but never tracked in your library
 - search + add new titles straight from tmdb going forward, no export needed for new stuff
-- dashboard with real stats — watch time, rewatch time, time to catch up, broken down by status
+- dashboard with real stats — watch time, rewatch time, time to catch up, broken down by status — plus posters of whatever you watched last
 - export your whole library back out as json whenever you want, it's yours
 - infinite-scroll grid, handles thousands of cards without the frontend choking
 - dark/light theme, because obviously

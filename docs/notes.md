@@ -13,6 +13,7 @@
 - **"view on tmdb" disappears when there's no overview.** the link is inline at the end of the overview text, so titles without one get no link. move it to its own line under the overview.
 
 ### dashboard
+- recently watched posters now fill the right column under the hero (`RecentlyWatched`). the currently watching / upcoming lists would need a spot too if they come back.
 - **the currently watching / upcoming section isn't on the page anymore** (removed in the wip commit). `DashboardShowsList` and `/api/shows/dashboard` still exist and are ready to plug back in.
 - the split itself is fixed in the backend: "currently watching" = continuing shows with aired episodes left; "upcoming" = caught up but with future / announced episodes (specials and stopped shows ignored). it just needs to be on the page again.
 - "currently watching" sorting by most recently watched episode is already done in the backend.

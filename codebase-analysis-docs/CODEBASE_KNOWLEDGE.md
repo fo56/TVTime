@@ -538,7 +538,7 @@ This is a **Next.js Server Component** — it fetches `/api/stats` server-side w
 
 Layout: Two-column grid:
 - **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts
-- **Right column:** Hero section with total watch time. The currently watching / upcoming lists (`DashboardShowsList`, fed by `/api/shows/dashboard`) are not rendered right now
+- **Right column:** Hero section with total watch time, then `RecentlyWatched`: a poster grid of the last 12 watched shows/movies (`/api/dashboard/recent`, logic in `app/services/dashboard_service.py`). It calls `router.refresh()` on `library-updated` so the server-rendered data stays current. The currently watching / upcoming lists (`DashboardShowsList`, fed by `/api/shows/dashboard`) are not rendered right now
 
 ### 6.3 Shows Page
 
@@ -1014,6 +1014,7 @@ POST   /api/import                         ← multipart (file + reset_db) → {
 
 ```
 GET    /api/dashboard/stats               → {shows, movies, total_episodes_watched, total_movies_watched}
+GET    /api/dashboard/recent?limit=12     → [{type, id, title, poster_path, watched_at, detail}]  (one entry per title, newest watch first, from the watch logs; detail = last episode "S2 E3" or "Movie")
 GET    /api/stats                          → {shows: {...}, episodes: {...}, movies: {...}}
 ```
 
