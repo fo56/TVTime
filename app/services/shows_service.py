@@ -1,8 +1,8 @@
 from typing import List, Dict, Any
 from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import func, case
+from sqlalchemy import func, case, and_, or_
 from sqlalchemy.exc import SQLAlchemyError
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from app.db import models
 
@@ -95,57 +95,98 @@ def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
     
     return [_serialize_show(show, stats_map) for show in shows]
 
+# Shows the user has given up on never appear on the dashboard.
+DASHBOARD_STATUSES = ('continuing', 'up_to_date')
+
+
+def _get_air_date_counts(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, int]]:
+    """
+    Per show, counts the non-special episodes the dashboard split depends on:
+      - dated:             episodes with any air_date (0 = never synced from TMDB)
+      - unwatched_aired:   unwatched, air_date today or earlier
+      - unwatched_pending: unwatched, air_date in the future or not announced yet
+
+    NOTE: air_date only comes from TMDB sync (imports don't carry it), so a show
+    with dated == 0 has no air-date information at all — callers must not read
+    its NULL air dates as "upcoming". Specials are excluded because TMDB often
+    leaves their air dates empty forever.
+    """
+    today = date.today()
+    not_watched = models.Episode.is_watched == False
+    rows = db.query(
+        models.Season.show_id,
+        func.count(models.Episode.air_date).label("dated"),
+        func.sum(case((and_(not_watched, models.Episode.air_date <= today), 1), else_=0)).label("unwatched_aired"),
+        func.sum(case((and_(not_watched, or_(models.Episode.air_date == None, models.Episode.air_date > today)), 1), else_=0)).label("unwatched_pending"),
+    ).join(models.Episode, models.Season.id == models.Episode.season_id).filter(
+        models.Season.show_id.in_(show_ids),
+        models.Season.is_specials == False,
+        models.Season.season_number != 0,
+        models.Episode.is_special == False,
+    ).group_by(models.Season.show_id).all()
+    return {
+        r.show_id: {"dated": r.dated or 0, "unwatched_aired": r.unwatched_aired or 0, "unwatched_pending": r.unwatched_pending or 0}
+        for r in rows
+    }
+
+
 def get_dashboard_shows(db: Session) -> Dict[str, List[Dict[str, Any]]]:
-    from datetime import date, datetime, timezone
-    from sqlalchemy import or_, func
-    
-    # 1. Currently Watching
-    continuing_shows = db.query(models.Show).filter(
+    """
+    Splits active shows into the dashboard's two columns:
+
+    - currently_watching: continuing shows with aired episodes left to watch,
+      most recently watched first. Never-synced shows (no air dates at all) are
+      judged on status alone, as before, since there's nothing better to go on.
+    - upcoming: continuing / up-to-date shows where every aired episode is
+      watched but there are unwatched episodes dated in the future or announced
+      without a date — i.e. you're caught up and waiting on new episodes.
+
+    A show is in at most one column. Stopped / not started / removed shows are
+    in neither.
+    """
+    shows = db.query(models.Show).filter(
         models.Show.is_removed == False,
-        models.Show.status == 'continuing'
+        models.Show.status.in_(DASHBOARD_STATUSES),
     ).options(selectinload(models.Show.genres)).all()
-    
-    c_show_ids = [s.id for s in continuing_shows]
-    stats_map = _get_show_stats(db, c_show_ids) if c_show_ids else {}
-    
+    if not shows:
+        return {"currently_watching": [], "upcoming": []}
+
+    show_ids = [s.id for s in shows]
+    air_counts = _get_air_date_counts(db, show_ids)
+    empty_counts = {"dated": 0, "unwatched_aired": 0, "unwatched_pending": 0}
+
+    watching, upcoming = [], []
+    for show in shows:
+        counts = air_counts.get(show.id, empty_counts)
+        if counts["dated"] == 0:
+            # No air-date info yet: fall back to the status alone.
+            if show.status == 'continuing':
+                watching.append(show)
+        elif counts["unwatched_aired"] > 0:
+            if show.status == 'continuing':
+                watching.append(show)
+        elif counts["unwatched_pending"] > 0:
+            upcoming.append(show)
+
+    # Most recently watched episode first. Comes from episode_watch_log, the
+    # source of truth, not the cached last_watched_at on episodes.
     last_watched_map = {}
-    if c_show_ids:
+    if watching:
         latest_watches = db.query(
             models.Season.show_id,
             func.max(models.EpisodeWatchLog.watched_at).label('max_watched_at')
         ).join(models.Episode, models.EpisodeWatchLog.episode_id == models.Episode.id)\
          .join(models.Season, models.Episode.season_id == models.Season.id)\
-         .filter(models.Season.show_id.in_(c_show_ids))\
+         .filter(models.Season.show_id.in_([s.id for s in watching]))\
          .group_by(models.Season.show_id).all()
         last_watched_map = {row.show_id: row.max_watched_at for row in latest_watches}
-        
-    c_shows_serialized = [_serialize_show(s, stats_map) for s in continuing_shows]
-    c_shows_serialized.sort(
-        key=lambda x: last_watched_map.get(x["id"]) or datetime.min.replace(tzinfo=timezone.utc), 
-        reverse=True
-    )
+    never = datetime.min.replace(tzinfo=timezone.utc)
+    watching.sort(key=lambda s: last_watched_map.get(s.id) or never, reverse=True)
 
-    # 2. Upcoming Shows
-    # Any show in library that has an episode with air_date > today or air_date is NULL
-    upcoming_episodes_subq = db.query(models.Season.show_id).join(
-        models.Episode, models.Season.id == models.Episode.season_id
-    ).filter(
-        or_(models.Episode.air_date == None, models.Episode.air_date > date.today())
-    ).distinct().subquery()
-    
-    upcoming_shows = db.query(models.Show).join(
-        upcoming_episodes_subq, models.Show.id == upcoming_episodes_subq.c.show_id
-    ).filter(
-        models.Show.is_removed == False
-    ).options(selectinload(models.Show.genres)).all()
-    
-    u_show_ids = [s.id for s in upcoming_shows]
-    u_stats_map = _get_show_stats(db, u_show_ids) if u_show_ids else {}
-    u_shows_serialized = [_serialize_show(s, u_stats_map) for s in upcoming_shows]
-    
+    stats_map = _get_show_stats(db, show_ids)
     return {
-        "currently_watching": c_shows_serialized,
-        "upcoming": u_shows_serialized
+        "currently_watching": [_serialize_show(s, stats_map) for s in watching],
+        "upcoming": [_serialize_show(s, stats_map) for s in upcoming],
     }
 
 def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
