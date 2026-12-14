@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import DashboardShowsStats from '@/components/dashboard/DashboardShowsStats';
 import DashboardMoviesStats from '@/components/dashboard/DashboardMoviesStats';
-import DashboardShowsList from '@/components/dashboard/DashboardShowsList';
 import { formatTime } from '@/utils/formatTime';
 
 // Interfaces mapping to /api/stats response
@@ -36,15 +35,9 @@ async function getStats(): Promise<DashboardStats> {
  return res.json();
 }
 
-async function getDashboardShows() {
- const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows/dashboard`, { cache: 'no-store' });
- if (!res.ok) throw new Error('Failed to fetch dashboard shows');
- return res.json();
-}
 
 export default async function Home() {
  const stats = await getStats();
- const dashboardShows = await getDashboardShows();
 
  return (
   <div className="dashboard-layout" style={{ 
@@ -80,20 +73,6 @@ export default async function Home() {
      </div>
     </div>
 
-    {/* Currently Watching and Upcoming */}
-    <div style={{
-     backgroundColor: 'var(--colors-surface-soft)',
-     borderRadius: 'var(--rounded-lg)',
-     border: '1px dashed var(--colors-hairline)',
-     display: 'flex',
-     padding: '24px',
-     flex: 1
-    }}>
-     <DashboardShowsList 
-      currentlyWatching={dashboardShows.currently_watching} 
-      upcoming={dashboardShows.upcoming} 
-     />
-    </div>
    </div>
 
   </div>

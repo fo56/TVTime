@@ -125,6 +125,7 @@ export function useLists() {
    if (!res.ok) throw new Error('Failed to add item to list');
    await fetchLists(true);
    window.dispatchEvent(new Event('library-updated'));
+   toast.success('Added to list');
   } catch (err: any) {
    toast.error(err.message);
   }
@@ -136,6 +137,7 @@ export function useLists() {
    if (!res.ok) throw new Error('Failed to remove item from list');
    await fetchLists(true);
    window.dispatchEvent(new Event('library-updated'));
+   toast.success('Removed from list');
   } catch (err: any) {
    toast.error(err.message);
   }

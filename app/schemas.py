@@ -71,6 +71,7 @@ class ShowResponse(BaseModel):
     is_removed: bool
     language: Optional[str] = None
     country: Optional[str] = None
+    updated_at: datetime
     
     # Needs to be explicitly computed in the router
     watched_episode_count: Optional[int] = None
@@ -129,6 +130,7 @@ class MovieResponse(BaseModel):
     runtime: Optional[int] = None
     language: Optional[str] = None
     country: Optional[str] = None
+    updated_at: datetime
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
     lists: List[ListBase] = []

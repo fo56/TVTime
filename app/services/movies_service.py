@@ -191,6 +191,7 @@ def rate_movie(db: Session, movie_id: int, rating: float) -> Dict[str, Any]:
                     is_rewatch=False
                 )
                 db.add(log)
+        movie.updated_at = datetime.now(timezone.utc)
         db.commit()
         return {"status": "success", "rating": rating}
     except SQLAlchemyError as e:
@@ -209,6 +210,7 @@ def add_movie_comment(db: Session, movie_id: int, message: str) -> Dict[str, Any
         created_at=datetime.now(timezone.utc)
     )
     db.add(comment)
+    movie.updated_at = datetime.now(timezone.utc)
     db.commit()
     
     return {"status": "success", "message": "Comment saved"}
