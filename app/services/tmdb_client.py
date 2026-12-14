@@ -1,72 +1,54 @@
 """
-Handles base HTTP communication with the TMDB API.
-Provides a resilient session with retry logic.
+Handles base HTTP communication with the TMDB API (httpx only — one HTTP
+library for the whole backend). Provides clients with retry logic and thin
+wrappers around the TMDB endpoints we use.
 Does not handle database logic or ORM synchronization — see tmdb_sync.py.
 """
 import os
-import requests
 from dotenv import load_dotenv
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 import httpx
-import asyncio
 
 load_dotenv()
 TMDB_API_KEY = os.getenv("TMDB_API_KEY")
+TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
-def get_session():
-    """
-    Returns a configured requests.Session with an HTTPAdapter that automatically
-    retries on 429 Too Many Requests and 500-level server errors.
-    """
-    session = requests.Session()
-    retry = Retry(
-        total=5,
-        backoff_factor=1,
-        status_forcelist=[429, 500, 502, 503, 504],
-    )
-    adapter = HTTPAdapter(max_retries=retry)
-    session.mount("https://", adapter)
-    return session
+# NOTE: httpx transport retries cover connection failures only (not 429/5xx
+# responses). Fine at personal scale; the bulk sync is sequential, which keeps
+# it well under TMDB's rate limit anyway.
+TRANSPORT_RETRIES = 5
+BACKGROUND_TIMEOUT_SECONDS = 10.0
+# Search is user-facing (typing in the search bar), so fail fast rather than hang.
+SEARCH_TIMEOUT_SECONDS = 5.0
 
-def fetch_genres(session, media_type):
+
+def get_async_client() -> httpx.AsyncClient:
     """
-    Fetches the static list of genres from TMDB (movie or tv).
-    Returns a mapping of genre_id to genre_name.
+    Async client for background TMDB work (sync, add-to-library).
+    Caller owns it and must `await client.aclose()` when done.
     """
-    url = f"https://api.themoviedb.org/3/genre/{media_type}/list"
-    params = {"api_key": TMDB_API_KEY, "language": "en-US"}
-    try:
-        response = session.get(url, params=params, timeout=10)
+    transport = httpx.AsyncHTTPTransport(retries=TRANSPORT_RETRIES)
+    return httpx.AsyncClient(transport=transport, timeout=BACKGROUND_TIMEOUT_SECONDS)
+
+
+def search_multi(query: str) -> list:
+    """
+    Searches TMDB movies + shows + people in one call (/search/multi) and returns
+    the raw `results` list. Synchronous on purpose: it's called from a plain
+    (non-async) route, which FastAPI runs in a threadpool, so it doesn't block
+    the event loop.
+
+    Raises httpx.HTTPError on network failure or non-2xx — the caller decides
+    how to degrade (search falls back to local library results).
+    """
+    params = {"api_key": TMDB_API_KEY, "query": query, "language": "en-US", "page": 1}
+    transport = httpx.HTTPTransport(retries=TRANSPORT_RETRIES)
+    with httpx.Client(transport=transport, timeout=SEARCH_TIMEOUT_SECONDS) as client:
+        response = client.get(f"{TMDB_BASE_URL}/search/multi", params=params)
         response.raise_for_status()
-        data = response.json()
-        return {genre["id"]: genre["name"] for genre in data.get("genres", [])}
-    except Exception as e:
-        print(f"Error fetching genres: {e}")
-        return {}
-
-def find_tmdb_id(session, external_id, source):
-    """
-    Looks up a TMDB entity using an external ID (e.g. imdb_id, tvdb_id).
-    Returns the raw JSON response containing potential matches across media types,
-    or None if the lookup fails.
-    """
-    if not external_id: return None
-    url = f"https://api.themoviedb.org/3/find/{external_id}"
-    params = {"api_key": TMDB_API_KEY, "external_source": source}
-    try:
-        response = session.get(url, params=params, timeout=10)
-        response.raise_for_status()
-        return response.json()
-    except:
-        return None
-
-def get_async_client():
-    transport = httpx.AsyncHTTPTransport(retries=5)
-    return httpx.AsyncClient(transport=transport, timeout=10.0)
+        return response.json().get("results", [])
 
 async def fetch_genres_async(client: httpx.AsyncClient, media_type: str):
-    url = f"https://api.themoviedb.org/3/genre/{media_type}/list"
+    url = f"{TMDB_BASE_URL}/genre/{media_type}/list"
     params = {"api_key": TMDB_API_KEY, "language": "en-US"}
     try:
         response = await client.get(url, params=params)
@@ -79,7 +61,7 @@ async def fetch_genres_async(client: httpx.AsyncClient, media_type: str):
 
 async def find_tmdb_id_async(client: httpx.AsyncClient, external_id: str, source: str):
     if not external_id: return None
-    url = f"https://api.themoviedb.org/3/find/{external_id}"
+    url = f"{TMDB_BASE_URL}/find/{external_id}"
     params = {"api_key": TMDB_API_KEY, "external_source": source}
     try:
         response = await client.get(url, params=params)
@@ -94,7 +76,7 @@ async def search_by_title_async(client: httpx.AsyncClient, title: str, media_typ
     Returns the first (most relevant) result.
     """
     if not title: return None
-    url = f"https://api.themoviedb.org/3/search/{media_type}"
+    url = f"{TMDB_BASE_URL}/search/{media_type}"
     params = {"api_key": TMDB_API_KEY, "query": title, "page": 1}
     
     if year:

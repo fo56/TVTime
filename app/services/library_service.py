@@ -5,7 +5,7 @@ from fastapi import BackgroundTasks, HTTPException
 from app.db import models
 from app.db.database import SessionLocal
 from app.schemas import SearchAddRequest
-from app.services.tmdb_client import get_session, get_async_client, TMDB_API_KEY
+from app.services.tmdb_client import get_async_client, search_multi, fetch_genres_async, TMDB_API_KEY
 from app.services.tmdb_sync import sync_single_show, sync_single_movie
 import asyncio
 
@@ -50,12 +50,17 @@ async def background_sync_all():
     try:
         db = SessionLocal()
         client = get_async_client()
-        
+
+        # Genre lists are static — fetch each once up front instead of letting
+        # sync_single_* re-fetch them for every title (~1 extra TMDB call per title).
+        movie_genres = await fetch_genres_async(client, "movie")
+        tv_genres = await fetch_genres_async(client, "tv")
+
         movies = db.query(models.Movie).all()
         print(f"Background Sync All: Found {len(movies)} movies to sync.")
         for idx, movie in enumerate(movies):
             try:
-                await sync_single_movie(movie, client, db)
+                await sync_single_movie(movie, client, db, movie_genres)
                 if (idx + 1) % 10 == 0:
                     print(f"Background Sync All: Synced {idx + 1}/{len(movies)} movies...")
             except Exception as e:
@@ -65,7 +70,7 @@ async def background_sync_all():
         print(f"Background Sync All: Found {len(shows)} shows to sync.")
         for idx, show in enumerate(shows):
             try:
-                await sync_single_show(show, client, db)
+                await sync_single_show(show, client, db, tv_genres)
                 if (idx + 1) % 5 == 0:
                     print(f"Background Sync All: Synced {idx + 1}/{len(shows)} shows...")
             except Exception as e:
@@ -85,78 +90,68 @@ def search_tmdb_logic(q: str, db: Session) -> Dict[str, Any]:
     # 1. Search TMDB if API key is present
     tmdb_failed = False
     if TMDB_API_KEY:
-        session = get_session()
-        url = "https://api.themoviedb.org/3/search/multi"
-        params = {"api_key": TMDB_API_KEY, "query": q, "language": "en-US", "page": 1}
-        
         try:
-            response = session.get(url, params=params, timeout=5)
-            if response.status_code == 200:
-                data = response.json()
-                raw_results = data.get("results", [])
-                filtered = [r for r in raw_results if r.get("media_type") in ["movie", "tv"]]
+            raw_results = search_multi(q)
+            filtered = [r for r in raw_results if r.get("media_type") in ["movie", "tv"]]
+            
+            movie_tmdb_ids = [r.get("id") for r in filtered if r.get("media_type") == "movie"]
+            show_tmdb_ids = [r.get("id") for r in filtered if r.get("media_type") == "tv"]
+            
+            existing_movies = {}
+            if movie_tmdb_ids:
+                movies = db.query(models.Movie.tmdb_id, models.Movie.id).filter(
+                    models.Movie.tmdb_id.in_(movie_tmdb_ids),
+                    models.Movie.is_removed == False
+                ).all()
+                existing_movies = {m.tmdb_id: m.id for m in movies}
                 
-                movie_tmdb_ids = [r.get("id") for r in filtered if r.get("media_type") == "movie"]
-                show_tmdb_ids = [r.get("id") for r in filtered if r.get("media_type") == "tv"]
+            existing_shows = {}
+            if show_tmdb_ids:
+                shows = db.query(models.Show.tmdb_id, models.Show.id).filter(
+                    models.Show.tmdb_id.in_(show_tmdb_ids),
+                    models.Show.is_removed == False
+                ).all()
+                existing_shows = {s.tmdb_id: s.id for s in shows}
+
+            seen_tmdb = set()
+            for r in filtered:
+                tmdb_id = r.get("id")
+                media_type = r.get("media_type")
                 
-                existing_movies = {}
-                if movie_tmdb_ids:
-                    movies = db.query(models.Movie.tmdb_id, models.Movie.id).filter(
-                        models.Movie.tmdb_id.in_(movie_tmdb_ids),
-                        models.Movie.is_removed == False
-                    ).all()
-                    existing_movies = {m.tmdb_id: m.id for m in movies}
+                if tmdb_id in seen_tmdb:
+                    continue
+                seen_tmdb.add(tmdb_id)
                     
-                existing_shows = {}
-                if show_tmdb_ids:
-                    shows = db.query(models.Show.tmdb_id, models.Show.id).filter(
-                        models.Show.tmdb_id.in_(show_tmdb_ids),
-                        models.Show.is_removed == False
-                    ).all()
-                    existing_shows = {s.tmdb_id: s.id for s in shows}
+                in_library = False
+                local_id = None
+                
+                if media_type == "movie" and tmdb_id in existing_movies:
+                    in_library = True
+                    local_id = existing_movies[tmdb_id]
+                elif media_type == "tv" and tmdb_id in existing_shows:
+                    in_library = True
+                    local_id = existing_shows[tmdb_id]
+                    
+                year = None
+                if r.get("release_date"):
+                    try: year = int(r.get("release_date").split("-")[0])
+                    except: pass
+                elif r.get("first_air_date"):
+                    try: year = int(r.get("first_air_date").split("-")[0])
+                    except: pass
 
-                seen_tmdb = set()
-                for r in filtered:
-                    tmdb_id = r.get("id")
-                    media_type = r.get("media_type")
-                    
-                    if tmdb_id in seen_tmdb:
-                        continue
-                    seen_tmdb.add(tmdb_id)
-                        
-                    in_library = False
-                    local_id = None
-                    
-                    if media_type == "movie" and tmdb_id in existing_movies:
-                        in_library = True
-                        local_id = existing_movies[tmdb_id]
-                    elif media_type == "tv" and tmdb_id in existing_shows:
-                        in_library = True
-                        local_id = existing_shows[tmdb_id]
-                        
-                    year = None
-                    if r.get("release_date"):
-                        try: year = int(r.get("release_date").split("-")[0])
-                        except: pass
-                    elif r.get("first_air_date"):
-                        try: year = int(r.get("first_air_date").split("-")[0])
-                        except: pass
-
-                    results.append({
-                        "tmdb_id": tmdb_id,
-                        "local_id": local_id,
-                        "title": r.get("title") or r.get("name"),
-                        "media_type": media_type,
-                        "poster_path": r.get("poster_path"),
-                        "year": year,
-                        "in_library": in_library,
-                        "overview": r.get("overview")
-                    })
-            else:
-                print(f"TMDB Search failed with status code {response.status_code}: {response.text}")
-                tmdb_failed = True
+                results.append({
+                    "tmdb_id": tmdb_id,
+                    "local_id": local_id,
+                    "title": r.get("title") or r.get("name"),
+                    "media_type": media_type,
+                    "poster_path": r.get("poster_path"),
+                    "year": year,
+                    "in_library": in_library,
+                    "overview": r.get("overview")
+                })
         except Exception as e:
-            print(f"TMDB Search connection error (timeout or blocked): {e}. Returning local results only.")
+            print(f"TMDB search failed ({e!r}) — returning local results only.")
             tmdb_failed = True
     else:
         tmdb_failed = True
@@ -195,7 +190,6 @@ def search_tmdb_logic(q: str, db: Session) -> Dict[str, Any]:
 
 def add_to_library_logic(req: SearchAddRequest, background_tasks: BackgroundTasks, db: Session) -> Dict[str, Any]:
     try:
-        session = get_session()
         if req.media_type == "movie":
             existing = db.query(models.Movie).filter_by(tmdb_id=req.tmdb_id).first()
             if not existing:
