@@ -143,6 +143,23 @@ export function useLists() {
   }
  };
 
+ /**
+  * Removes a single list entry by its list item id. Use this instead of
+  * removeFromList when the entry may not be in the library (imported list
+  * items that were never matched have no show/movie id to look up by).
+  */
+ const removeListItem = async (listId: number, itemId: number) => {
+  try {
+   const res = await fetch(`${API_URL}/lists/${listId}/items/${itemId}`, { method: 'DELETE' });
+   if (!res.ok) throw new Error('Failed to remove item from list');
+   await fetchLists(true);
+   window.dispatchEvent(new Event('library-updated'));
+   toast.success('Removed from list');
+  } catch (err) {
+   toast.error(err instanceof Error ? err.message : 'Failed to remove item from list');
+  }
+ };
+
  const reorderListItems = async (listId: number, reorderedItems: { id: number, custom_order: number }[]) => {
   try {
    const res = await fetch(`${API_URL}/lists/${listId}/items/reorder`, {
@@ -164,6 +181,7 @@ export function useLists() {
   reorderLists,
   addToList,
   removeFromList,
+  removeListItem,
   reorderListItems,
   fetchListItems
  };

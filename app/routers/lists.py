@@ -229,6 +229,18 @@ def delete_list_item(list_id: int, item_type: str, local_id: int, db: Session = 
     db.commit()
     return {"status": "success"}
 
+# Removes one entry from a list by its list_items.id. Unlike the endpoint above,
+# this also works for entries that were never matched to a library title
+# (external_title only, no show_id / movie_id), which the list modal needs.
+@router.delete("/{list_id}/items/{item_id}")
+def delete_list_item_by_id(list_id: int, item_id: int, db: Session = Depends(get_db)):
+    item = db.query(ListItem).filter_by(id=item_id, list_id=list_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    db.delete(item)
+    db.commit()
+    return {"status": "success"}
+
 @router.post("/{list_id}/items/reorder")
 def reorder_list_items(list_id: int, request: ReorderRequest, db: Session = Depends(get_db)):
     for item in request.items:

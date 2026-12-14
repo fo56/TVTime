@@ -104,7 +104,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
  const [isLoadingItems, setIsLoadingItems] = useState(true);
  const [removeItemConfirmId, setRemoveItemConfirmId] = useState<number | null>(null);
  
- const { reorderListItems, removeFromList, updateList, fetchListItems } = useLists();
+ const { reorderListItems, removeListItem, updateList, fetchListItems } = useLists();
 
  useEffect(() => {
   setIsLoadingItems(true);
@@ -159,16 +159,12 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
   }
  };
 
+ // Removes by list item id so entries that aren't in the library can be removed too
+ // (they have no show/movie id; the old library-id lookup silently did nothing).
  const executeRemoveItem = () => {
   if (!removeItemConfirmId) return;
-  const item = localList.items.find(i => i.id === removeItemConfirmId);
-  if (item) {
-    const localId = item.item_type === 'show' ? item.show?.id : item.movie?.id;
-    if (localId) {
-     removeFromList(localList.id, item.item_type, localId);
-     setLocalList({ ...localList, items: localList.items.filter(i => i.id !== removeItemConfirmId), total_items: localList.total_items - 1 });
-    }
-  }
+  removeListItem(localList.id, removeItemConfirmId);
+  setLocalList({ ...localList, items: localList.items.filter(i => i.id !== removeItemConfirmId), total_items: localList.total_items - 1 });
   setRemoveItemConfirmId(null);
  };
 
@@ -196,7 +192,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
       padding: 'var(--spacing-xl)', borderBottom: '1px solid var(--colors-hairline)',
       display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' 
     }}>
-      <div style={{ flex: 1, paddingRight: '40px' }}>
+      <div style={{ flex: 1, paddingRight: 'var(--spacing-xl)' }}>
        {isEditing ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
          <input 
@@ -253,19 +249,22 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
        )}
       </div>
       
-      {!isEditing && localList.items && localList.items.length > 0 && (
-       <button 
-        onClick={() => setIsReordering(!isReordering)}
-        className={`btn ${isReordering ? 'btn-primary' : 'btn-outline'}`}
-        style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', gap: '6px' }}
-       >
-        {isReordering ? <><Check size={16} /> Done Reordering</> : <><Grid size={16} /> Reorder Items</>}
-       </button>
-      )}
-
-      <button onClick={onClose} style={{ position: 'absolute', top: 'var(--spacing-xl)', right: 'var(--spacing-xl)', background: 'none', border: 'none', color: 'var(--colors-text-muted)', cursor: 'pointer' }}>
+      {/* Actions sit in the header's flex row (not absolutely positioned) so the
+          close button can never overlap the reorder button. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+       {!isEditing && localList.items && localList.items.length > 0 && (
+        <button 
+         onClick={() => setIsReordering(!isReordering)}
+         className={`btn ${isReordering ? 'btn-primary' : 'btn-outline'}`}
+         style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', gap: '6px' }}
+        >
+         {isReordering ? <><Check size={16} /> Done Reordering</> : <><Grid size={16} /> Reorder Items</>}
+        </button>
+       )}
+       <button onClick={onClose} aria-label="Close list" style={{ background: 'none', border: 'none', color: 'var(--colors-text-muted)', cursor: 'pointer', display: 'flex' }}>
         <X size={24} />
-      </button>
+       </button>
+      </div>
     </div>
 
     {/* Content Area */}
