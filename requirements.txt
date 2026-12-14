@@ -4,10 +4,6 @@ sqlalchemy
 psycopg2-binary
 alembic
 python-dotenv
-pandas
-requests
-
 python-multipart==0.0.32
 httpx
-tqdm
 python-dateutil
