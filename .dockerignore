@@ -1,0 +1,16 @@
+# Keeps the backend build context small and keeps secrets / personal data out of the image.
+.git
+.venv
+venv
+__pycache__
+.env
+.env.*
+frontend
+previews
+docs
+codebase-analysis-docs
+gdpr
+export
+*.zip
+*.csv
+*.db

@@ -1,18 +1,87 @@
-version: '3.8'
+# Runs the whole app — database, api and frontend — with one command:
+#   docker compose up -d --build
+# (the start.* launcher scripts in the repo root do exactly this, then open the browser).
+#
+# restart: unless-stopped means once it's been started, it comes back by itself
+# whenever docker desktop starts, until you explicitly `docker compose stop` it.
+# So if docker desktop launches at login, the app is just always there.
+#
+# Ports are bound to 127.0.0.1 on purpose: the app has no auth (see README), so it
+# must not be reachable from other devices on the network.
 
 services:
   db:
     image: postgres:15-alpine
+    # NOTE: container + volume names kept from the original db-only setup so an
+    # existing library carries over untouched.
     container_name: tvtime_db
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-tvtime}
     ports:
-      - "5432:5432"
+      # still exposed so local dev (uvicorn from a venv) can reach it
+      - "127.0.0.1:5432:5432"
     volumes:
       - tvtime_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # api waits on this so migrations don't run against a db that's still booting
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-tvtime}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: .
+    container_name: tvtime_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Credentials come from DATABASE_URL in .env (same as local dev); only the
+      # host is swapped, because inside the docker network the db is "db", not
+      # "localhost". See get_database_url() in app/db/database.py.
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    ports:
+      # the browser calls the api directly, so it has to be published on the host
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      # Healthy only once migrations are done, uvicorn is serving AND the db answers
+      # (/health returns 200 even on a db error, so the body is checked too).
+      # python instead of curl because the slim image has no curl.
+      test: ["CMD", "python", "-c", "import json,urllib.request,sys; sys.exit(json.load(urllib.request.urlopen('http://localhost:8000/health'))['status'] != 'ok')"]
+      interval: 3s
+      timeout: 5s
+      retries: 5
+      # migrations on a big library can take a while on first start; failures
+      # during this window don't count against retries
+      start_period: 300s
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api}
+    container_name: tvtime_web
+    restart: unless-stopped
+    depends_on:
+      # Wait for a *healthy* api, not just a started one — otherwise the launcher opens
+      # the browser while migrations are still running and the server-rendered
+      # dashboard's fetch fails (React error #441).
+      api:
+        condition: service_healthy
+    environment:
+      # server components fetch over the docker network — see frontend/src/utils/serverApiUrl.ts
+      API_INTERNAL_URL: http://api:8000/api
+    ports:
+      - "127.0.0.1:3000:3000"
 
 volumes:
   tvtime_postgres_data:

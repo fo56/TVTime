@@ -63,8 +63,8 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 | **Icons** | lucide-react |
 | **Notifications** | react-hot-toast |
 | **Dialogs** | react-confirm-alert |
-| **HTTP Client (backend)** | `requests` with retry adapter (429/5xx backoff) |
-| **Infrastructure** | Docker Compose (PostgreSQL only), uvicorn dev server |
+| **HTTP Client (backend)** | `httpx` only — async client for sync/add, sync client for search; transport retries on connection errors |
+| **Infrastructure** | Docker Compose runs db + api + web (`Dockerfile`, `frontend/Dockerfile`); `start.*` launchers wrap it. Manual uvicorn / `npm run dev` for development |
 
 ---
 
@@ -76,7 +76,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 
 - **FastAPI** is a pure REST API server. It handles data ingestion, TMDB synchronization (via background tasks), and all database operations. It has zero awareness of the frontend.
 - **Next.js** is a pure client. It renders UI and manages state but contains **no business logic**. All data mutations go through API calls.
-- **PostgreSQL** runs in its own Docker container. Schema changes go exclusively through Alembic — never manual DDL.
+- **PostgreSQL**, the API and the frontend each run in their own Docker container (ports bound to 127.0.0.1). The API container runs `alembic upgrade head` on every start. Schema changes go exclusively through Alembic — never manual DDL.
 
 ### Data Flow
 
@@ -152,7 +152,7 @@ tvtime/
 │       ├── movies_service.py     # Movie CRUD, watch toggling, favorites
 │       ├── library_service.py    # TMDB search, add-to-library, background sync orchestration
 │       ├── import_service.py     # TVTime JSON/ZIP/CSV import pipeline
-│       ├── tmdb_client.py        # HTTP session factory, genre fetcher, external ID lookup
+│       ├── tmdb_client.py        # httpx client factory + TMDB endpoint wrappers (genres, /find, search)
 │       ├── tmdb_mapper.py        # Maps TMDB API JSON → SQLAlchemy model fields
 │       └── tmdb_sync.py          # Orchestrates per-show/per-movie sync from TMDB
 │
@@ -222,7 +222,10 @@ tvtime/
 │   └── notes.md                  # Development notes
 ├── previews/                      # Screenshot images for README
 │
-├── docker-compose.yml             # PostgreSQL container definition
+├── docker-compose.yml             # db + api + web containers
+├── Dockerfile                     # API image (runs migrations, then uvicorn)
+├── start.sh / start.command / start.bat  # One-click launchers (start docker, compose up, open browser)
+├── stop.sh / stop.bat             # docker compose stop
 ├── requirements.txt               # Python dependencies
 ├── alembic.ini                    # Alembic configuration
 ├── .env.example                   # Environment variable template
@@ -313,6 +316,9 @@ erDiagram
 |---|---|
 | `5f67dfe889e1` (initial) | Full 16-table schema consolidation — creates all tables, indexes, and constraints |
 | `c79c14d48efb` | Removes `watch_later` from the show status CHECK constraint |
+| `19a5b443eadb` | Adds `updated_at` to `shows`/`movies` and the named CHECK constraints on comments, watch logs and list items |
+| `a3d9e1f40b7c` | Adds `lists.custom_order` (backfilled by id) and the missing FK indexes declared with `index=True` in models. Idempotent — skips anything that already exists |
+| `e4b7c2a9d1f3` | Merge point joining `19a5b443eadb` and `a3d9e1f40b7c` (written in parallel off `c79c14d48efb`). No schema changes |
 
 ---
 
@@ -404,12 +410,13 @@ erDiagram
 5. A **FastAPI BackgroundTask** runs `background_sync()` which:
    - Creates its own `SessionLocal()` DB session
    - Calls `sync_single_show()` or `sync_single_movie()` to fetch full metadata
+   - Restoring a removed title (`POST /{shows|movies}/{id}/restore`) uses the same `background_sync()`
 6. Frontend polls the detail endpoint with up to 15 retries (1s intervals) until `title !== "Loading..."`
 
 ### 5.4 TMDB Synchronization
 
 **Files:**
-- `app/services/tmdb_client.py` — HTTP session with retry adapter (5 retries, backoff on 429/5xx)
+- `app/services/tmdb_client.py` — httpx clients (5 transport retries on connection errors) and TMDB endpoint wrappers
 - `app/services/tmdb_mapper.py` — Maps TMDB JSON response fields to SQLAlchemy model attributes
 - `app/services/tmdb_sync.py` — Orchestrates the full sync for a show or movie
 
@@ -424,7 +431,7 @@ erDiagram
    - For each episode: create or update `Episode` record (name, air_date, runtime)
    - Crucially: **preserves existing `is_watched` state** — only creates new episodes as `is_watched=False`
 5. If status is `continuing` and no unwatched non-special episodes remain → auto-update to `up_to_date`
-6. Rate-limited with `time.sleep(0.05)` between API calls
+6. Rate-limited with `asyncio.sleep(0.05)` between API calls
 
 #### Movie Sync Flow (`sync_single_movie`)
 
@@ -669,8 +676,8 @@ Standard SQLAlchemy pattern:
 ### 7.7 Rate Limiting
 
 **TMDB API rate limiting** is handled by:
-1. The `requests` retry adapter in `tmdb_client.py` (auto-retries on 429 with backoff)
-2. Explicit `time.sleep(0.05)` between API calls in sync operations
+1. Sequential sync with an explicit `asyncio.sleep(0.05)` between API calls — keeps bulk sync well under TMDB's limit. NOTE: httpx transport retries only cover connection errors, not 429/5xx responses
+2. Genre lists fetched once per sync-all instead of once per title
 3. The sync being a background task (doesn't block the user)
 
 **No rate limiting on the application's own API** — unnecessary for single-user localhost usage.
@@ -1034,13 +1041,14 @@ GET    /health                             → {status, database}
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string. Use `postgresql+psycopg2://` — SQLAlchemy 2.1+ defaults bare `postgresql://` to psycopg 3, which isn't installed. Overridden inside Docker to point at host `db` |
 | `TMDB_API_KEY` | Yes | — | TMDB API v3 key |
 | `FRONTEND_URL` | No | `http://localhost:3000` | CORS allowed origin |
 | `POSTGRES_USER` | No | `postgres` | Docker Compose DB user |
 | `POSTGRES_PASSWORD` | No | `postgres` | Docker Compose DB password |
 | `POSTGRES_DB` | No | `tvtime` | Docker Compose DB name |
-| `NEXT_PUBLIC_API_URL` | Yes (frontend) | — | Backend API URL for the frontend (e.g., `http://localhost:8000/api`) |
+| `NEXT_PUBLIC_API_URL` | Yes (frontend) | — | Backend API URL the *browser* uses (e.g., `http://localhost:8000/api`). Inlined at build time — a Docker build arg |
+| `API_INTERNAL_URL` | No (Docker only) | — | API URL for server components inside Docker (`http://api:8000/api`); falls back to `NEXT_PUBLIC_API_URL`. See `frontend/src/utils/serverApiUrl.ts` |
 
 ---
 
