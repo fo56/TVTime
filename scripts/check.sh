@@ -22,7 +22,7 @@ cd "$(dirname "$0")/.."
 # NOTE: main still has 53 eslint errors (mostly `any` types, see docs/notes.md).
 # Lint passes as long as a change doesn't ADD errors. Lower this number whenever
 # you fix some, never raise it.
-LINT_ERROR_BASELINE=53
+LINT_ERROR_BASELINE=52
 
 PART="${1:-all}"
 FAILED=()

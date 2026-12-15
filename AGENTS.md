@@ -98,7 +98,7 @@ scripts/check.sh db         # alembic upgrade + alembic check (skipped if no db)
 ```
 
 - `alembic check` fails if `models.py` changed without a migration.
-- Lint has a **baseline of 53 existing errors** on main (mostly `any`). A change
+- Lint has a **baseline of 52 existing errors** on main (mostly `any`). A change
   passes if it doesn't add errors. If you fix some, lower
   `LINT_ERROR_BASELINE` in the script. Never raise it.
 - Individual commands: `npm run typecheck`, `npm run lint`, `npm run build`
