@@ -27,8 +27,8 @@ export default function DashboardShowsStats({ shows, episodes }: DashboardShowsS
  return (
   <div>
    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-    <h2 className="t-headline" style={{ fontWeight: 600 }}>Shows</h2>
-    <div className="t-headline" style={{ fontWeight: 400, opacity: 0.8 }}>{shows.total.toLocaleString()}</div>
+    <h2 className="t-headline" style={{ fontWeight: 500 }}>Shows</h2>
+    <div className="t-headline" style={{ fontWeight: 300, opacity: 0.8 }}>{shows.total.toLocaleString()}</div>
    </div>
    
    <HoverStackedBar items={[

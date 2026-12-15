@@ -207,7 +207,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
           onChange={e => setEditName(e.target.value)} 
           style={{ 
            fontSize: 'var(--typography-display-md)', 
-           fontWeight: 600, 
+           fontWeight: 400, 
            padding: '6px 12px', 
            backgroundColor: 'var(--colors-canvas)',
            color: 'var(--colors-ink)',

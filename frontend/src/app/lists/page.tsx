@@ -35,7 +35,7 @@ function SortableListRow({ list }: { list: ListDetail }) {
     <div ref={setNodeRef} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', padding: 'var(--spacing-md) var(--spacing-lg)', backgroundColor: 'var(--colors-surface)', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', ...style }} {...attributes} {...listeners}>
      <div style={{ color: 'var(--colors-text-muted)' }}><GripVertical size={18} /></div>
      <div style={{ flex: 1 }}>
-      <h3 className="t-body" style={{ margin: 0, fontWeight: 600 }}>{list.name}</h3>
+      <h3 className="t-body" style={{ margin: 0, fontWeight: 500 }}>{list.name}</h3>
       {list.description && <p className="t-body-sm" style={{ margin: '4px 0 0 0', opacity: 0.7 }}>{list.description}</p>}
      </div>
      <div className="t-caption" style={{ opacity: 0.5 }}>{list.total_items} items</div>

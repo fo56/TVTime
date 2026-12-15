@@ -116,7 +116,7 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
                     >
                         <div style={{ textAlign: 'center', padding: 'var(--spacing-lg)' }}>
                             <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>&rarr;</div>
-                            <div className="t-body-sm" style={{ fontWeight: 600 }}>View All</div>
+                            <div className="t-body-sm" style={{ fontWeight: 500 }}>View All</div>
                             <div className="t-caption" style={{ color: 'var(--colors-text-muted)' }}>
                                 +{list.total_items - 10} more
                             </div>

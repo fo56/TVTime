@@ -42,7 +42,7 @@ export function PosterTile({ title, poster_path, caption, onClick, captionSuppre
     )}
    </div>
    <div className="template-card-body">
-    <div className="t-body-sm" style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+    <div className="t-body-sm" style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
      {title}
     </div>
     <div

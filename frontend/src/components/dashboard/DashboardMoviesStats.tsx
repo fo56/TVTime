@@ -18,8 +18,8 @@ export default function DashboardMoviesStats({ movies }: DashboardMoviesStatsPro
  return (
   <div style={{ paddingTop: 'var(--spacing-lg)', borderTop: '1px solid var(--colors-hairline)' }}>
    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-    <h2 className="t-headline" style={{ fontWeight: 600 }}>Movies</h2>
-    <div className="t-headline" style={{ fontWeight: 400, opacity: 0.8 }}>{movies.total.toLocaleString()}</div>
+    <h2 className="t-headline" style={{ fontWeight: 500 }}>Movies</h2>
+    <div className="t-headline" style={{ fontWeight: 300, opacity: 0.8 }}>{movies.total.toLocaleString()}</div>
    </div>
    
    <HoverStackedBar items={[
