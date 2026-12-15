@@ -30,16 +30,17 @@ export default function HoverStackedBar({ items, stackedLegend }: HoverStackedBa
  };
 
  return (
-  <div style={{ marginBottom: '4px', marginTop: '20px' }}>
+  <div style={{ marginBottom: '4px', marginTop: '14px' }}>
    <div 
     ref={containerRef}
+    className="bar-grow"
     style={{
      display: 'flex',
      width: '100%',
-     height: '8px',
-     borderRadius: '4px',
+     height: '6px',
+     borderRadius: '3px',
      gap: '2px',
-     marginBottom: '8px',
+     marginBottom: '10px',
      position: 'relative'
     }}
     onMouseLeave={() => setHoveredIdx(null)}
@@ -57,9 +58,9 @@ export default function HoverStackedBar({ items, stackedLegend }: HoverStackedBa
         width: `${pct}%`,
         backgroundColor: item.color,
         borderRadius: '3px',
-        transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s',
+        transition: 'transform var(--duration-base) var(--ease-out), filter var(--duration-base)',
         cursor: 'pointer',
-        transform: isHovered ? 'scaleY(1.4)' : 'scaleY(1)',
+        transform: isHovered ? 'scaleY(1.6)' : 'scaleY(1)',
         filter: isHovered ? 'brightness(1.05)' : 'none',
         zIndex: isHovered ? 10 : 1,
         position: 'relative'

@@ -50,13 +50,10 @@ export default async function Home() {
  const [stats, recentlyWatched] = await Promise.all([getStats(), getRecentlyWatched()]);
 
  return (
-  <div className="dashboard-layout" style={{ 
-   padding: 'var(--spacing-xl) var(--spacing-xxl)',
-   minHeight: 'calc(100vh - 72px)'
-  }}>
+  <div className="dashboard-layout" style={{ minHeight: 'calc(100vh - var(--nav-height))' }}>
    
    {/* Left Column: Statistics */}
-   <div className="hide-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)', paddingRight: 'var(--spacing-md)', maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
+   <div className="hide-scrollbar dashboard-stats" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
     <DashboardShowsStats shows={stats.shows} episodes={stats.episodes} />
     <DashboardMoviesStats movies={stats.movies} />
    </div>
@@ -65,19 +62,20 @@ export default async function Home() {
    <div style={{
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--spacing-xxl)'
+    gap: 'var(--spacing-xxl)',
+    minWidth: 0
    }}>
     {/* Hero Section */}
     <div>
-     <h1 className="t-display-xl" style={{ marginBottom: '16px', letterSpacing: '-2px' }}>Your TVTime Universe.</h1>
-     <p className="t-body" style={{ color: 'var(--colors-ink)', opacity: 0.7, marginBottom: '24px', lineHeight: 1.5 }}>
+     <h1 className="t-hero" style={{ marginBottom: 'var(--spacing-md)' }}>Your TVTime Universe.</h1>
+     <p className="t-body-lg" style={{ color: 'var(--colors-text-muted)', marginBottom: 'var(--spacing-xl)', maxWidth: '60ch' }}>
       you've successfully avoided reality for {formatTime(stats.episodes.watch_time + stats.episodes.rewatch_time + stats.movies.watch_time + stats.movies.rewatch_time)}. touch grass maybe?
      </p>
-     <div style={{ display: 'flex', gap: '12px' }}>
-      <Link href="/shows" className="btn btn-primary" style={{ padding: '8px 16px', fontSize: 'var(--typography-body-sm)' }}>
+     <div style={{ display: 'flex', gap: 'var(--spacing-sm)', flexWrap: 'wrap' }}>
+      <Link href="/shows" className="btn btn-primary">
        Browse Shows
       </Link>
-      <Link href="/movies" className="btn btn-secondary" style={{ padding: '8px 16px', fontSize: 'var(--typography-body-sm)' }}>
+      <Link href="/movies" className="btn btn-secondary">
        Browse Movies
       </Link>
      </div>

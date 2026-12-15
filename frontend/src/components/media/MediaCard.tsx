@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { CheckCircle2, MinusCircle, PlayCircle, Heart, Circle, Plus } from 'lucide-react';
+import { FadeImage } from './FadeImage';
 
 export function MediaCard({
     title,
@@ -34,36 +35,44 @@ export function MediaCard({
     const posterUrl = poster_path ? `https://image.tmdb.org/t/p/w500${poster_path}` : '';
 
     return (
-        <div className="template-card" onClick={onClick} style={{ cursor: 'pointer', position: 'relative' }}>
-            <div style={{ position: 'relative' }}>
+        <div
+            className="template-card"
+            onClick={onClick}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
+            role="button"
+            tabIndex={0}
+            aria-label={title}
+            style={{ position: 'relative' }}
+        >
+            <div className="poster-frame">
                 {posterUrl ? (
-                    <img src={posterUrl} alt={title} className="template-card-img" loading="lazy" />
+                    <FadeImage src={posterUrl} alt={title} className="template-card-img" loading="lazy" />
                 ) : (
-                    <div className="template-card-img" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--colors-hairline)' }}>
+                    <div className="template-card-img" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <span className="t-caption">No Image</span>
                     </div>
                 )}
 
                 {/* Top-Left: Favorite Icon */}
                 {is_favorite && (
-                    <div style={{ position: 'absolute', top: '8px', left: '8px', filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.5))' }}>
-                        <Heart size={20} fill="#ff3d8b" color="#ff3d8b" />
+                    <div className="card-badge" style={{ left: '6px' }}>
+                        <Heart size={18} fill="#ff3d8b" color="#ff3d8b" />
                     </div>
                 )}
 
                 {/* Top-Right: Status Icon */}
-                <div style={{ position: 'absolute', top: '8px', right: '8px', filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.5))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="card-badge" style={{ right: '6px' }}>
                     {watched_count && watched_count > 1 ? (
                         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Circle size={24} color="#1ea64a" fill="white" strokeWidth={1.5} />
-                            <span style={{ position: 'absolute', fontSize: '12px', fontWeight: 'bold', color: '#1ea64a' }}>x{watched_count}</span>
+                            <Circle size={22} color="#1ea64a" fill="white" strokeWidth={1.5} />
+                            <span style={{ position: 'absolute', fontSize: '10px', fontWeight: 'bold', color: '#1ea64a' }}>x{watched_count}</span>
                         </div>
                     ) : (type === 'movie' && is_watched) || (type === 'show' && status === 'up_to_date') ? (
-                        <CheckCircle2 size={24} color="#1ea64a" fill="white" strokeWidth={1.5} />
+                        <CheckCircle2 size={22} color="#1ea64a" fill="white" strokeWidth={1.5} />
                     ) : status === 'stopped' ? (
-                        <MinusCircle size={24} color="#ff3d8b" fill="white" strokeWidth={1.5} />
+                        <MinusCircle size={22} color="#ff3d8b" fill="white" strokeWidth={1.5} />
                     ) : status === 'continuing' ? (
-                        <PlayCircle size={24} color="#3b82f6" fill="white" strokeWidth={1.5} />
+                        <PlayCircle size={22} color="#3b82f6" fill="white" strokeWidth={1.5} />
                     ) : null}
                 </div>
 
@@ -74,24 +83,26 @@ export function MediaCard({
                             e.stopPropagation();
                             onAddClick(e);
                         }}
+                        aria-label={`Add ${title} to a list`}
+                        className="btn-icon-circular"
                         style={{
-                            position: 'absolute', bottom: '10px', right: '4px',
+                            position: 'absolute', bottom: '8px', right: '6px',
                             backgroundColor: '#FFD700', color: '#000',
-                            borderRadius: '50%', width: '32px', height: '32px',
+                            borderRadius: '50%', width: '28px', height: '28px',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             border: 'none', cursor: 'pointer',
                             boxShadow: '0 2px 4px rgba(0,0,0,0.3)', zIndex: 2
                         }}
                     >
-                        <Plus size={20} strokeWidth={2.5} color="#000" />
+                        <Plus size={16} strokeWidth={2.5} color="#000" />
                     </button>
                 )}
             </div>
-            <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-                <div className="template-card-meta" style={{ fontSize: '0.85rem', color: 'var(--colors-text-muted)', marginBottom: '4px' }}>
-                    {year ? `${year} • ` : ''}{genres?.[0] || 'Unknown'}
+            <div className="template-card-body">
+                <div className="template-card-title" title={title}>{title}</div>
+                <div className="template-card-meta">
+                    {year ? `${year} · ` : ''}{genres?.[0] || 'Unknown'}
                 </div>
-                <div className="template-card-title" style={{ fontWeight: 600, fontSize: '1.05rem', lineHeight: 1.2 }}>{title}</div>
             </div>
         </div>
     );

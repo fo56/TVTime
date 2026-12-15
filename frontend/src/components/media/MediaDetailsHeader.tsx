@@ -4,6 +4,7 @@ import { Heart, CheckCircle2, Trash2, ExternalLink, Circle, Edit2, ListPlus } fr
 import { confirmAlert } from 'react-confirm-alert';
 import 'react-confirm-alert/src/react-confirm-alert.css';
 import { ShowDetail, MovieDetail } from '@/types/media';
+import { FadeImage } from './FadeImage';
 import RatingStars from './RatingStars';
 import { useLists } from '@/hooks/useLists';
 
@@ -235,60 +236,61 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
 
   return (
     <>
-      <div className="hide-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: '0 0 auto', width: '100%', maxWidth: '340px', margin: '0 auto', padding: '24px', overflowY: 'auto' }}>
+      <div className="hide-scrollbar modal-poster-col" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)', flex: '0 0 auto', width: '100%', maxWidth: '300px', margin: '0 auto', padding: 'var(--spacing-xl)', overflowY: 'auto' }}>
         {details.poster_path ? (
-          <img
+          <FadeImage
             src={`https://image.tmdb.org/t/p/w500${details.poster_path}`}
             alt={details.title}
-            style={{ width: '100%', aspectRatio: '2 / 3', borderRadius: 'var(--rounded-md)', objectFit: 'cover', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}
+            className="template-card-img"
+            style={{ borderRadius: 'var(--rounded-md)', boxShadow: 'var(--shadow-md)' }}
           />
         ) : (
           <div style={{ width: '100%', aspectRatio: '2 / 3', borderRadius: 'var(--rounded-md)', backgroundColor: 'var(--colors-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <span className="t-caption">No Image</span>
           </div>
         )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', padding: '0 8px', marginTop: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)', width: '100%', padding: '0 4px', marginTop: 'var(--spacing-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0, fontSize: '0.8rem' }}>RATING</h3>
-              <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', fontSize: '0.8rem' }}>
+              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>RATING</h3>
+              <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>
                 {details.user_rating ? (details.user_rating).toFixed(1) : '—'}
               </span>
             </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <RatingStars rating={details.user_rating ? details.user_rating : null} onRate={handleRate} size={36} readonly={type === 'show'} hideValue={true} gap={8} />
+            <RatingStars rating={details.user_rating ? details.user_rating : null} onRate={handleRate} size={28} readonly={type === 'show'} hideValue={true} gap={6} />
           </div>
         </div>
       </div>
 
       {/* Right Column (Details) */}
       <div className="modal-column-details">
-        <div style={{ padding: '24px 24px 0 24px', flexShrink: 0 }}>
+        <div style={{ padding: 'var(--spacing-xl) var(--spacing-xl) 0', flexShrink: 0 }}>
           {/* Type */}
-          <div style={{ marginBottom: '16px' }}>
-            <span className="t-eyebrow" style={{ color: 'var(--colors-primary)' }}>{type.toUpperCase()}</span>
+          <div style={{ marginBottom: 'var(--spacing-sm)' }}>
+            <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>{type.toUpperCase()}</span>
           </div>
           {/* Actions */}
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap' }}>
-            <button onClick={toggleFavorite} className={`pricing-tab ${details.is_favorite ? 'pricing-tab-selected' : ''}`} style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap', paddingRight: '40px' }}>
+            <button onClick={toggleFavorite} className={`pricing-tab ${details.is_favorite ? 'pricing-tab-selected' : ''}`} style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
               <Heart size={14} fill={details.is_favorite ? '#ff3d8b' : 'none'} color={details.is_favorite ? '#ff3d8b' : 'currentColor'} /> Favorite
             </button>
             <div style={{ position: 'relative' }} ref={listMenuRef}>
-              <button onClick={() => setShowListMenu(!showListMenu)} className="pricing-tab" style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button onClick={() => setShowListMenu(!showListMenu)} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
                 <ListPlus size={14} /> Add to List
               </button>
               {showListMenu && (
-                <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '8px', backgroundColor: 'var(--colors-surface)', border: '1px solid var(--colors-hairline)', borderRadius: 'var(--rounded-md)', padding: '8px', zIndex: 10, minWidth: '180px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
+                <div className="popover" style={{ position: 'absolute', top: '100%', left: 0, marginTop: '6px', backgroundColor: 'var(--colors-canvas)', border: '1px solid var(--colors-hairline)', borderRadius: 'var(--rounded-md)', padding: 'var(--spacing-xs)', zIndex: 10, minWidth: '180px', boxShadow: 'var(--shadow-lg)', transformOrigin: 'top left' }}>
                   {lists.length === 0 ? (
                     <div className="t-caption" style={{ padding: '8px', color: 'var(--colors-text-muted)' }}>No lists yet</div>
                   ) : (
                     lists.map(list => {
                       const isSelected = details.lists?.some(l => l.id === list.id);
                       return (
-                        <label key={list.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', cursor: 'pointer', borderRadius: '4px' }}>
-                          <input type="checkbox" checked={isSelected || false} onChange={() => toggleList(list.id)} />
-                          <span className="t-body" style={{ fontSize: '0.9rem' }}>{list.name}</span>
+                        <label key={list.id} className="menu-item">
+                          <input type="checkbox" checked={isSelected || false} onChange={() => toggleList(list.id)} style={{ accentColor: 'var(--colors-primary)' }} />
+                          <span>{list.name}</span>
                         </label>
                       );
                     })
@@ -297,7 +299,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
               )}
             </div>
             {type === 'show' && ['continuing', 'stopped', 'up_to_date'].includes((details as ShowDetail).status || '') && (
-              <button onClick={toggleStatus} className="pricing-tab" style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button onClick={toggleStatus} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
                 {(details as ShowDetail).status === 'stopped' ? (
                   <><Circle size={10} fill="#e53e3e" color="#e53e3e" /> Resume</>
                 ) : (
@@ -305,29 +307,30 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
                 )}
               </button>
             )}
-            <button onClick={handleDelete} className="pricing-tab" style={{ fontSize: '0.85rem', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--colors-semantic-error)' }}>
+            <button onClick={handleDelete} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px', color: 'var(--colors-semantic-error)' }}>
               <Trash2 size={14} /> Remove
             </button>
           </div>
 
           {/* Title */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', gap: '16px' }}>
-            <h2 className="t-headline" style={{ margin: 0, fontSize: '2.5rem', fontWeight: 800, lineHeight: 1.1 }}>{details.title}</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--spacing-md)', gap: 'var(--spacing-md)' }}>
+            <h2 className="t-display-lg" style={{ margin: 0 }}>{details.title}</h2>
             {type === 'movie' && (
               <button
                 onClick={toggleMovieWatched}
                 style={{
-                  width: '40px', height: '40px', borderRadius: '50%', border: '2px solid', flexShrink: 0, marginTop: '4px',
+                  width: '34px', height: '34px', borderRadius: '50%', border: '2px solid', flexShrink: 0, marginTop: '2px',
                   borderColor: (details as MovieDetail).is_watched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
                   backgroundColor: (details as MovieDetail).is_watched ? 'var(--colors-semantic-success)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'all 0.2s ease'
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
                 }}
+                aria-label={(details as MovieDetail).is_watched ? 'Watched' : 'Mark as watched'}
               >
                 {(details as MovieDetail).is_watched && (
                   (details as MovieDetail).watched_count > 1 ? (
-                    <span style={{ fontSize: '15px', fontWeight: 'bold' }}>x{(details as MovieDetail).watched_count}</span>
+                    <span style={{ fontSize: '12px', fontWeight: 'bold' }}>x{(details as MovieDetail).watched_count}</span>
                   ) : (
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg className="check-pop" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   )
                 )}
               </button>
@@ -335,12 +338,12 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
           </div>
 
           {/* Metadata */}
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-            <span className="pricing-tab pricing-tab-selected" style={{ cursor: 'default', fontSize: '0.8rem', padding: '6px 12px' }}>
+          <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap' }}>
+            <span className="pricing-tab pricing-tab-selected" style={{ cursor: 'default', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
               {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episode_count || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
             </span>
             {type === 'movie' && (details as MovieDetail).runtime && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>
+              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
                 {(details as MovieDetail).runtime} min
               </span>
             )}
@@ -352,45 +355,45 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
               }));
               const avg = count > 0 ? Math.round(total / count) : 0;
               return avg > 0 ? (
-                <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>
+                <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
                   {avg} min / ep
                 </span>
               ) : null;
             })()}
             {details.year && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>
+              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
                 Year: {details.year}
               </span>
             )}
             {details.language && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px', textTransform: 'uppercase' }}>
+              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px', textTransform: 'uppercase' }}>
                 {details.language}
               </span>
             )}
 
             {details.country && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>
+              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
                 {details.country}
               </span>
             )}
             {details.genres?.map(g => (
-              <span key={g} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>{g}</span>
+              <span key={g} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>{g}</span>
             ))}
             {details.lists?.map(l => (
-              <span key={`list-${l.id}`} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px', color: 'var(--colors-primary)', fontWeight: 'bold' }}>#{l.name}</span>
+              <span key={`list-${l.id}`} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px', color: 'var(--colors-primary)', fontWeight: 'bold' }}>#{l.name}</span>
             ))}
           </div>
         </div>
 
-        <div className="hide-scrollbar" style={{ padding: '0 24px 24px 24px', overflowY: 'auto', flex: 1 }}>
+        <div className="hide-scrollbar" style={{ padding: '0 var(--spacing-xl) var(--spacing-xl)', overflowY: 'auto', flex: 1 }}>
 
           {/* Overview */}
-          <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: '8px', fontSize: '0.8rem' }}>OVERVIEW</h3>
-          <p className="t-body" style={{ color: 'var(--colors-ink)', marginBottom: '24px', fontSize: '1.05rem', lineHeight: '1.6' }}>
+          <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: '6px' }}>OVERVIEW</h3>
+          <p className="t-body" style={{ color: 'var(--colors-ink)', marginBottom: 'var(--spacing-xl)', lineHeight: '1.6' }}>
             {details.overview || 'No overview available.'}
             {details.tmdb_id && (
-              <a href={`https://www.themoviedb.org/${type === 'show' ? 'tv' : 'movie'}/${details.tmdb_id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: '0.8rem' }}>
-                TMDB <ExternalLink size={14} />
+              <a href={`https://www.themoviedb.org/${type === 'show' ? 'tv' : 'movie'}/${details.tmdb_id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: 'var(--typography-caption)' }}>
+                TMDB <ExternalLink size={12} />
               </a>
             )}
           </p>
@@ -398,9 +401,9 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
           {/* Review Box */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0, fontSize: '0.8rem' }}>REVIEW</h3>
+              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>REVIEW</h3>
               {!isEditingReview && (
-                <button onClick={() => setIsEditingReview(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--colors-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem', padding: '0 4px' }}>
+                <button onClick={() => setIsEditingReview(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--colors-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--typography-caption)', padding: '0 4px' }}>
                   <Edit2 size={12} /> Edit
                 </button>
               )}
@@ -431,8 +434,8 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
                     backgroundColor: 'var(--colors-surface-soft)',
                     color: 'var(--colors-ink)',
                     resize: 'none',
-                    fontFamily: "'Roboto', sans-serif",
-                    fontSize: '0.95rem',
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: 'var(--typography-body)',
                     lineHeight: '1.6',
                     outline: 'none',
                     overflow: 'hidden',
@@ -449,7 +452,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
               </div>
             ) : (
               <div style={{ padding: '12px', border: '1px solid var(--colors-hairline)', borderRadius: 'var(--rounded-md)', backgroundColor: 'var(--colors-surface-soft)' }}>
-                <p className="t-body" style={{ color: details.user_comment ? 'var(--colors-ink)' : 'var(--colors-text-muted)', fontSize: '0.95rem', lineHeight: '1.6', whiteSpace: 'pre-wrap', margin: 0, fontStyle: details.user_comment ? 'normal' : 'italic', fontFamily: "'Roboto', sans-serif" }}>
+                <p className="t-body" style={{ color: details.user_comment ? 'var(--colors-ink)' : 'var(--colors-text-muted)', fontSize: 'var(--typography-body)', lineHeight: '1.6', whiteSpace: 'pre-wrap', margin: 0, fontStyle: details.user_comment ? 'normal' : 'italic' }}>
                   {details.user_comment || 'No review added yet.'}
                 </p>
               </div>

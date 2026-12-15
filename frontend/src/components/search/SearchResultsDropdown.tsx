@@ -11,7 +11,7 @@ interface SearchResultsDropdownProps {
 
 export default function SearchResultsDropdown({ results, addingIds, onSelectResult, onAdd }: SearchResultsDropdownProps) {
  return (
-  <div className={`${styles.searchDropdown} hide-scrollbar`}>
+  <div className={`${styles.searchDropdown} hide-scrollbar popover`}>
    {results.map(r => (
     <div 
      key={r.tmdb_id} 

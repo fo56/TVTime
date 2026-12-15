@@ -6,6 +6,8 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import { usePresence } from '@/hooks/usePresence';
 
 interface DropdownProps {
  value: string;
@@ -17,6 +19,7 @@ interface DropdownProps {
 export default function Dropdown({ value, options, onChange, prefix }: DropdownProps) {
  const [isOpen, setIsOpen] = useState(false);
  const ref = useRef<HTMLDivElement>(null);
+ const menu = usePresence(isOpen, 120);
 
  useEffect(() => {
   function handleClickOutside(event: MouseEvent) {
@@ -24,8 +27,15 @@ export default function Dropdown({ value, options, onChange, prefix }: DropdownP
     setIsOpen(false);
    }
   }
+  function handleKey(event: KeyboardEvent) {
+   if (event.key === 'Escape') setIsOpen(false);
+  }
   document.addEventListener("mousedown", handleClickOutside);
-  return () => document.removeEventListener("mousedown", handleClickOutside);
+  document.addEventListener("keydown", handleKey);
+  return () => {
+   document.removeEventListener("mousedown", handleClickOutside);
+   document.removeEventListener("keydown", handleKey);
+  };
  }, []);
 
  const displayValue = prefix ? `${prefix}: ${value}` : value;
@@ -35,56 +45,51 @@ export default function Dropdown({ value, options, onChange, prefix }: DropdownP
    <button 
     className="pricing-tab" 
     onClick={() => setIsOpen(!isOpen)}
-    style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+    aria-haspopup="listbox"
+    aria-expanded={isOpen}
    >
     <span>{displayValue}</span>
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>
-     <polyline points="6 9 12 15 18 9"></polyline>
-    </svg>
+    <ChevronDown size={14} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-base) var(--ease-out)', opacity: 0.6 }} />
    </button>
 
-   {isOpen && (
-    <div 
-     className="hide-scrollbar"
+   {menu.mounted && (
+    <div
+     className="hide-scrollbar popover"
+     data-closing={menu.closing}
+     role="listbox"
      style={{
-     position: 'absolute',
-     top: '100%',
-     right: 0,
-     marginTop: '8px',
-     backgroundColor: 'var(--colors-canvas)',
-     border: '1px solid var(--colors-hairline)',
-     borderRadius: 'var(--rounded-md)',
-     boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-     zIndex: 1000,
-     minWidth: '100%',
-     maxHeight: '300px',
-     overflowY: 'auto',
-     display: 'flex',
-     flexDirection: 'column'
-    }}>
+      position: 'absolute',
+      top: '100%',
+      right: 0,
+      marginTop: '6px',
+      backgroundColor: 'var(--colors-canvas)',
+      border: '1px solid var(--colors-hairline)',
+      borderRadius: 'var(--rounded-md)',
+      boxShadow: 'var(--shadow-lg)',
+      zIndex: 1000,
+      minWidth: '100%',
+      maxHeight: '300px',
+      overflowY: 'auto',
+      padding: 'var(--spacing-xs)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '1px',
+      transformOrigin: 'top right'
+     }}>
      {options.map(opt => (
       <button
        key={opt}
-       style={{
-        padding: '10px 16px',
-        textAlign: 'left',
-        backgroundColor: opt === value ? 'var(--colors-surface-soft)' : 'transparent',
-        border: 'none',
-        color: 'var(--colors-ink)',
-        cursor: 'pointer',
-        fontFamily: 'var(--font-sans)',
-        fontSize: 'var(--typography-body-sm)',
-        whiteSpace: 'nowrap',
-        transition: 'background-color 0.1s ease'
-       }}
-       onMouseEnter={(e) => { if (opt !== value) e.currentTarget.style.backgroundColor = 'var(--colors-surface-soft)' }}
-       onMouseLeave={(e) => { if (opt !== value) e.currentTarget.style.backgroundColor = 'transparent' }}
+       className="menu-item"
+       role="option"
+       aria-selected={opt === value}
+       style={{ justifyContent: 'space-between' }}
        onClick={() => {
         onChange(opt);
         setIsOpen(false);
        }}
       >
        {opt}
+       {opt === value && <Check size={14} />}
       </button>
      ))}
     </div>

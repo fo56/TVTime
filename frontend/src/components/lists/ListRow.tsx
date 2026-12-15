@@ -54,22 +54,23 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
     };
 
     return (
-        <div style={{ marginBottom: '48px' }}>
+        <div>
             <div
                 className="hide-scrollbar"
                 style={{
                     display: 'flex',
-                    gap: '12px',
+                    gap: 'var(--spacing-md)',
                     overflowX: 'auto',
-                    paddingBottom: '12px',
-                    scrollSnapType: 'x mandatory'
+                    padding: '4px 2px 8px',
+                    scrollSnapType: 'x proximity',
+                    scrollBehavior: 'smooth'
                 }}
             >
                 {displayItems.map((item, idx) => {
                     const media = item.item_type === 'show' ? item.show : item.movie;
 
                     return (
-                        <div key={`${item.id}-${idx}`} style={{ flex: '0 0 160px', scrollSnapAlign: 'start' }}>
+                        <div key={`${item.id}-${idx}`} style={{ flex: '0 0 140px', width: '140px', minWidth: 0, scrollSnapAlign: 'start' }}>
                             <MediaCard
                                 title={media ? media.title : item.external_title}
                                 poster_path={media ? media.poster_path : null}
@@ -97,7 +98,8 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
                 {hasMore && (
                     <div
                         style={{
-                            flex: '0 0 160px',
+                            flex: '0 0 140px',
+                            aspectRatio: '2 / 3',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -107,12 +109,15 @@ export function ListRow({ list, onItemClick, onViewAll }: ListRowProps) {
                             border: '1px solid var(--colors-hairline)'
                         }}
                         onClick={() => onViewAll(list)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onViewAll(list); } }}
+                        role="button"
+                        tabIndex={0}
                         className="card-hover"
                     >
-                        <div style={{ textAlign: 'center', padding: '20px' }}>
-                            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>&rarr;</div>
-                            <div className="t-subhead">View All</div>
-                            <div className="t-body" style={{ color: 'var(--colors-text-muted)', fontSize: '0.85rem' }}>
+                        <div style={{ textAlign: 'center', padding: 'var(--spacing-lg)' }}>
+                            <div style={{ fontSize: '1.25rem', marginBottom: '4px' }}>&rarr;</div>
+                            <div className="t-body-sm" style={{ fontWeight: 600 }}>View All</div>
+                            <div className="t-caption" style={{ color: 'var(--colors-text-muted)' }}>
                                 +{list.total_items - 10} more
                             </div>
                         </div>

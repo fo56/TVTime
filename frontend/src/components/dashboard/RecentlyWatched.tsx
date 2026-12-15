@@ -10,15 +10,17 @@
  * watched in the modal opened from here), it asks Next to re-render the page so
  * the grid picks up the new order.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { useModalTarget } from '@/hooks/useModalTarget';
 import { useRouter } from 'next/navigation';
 import { MediaModal } from '@/components/media/MediaModal';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 import { PosterTile } from '@/components/media/PosterTile';
 
 // Sized so the default 12 tiles fill two even rows of six beside the stats
-// column on a laptop screen, without pushing the second row below the fold.
-const MIN_TILE_WIDTH = '130px';
+// column on a laptop screen, without pushing the second row below the fold,
+// and three across on a phone.
+const MIN_TILE_WIDTH = 'clamp(96px, 26vw, 130px)';
 
 export interface RecentItem {
  type: 'show' | 'movie';
@@ -31,7 +33,7 @@ export interface RecentItem {
 
 export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
  const router = useRouter();
- const [selected, setSelected] = useState<{ id: number; type: 'show' | 'movie' } | null>(null);
+ const modal = useModalTarget<{ id: number; type: 'show' | 'movie' }>();
 
  useEffect(() => {
   const handleUpdate = () => router.refresh();
@@ -48,13 +50,13 @@ export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
      nothing yet. mark an episode or movie as watched and it shows up here.
     </p>
    ) : (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_TILE_WIDTH}, 1fr))`, gap: 'var(--spacing-lg)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_TILE_WIDTH}, 1fr))`, gap: 'var(--spacing-lg) var(--spacing-md)' }}>
      {items.map(item => (
       <PosterTile
        key={`${item.type}-${item.id}`}
        title={item.title}
        poster_path={item.poster_path}
-       onClick={() => setSelected({ id: item.id, type: item.type })}
+       onClick={() => modal.show({ id: item.id, type: item.type })}
        // Relative time is computed on the server and again in the browser; a
        // minute's drift between the two is expected, not a real mismatch.
        captionSuppressHydrationWarning
@@ -64,8 +66,8 @@ export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
     </div>
    )}
 
-   {selected && (
-    <MediaModal isOpen={true} id={selected.id} type={selected.type} onClose={() => setSelected(null)} />
+   {modal.target && (
+    <MediaModal isOpen={modal.isOpen} id={modal.target.id} type={modal.target.type} onClose={modal.close} />
    )}
   </section>
  );

@@ -1,6 +1,7 @@
 /**
  * Global application layout.
- * Provides the top navigation bar, search bar, theme toggle, and base HTML structure.
+ * Provides the top navigation bar, search bar, theme toggle, route progress bar, and base HTML structure.
+ * Each page is wrapped by app/template.tsx, which plays the page-enter animation.
  * Includes a blocking script in <head> to prevent theme flickering on load.
  */
 import type { Metadata } from "next";
@@ -9,6 +10,9 @@ import Link from "next/link";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import SearchBar from "@/components/search/SearchBar";
 import SettingsDropdown from "@/components/settings/SettingsDropdown";
+import NavLinks from "@/components/nav/NavLinks";
+import RouteProgress from "@/components/nav/RouteProgress";
+import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
 
 export const metadata: Metadata = {
@@ -49,9 +53,14 @@ export default function RootLayout({
        border: '1px solid var(--colors-hairline)',
        borderRadius: 'var(--rounded-md)',
        fontFamily: 'var(--font-sans)',
+       fontSize: 'var(--typography-body-sm)',
+       boxShadow: 'var(--shadow-md)',
       }
      }}
     />
+    <Suspense fallback={null}>
+     <RouteProgress />
+    </Suspense>
     <nav className="top-nav" suppressHydrationWarning>
      <div className="nav-left">
       <Link href="/" className="top-nav-logo">
@@ -64,10 +73,7 @@ export default function RootLayout({
      </div>
 
      <div className="nav-right">
-      <Link href="/movies" className="nav-link">Movies</Link>
-      <Link href="/shows" className="nav-link">Shows</Link>
-      <Link href="/lists" className="nav-link">Lists</Link>
-      <Link href="/recap" className="nav-link">Recap</Link>
+      <NavLinks />
       <ThemeToggle />
       <SettingsDropdown />
      </div>

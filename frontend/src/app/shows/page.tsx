@@ -8,6 +8,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { MediaCard } from '@/components/media/MediaCard';
 import { MediaModal } from '@/components/media/MediaModal';
+import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
 import Dropdown from '@/components/ui/Dropdown';
 import { useShows, FilterStatus, SortOption } from '@/hooks/useShows';
 import { Heart, Repeat } from 'lucide-react';
@@ -48,26 +49,27 @@ export default function ShowsPage() {
         <main>
             <section className="container section-gap" style={{ marginTop: 'var(--spacing-lg)' }}>
                 <div style={{ minHeight: '80vh' }}>
-                    <h1 className="t-display-xl" style={{ marginBottom: '48px' }}>Shows.</h1>
+                    <h1 className="t-display-xl" style={{ marginBottom: 'var(--spacing-xl)' }}>Shows.</h1>
 
-                    <div className="filter-bar" style={{ gap: '16px' }}>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <div className="filter-bar" style={{ gap: 'var(--spacing-md)' }}>
+                        <div className="tab-scroll" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             {['All', 'Watching', 'Up to Date', 'Haven\'t Started', 'Stopped', 'Favorites', 'Rewatched'].map(f => (
                                 <button
                                     key={f}
                                     className={`pricing-tab ${filter === f ? 'pricing-tab-selected' : ''}`}
                                     onClick={() => setFilter(f as FilterStatus)}
                                     title={f}
-                                    style={(f === 'Favorites' || f === 'Rewatched') ? { display: 'flex', alignItems: 'center', padding: '6px 10px' } : undefined}
+                                    aria-pressed={filter === f}
+                                    style={(f === 'Favorites' || f === 'Rewatched') ? { padding: '0 10px' } : undefined}
                                 >
-                                    {f === 'Favorites' ? <Heart size={16} fill={filter === f ? 'currentColor' : 'none'} /> : f === 'Rewatched' ? <Repeat size={16} /> : f}
+                                    {f === 'Favorites' ? <Heart size={14} fill={filter === f ? 'currentColor' : 'none'} /> : f === 'Rewatched' ? <Repeat size={14} /> : f}
                                 </button>
                             ))}
                         </div>
 
                         <div style={{ flex: 1 }}></div>
 
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             <Dropdown
                                 value={genreFilter}
                                 options={allGenres}
@@ -96,13 +98,16 @@ export default function ShowsPage() {
                     </div>
 
                     {loading ? (
-                        <p className="t-body">Loading your massive library...</p>
+                        <>
+                            <span className="skeleton skeleton-text" style={{ width: 120, marginBottom: 'var(--spacing-lg)', height: 12 }} aria-hidden="true" />
+                            <PosterGridSkeleton count={24} />
+                        </>
                     ) : (
                         <>
-                            <p className="t-eyebrow" style={{ marginBottom: 'var(--spacing-lg)' }}>Showing {filteredShows.length} titles</p>
+                            <p className="t-eyebrow" style={{ marginBottom: 'var(--spacing-lg)', color: 'var(--colors-text-muted)' }}>Showing {filteredShows.length} titles</p>
 
                             {/* Denser grid using responsive media-grid class */}
-                            <div className="media-grid" style={{ gap: 'var(--spacing-xs)' }}>
+                            <div className="media-grid rise-in">
                                 {filteredShows.slice(0, visibleCount).map(show => (
                                     <MediaCard
                                         key={show.id}
