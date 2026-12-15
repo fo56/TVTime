@@ -487,3 +487,20 @@
 .react-confirm-alert-body div {
   color: var(--colors-ink);
 }
+/* Recap charts (components/recap). Series colors are the first two slots of the
+   dataviz reference palette, checked with its validator against this app's own
+   surfaces (#ffffff light / #09090b dark): colorblind-safe as a pair in both
+   modes. Light orange is only 2.88:1 on white, so every value is also in the
+   month table under the chart. Dark mode uses its own validated steps, not a
+   flip of the light ones. */
+.recap-viz {
+  --viz-series-shows: #257de0;
+  --viz-series-movies: #f47230;
+  --viz-grid: var(--colors-hairline);
+  --viz-surface: var(--colors-canvas);
+}
+
+[data-theme='dark'] .recap-viz {
+  --viz-series-shows: #338ced;
+  --viz-series-movies: #e76624;
+}

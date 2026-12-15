@@ -88,7 +88,7 @@ export default function ShowsPage() {
 
                             <Dropdown
                                 value={sort}
-                                options={['Recently Updated', 'A-Z', 'Year (Newest)', 'Year (Oldest)']}
+                                options={['Recent Activity', 'A-Z', 'Year (Newest)', 'Year (Oldest)']}
                                 onChange={(val) => setSort(val as SortOption)}
                                 prefix="Sort"
                             />

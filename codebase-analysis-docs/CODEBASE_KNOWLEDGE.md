@@ -334,6 +334,7 @@ erDiagram
 | Method | Path | Function | Description |
 |---|---|---|---|
 | GET | `/api/shows` | `get_shows` | Lists all non-removed shows with computed stats (watched/total eps, rewatch status, avg rating) |
+| GET | `/api/shows/dashboard` | `get_dashboard_shows` | Dashboard split. **currently_watching**: continuing shows with aired unwatched episodes, most recently watched first. **upcoming**: continuing/up-to-date shows with every aired episode watched but future or undated-announced episodes left. Specials and stopped shows ignored; shows with no air dates at all (never synced) are judged on status alone and are never "upcoming" |
 | GET | `/api/shows/{id}` | `get_show_detail` | Returns full show with nested seasons → episodes, user comment, ratings |
 | POST | `/api/shows/{id}/comment` | `add_show_comment` | Saves a text review as a `Comment` row |
 | POST | `/api/shows/{id}/status` | `set_show_status` | Manually sets show status (`continuing`, `stopped`, etc.) |
@@ -511,6 +512,8 @@ All times are in **minutes** (raw runtime values from TMDB). The frontend's `for
 |---|---|---|
 | GET | `/api/lists` | Returns all lists with items, eager-loaded show/movie relations |
 | PATCH | `/api/lists/{id}` | Updates list name/description |
+| DELETE | `/api/lists/{id}/items?item_type&local_id` | Removes an entry by its library show/movie id (used from the media detail view) |
+| DELETE | `/api/lists/{id}/items/{item_id}` | Removes an entry by list item id. Also works for entries that were never matched to a library title (`external_title` only) |
 
 The GET endpoint is complex: it joins through `ListItem` → `Show`/`Movie`, then batch-fetches show stats via `_get_show_stats()`, and manually serializes the result (not using Pydantic's `from_attributes` due to the computed fields).
 
@@ -535,7 +538,7 @@ This is a **Next.js Server Component** — it fetches `/api/stats` server-side w
 
 Layout: Two-column grid:
 - **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts
-- **Right column:** Hero section with total watch time, placeholder for "Currently Watching"
+- **Right column:** Hero section with total watch time, then `RecentlyWatched`: a poster grid of the last 12 watched shows/movies (`/api/dashboard/recent`, logic in `app/services/dashboard_service.py`). It calls `router.refresh()` on `library-updated` so the server-rendered data stays current. The currently watching / upcoming lists (`DashboardShowsList`, fed by `/api/shows/dashboard`) are not rendered right now
 
 ### 6.3 Shows Page
 
@@ -547,7 +550,7 @@ Uses `useShows()` hook which:
 3. Provides memoized filter/sort pipelines:
    - **Status filters:** All, Watching (`continuing`), Up to Date, Haven't Started, Stopped, Favorites, Rewatched
    - **Facet filters:** Genre, Language, Country (dynamically derived from current dataset)
-   - **Sort options:** Recently Added (by ID desc), A-Z, Year Newest/Oldest
+   - **Sort options:** Recent Activity (default: `last_activity_at` desc, the later of date added and last watch, computed by the list endpoints from the watch logs via `app/services/activity.py`; deliberately *not* `updated_at`, which a TMDB sync also bumps), A-Z, Year Newest/Oldest
 
 **Virtualization:** Uses `IntersectionObserver` to progressively render 50 items at a time (infinite scroll).
 
@@ -1011,6 +1014,11 @@ POST   /api/import                         ← multipart (file + reset_db) → {
 
 ```
 GET    /api/dashboard/stats               → {shows, movies, total_episodes_watched, total_movies_watched}
+GET    /api/recap/years?tz=               → [{year, episodes, movies, minutes}]  (years with any watch, newest first)
+GET    /api/recap/{year}?tz=              → {year, timezone, months[12], totals, top_shows, top_movies, top_genres}
+GET    /api/recap/{year}/{month}?tz=      → {year, month, timezone, totals, top_shows, top_movies, top_genres}
+       (recap_service.py: counts watch-log rows, so rewatches count each time; buckets by the browser's IANA time zone, validated against pg_timezone_names, UTC fallback; excludes specials and removed titles; minutes = TMDB runtimes, totals.missing_runtime counts watches with none)
+GET    /api/dashboard/recent?limit=12     → [{type, id, title, poster_path, watched_at, detail}]  (one entry per title, newest watch first, from the watch logs; detail = last episode "S2 E3" or "Movie")
 GET    /api/stats                          → {shows: {...}, episodes: {...}, movies: {...}}
 ```
 

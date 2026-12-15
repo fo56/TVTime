@@ -17,8 +17,11 @@ TMDB_BASE_URL = "https://api.themoviedb.org/3"
 # it well under TMDB's rate limit anyway.
 TRANSPORT_RETRIES = 5
 BACKGROUND_TIMEOUT_SECONDS = 10.0
-# Search is user-facing (typing in the search bar), so fail fast rather than hang.
+# Search is user-facing (typing in the search bar), so fail fast rather than hang:
+# one retry instead of five, so an unreachable TMDB falls back to local results
+# quickly instead of stalling every keystroke.
 SEARCH_TIMEOUT_SECONDS = 5.0
+SEARCH_TRANSPORT_RETRIES = 1
 
 
 def get_async_client() -> httpx.AsyncClient:
@@ -41,7 +44,7 @@ def search_multi(query: str) -> list:
     how to degrade (search falls back to local library results).
     """
     params = {"api_key": TMDB_API_KEY, "query": query, "language": "en-US", "page": 1}
-    transport = httpx.HTTPTransport(retries=TRANSPORT_RETRIES)
+    transport = httpx.HTTPTransport(retries=SEARCH_TRANSPORT_RETRIES)
     with httpx.Client(transport=transport, timeout=SEARCH_TIMEOUT_SECONDS) as client:
         response = client.get(f"{TMDB_BASE_URL}/search/multi", params=params)
         response.raise_for_status()

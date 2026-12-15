@@ -25,6 +25,8 @@ export interface Show {
  user_rating: number | null;
  user_comment: string | null;
  updated_at: string;
+ /** Later of date added and last watch — what the "Recent Activity" sort uses. Not updated_at, which a TMDB sync also bumps. */
+ last_activity_at: string | null;
  lists: { id: number; name: string }[];
 }
 
@@ -75,6 +77,8 @@ export interface Movie {
  user_rating: number | null;
  user_comment: string | null;
  updated_at: string;
+ /** Later of date added and last watch — what the "Recent Activity" sort uses. Not updated_at, which a TMDB sync also bumps. */
+ last_activity_at: string | null;
  lists: { id: number; name: string }[];
 }
 

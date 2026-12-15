@@ -8,7 +8,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Show } from '@/types/media';
 
 export type FilterStatus = 'All' | 'Watching' | 'Haven\'t Started' | 'Stopped' | 'Up to Date' | 'Favorites' | 'Rewatched';
-export type SortOption = 'Recently Updated' | 'A-Z' | 'Year (Newest)' | 'Year (Oldest)';
+export type SortOption = 'Recent Activity' | 'A-Z' | 'Year (Newest)' | 'Year (Oldest)';
 
 export function useShows() {
  /**
@@ -19,7 +19,7 @@ export function useShows() {
  const [loading, setLoading] = useState(true);
  const [error, setError] = useState<string | null>(null);
  const [filter, setFilter] = useState<FilterStatus>('All');
- const [sort, setSort] = useState<SortOption>('Recently Updated');
+ const [sort, setSort] = useState<SortOption>('Recent Activity');
  const [genreFilter, setGenreFilter] = useState<string>('All Genres');
  const [languageFilter, setLanguageFilter] = useState<string>('All Languages');
  const [countryFilter, setCountryFilter] = useState<string>('All Countries');
@@ -114,10 +114,11 @@ export function useShows() {
    result = result.filter(m => m.country && m.country.includes(countryFilter));
   }
 
-  if (sort === 'Recently Updated') {
+  if (sort === 'Recent Activity') {
+   // Last watched or added, newest first (computed by the API from the watch log).
    result = [...result].sort((a, b) => {
-    const timeA = a.updated_at ? new Date(a.updated_at).getTime() : 0;
-    const timeB = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+    const timeA = a.last_activity_at ? new Date(a.last_activity_at).getTime() : 0;
+    const timeB = b.last_activity_at ? new Date(b.last_activity_at).getTime() : 0;
     const timeDiff = timeB - timeA;
     if (timeDiff !== 0 && !isNaN(timeDiff)) return timeDiff;
     return b.id - a.id;

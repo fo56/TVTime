@@ -67,6 +67,7 @@ export default function RootLayout({
       <Link href="/movies" className="nav-link">Movies</Link>
       <Link href="/shows" className="nav-link">Shows</Link>
       <Link href="/lists" className="nav-link">Lists</Link>
+      <Link href="/recap" className="nav-link">Recap</Link>
       <ThemeToggle />
       <SettingsDropdown />
      </div>

@@ -1,9 +1,11 @@
 from typing import List, Dict, Any
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from datetime import datetime, timezone
 
 from app.db import models
+from app.services.activity import latest_activity
 
 def _serialize_movie(movie: models.Movie) -> Dict[str, Any]:
     """
@@ -28,8 +30,22 @@ def get_movies(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
         selectinload(models.Movie.genres),
         selectinload(models.Movie.ratings)
     ).order_by(models.Movie.title).offset(skip).limit(limit).all()
-    
-    return [_serialize_movie(movie) for movie in movies]
+    if not movies:
+        return []
+
+    # Latest watch per movie, from the watch log (source of truth), for the
+    # "Recent Activity" sort — see app/services/activity.py.
+    last_watched = dict(db.query(
+        models.MovieWatchLog.movie_id, func.max(models.MovieWatchLog.watched_at)
+    ).filter(models.MovieWatchLog.movie_id.in_([m.id for m in movies]))
+     .group_by(models.MovieWatchLog.movie_id).all())
+
+    result = []
+    for movie in movies:
+        data = _serialize_movie(movie)
+        data["last_activity_at"] = latest_activity(movie.created_at, last_watched.get(movie.id))
+        result.append(data)
+    return result
 
 def get_movie_detail(db: Session, movie_id: int) -> Dict[str, Any]:
     movie = db.query(models.Movie).filter(
