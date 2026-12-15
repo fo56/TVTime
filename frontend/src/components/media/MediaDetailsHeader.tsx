@@ -6,6 +6,7 @@ import 'react-confirm-alert/src/react-confirm-alert.css';
 import { ShowDetail, MovieDetail } from '@/types/media';
 import { FadeImage } from './FadeImage';
 import RatingStars from './RatingStars';
+import FitRow from '@/components/ui/FitRow';
 import { useLists } from '@/hooks/useLists';
 
 interface MediaDetailsHeaderProps {
@@ -266,19 +267,19 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
 
       {/* Right Column (Details) */}
       <div className="modal-column-details">
-        <div style={{ padding: 'var(--spacing-xl) var(--spacing-xl) 0', flexShrink: 0 }}>
+        <div style={{ padding: 'var(--modal-pad) var(--modal-pad) 0', flexShrink: 0 }}>
           {/* Type */}
           <div style={{ marginBottom: 'var(--spacing-sm)' }}>
             <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>{type.toUpperCase()}</span>
           </div>
           {/* Actions */}
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap', paddingRight: '40px' }}>
-            <button onClick={toggleFavorite} className={`pricing-tab ${details.is_favorite ? 'pricing-tab-selected' : ''}`} style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
-              <Heart size={14} fill={details.is_favorite ? 'var(--accent-pink)' : 'none'} color={details.is_favorite ? 'var(--accent-pink)' : 'currentColor'} /> Favorite
+          <FitRow style={{ marginBottom: 'var(--spacing-lg)', paddingRight: '40px' }}>
+            <button onClick={toggleFavorite} title="Favorite" className={`pricing-tab chip-action ${details.is_favorite ? 'pricing-tab-selected' : ''}`}>
+              <Heart size={14} fill={details.is_favorite ? 'var(--accent-pink)' : 'none'} color={details.is_favorite ? 'var(--accent-pink)' : 'currentColor'} /><span className="fit-label">Favorite</span>
             </button>
             <div style={{ position: 'relative' }} ref={listMenuRef}>
-              <button onClick={() => setShowListMenu(!showListMenu)} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
-                <ListPlus size={14} /> Add to List
+              <button onClick={() => setShowListMenu(!showListMenu)} title="Add to List" className="pricing-tab chip-action">
+                <ListPlus size={14} /><span className="fit-label">Add to List</span>
               </button>
               {showListMenu && (
                 <div className="popover" style={{ position: 'absolute', top: '100%', left: 0, marginTop: '6px', borderRadius: 'var(--rounded-md)', padding: 'var(--spacing-xs)', zIndex: 10, minWidth: '180px', transformOrigin: 'top left' }}>
@@ -299,18 +300,18 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
               )}
             </div>
             {type === 'show' && ['continuing', 'stopped', 'up_to_date'].includes((details as ShowDetail).status || '') && (
-              <button onClick={toggleStatus} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
+              <button onClick={toggleStatus} title={(details as ShowDetail).status === 'stopped' ? 'Resume' : 'Stop'} className="pricing-tab chip-action">
                 {(details as ShowDetail).status === 'stopped' ? (
-                  <><Circle size={10} fill="var(--accent-red)" color="var(--accent-red-ink)" /> Resume</>
+                  <><Circle size={10} fill="var(--accent-red)" color="var(--accent-red-ink)" /><span className="fit-label">Resume</span></>
                 ) : (
-                  <><Circle size={10} fill="var(--accent-green)" color="var(--accent-green-ink)" /> Stop</>
+                  <><Circle size={10} fill="var(--accent-green)" color="var(--accent-green-ink)" /><span className="fit-label">Stop</span></>
                 )}
               </button>
             )}
-            <button onClick={handleDelete} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px', color: 'var(--colors-semantic-error)' }}>
-              <Trash2 size={14} /> Remove
+            <button onClick={handleDelete} title="Remove" className="pricing-tab chip-action" style={{ color: 'var(--colors-semantic-error)' }}>
+              <Trash2 size={14} /><span className="fit-label">Remove</span>
             </button>
-          </div>
+          </FitRow>
 
           {/* Title */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--spacing-md)', gap: 'var(--spacing-md)' }}>
@@ -337,13 +338,13 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
             )}
           </div>
 
-          {/* Metadata */}
-          <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap' }}>
-            <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--accent-green)', color: 'var(--accent-green-ink)', borderColor: 'transparent', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
+          {/* Metadata: facts on one line, genres and lists on the next; each stays one line */}
+          <FitRow style={{ marginBottom: '6px' }}>
+            <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--accent-green)', color: 'var(--accent-green-ink)', borderColor: 'transparent' }}>
               {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episode_count || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
             </span>
             {type === 'movie' && (details as MovieDetail).runtime && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
+              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
                 {(details as MovieDetail).runtime} min
               </span>
             )}
@@ -355,37 +356,39 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
               }));
               const avg = count > 0 ? Math.round(total / count) : 0;
               return avg > 0 ? (
-                <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
+                <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
                   {avg} min / ep
                 </span>
               ) : null;
             })()}
             {details.year && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
-                Year: {details.year}
+              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
+                {details.year}
               </span>
             )}
             {details.language && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px', textTransform: 'uppercase' }}>
+              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', textTransform: 'uppercase' }}>
                 {details.language}
               </span>
             )}
 
             {details.country && (
-              <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
+              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
                 {details.country}
               </span>
             )}
+          </FitRow>
+          <FitRow style={{ marginBottom: 'var(--spacing-lg)' }}>
             {details.genres?.map(g => (
-              <span key={g} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>{g}</span>
+              <span key={g} className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>{g}</span>
             ))}
             {details.lists?.map(l => (
-              <span key={`list-${l.id}`} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--accent-lilac)', color: '#2e2350', borderColor: 'transparent', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px', fontWeight: 500 }}>#{l.name}</span>
+              <span key={`list-${l.id}`} className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--accent-lilac)', color: '#2e2350', borderColor: 'transparent', fontWeight: 500 }}>#{l.name}</span>
             ))}
-          </div>
+          </FitRow>
         </div>
 
-        <div className="hide-scrollbar" style={{ padding: '0 var(--spacing-xl) var(--spacing-xl)', overflowY: 'auto', flex: 1 }}>
+        <div className="hide-scrollbar" style={{ padding: '0 var(--modal-pad) var(--modal-pad)', overflowY: 'auto', flex: 1 }}>
 
           {/* Overview */}
           <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: '6px' }}>OVERVIEW</h3>
@@ -400,7 +403,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
 
           {/* Review Box */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--spacing-sm)', minHeight: '28px' }}>
               <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>REVIEW</h3>
               {!isEditingReview && (
                 <button onClick={() => setIsEditingReview(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--colors-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--typography-caption)', padding: '0 4px' }}>
@@ -425,33 +428,17 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
                     e.target.style.height = 'auto';
                     e.target.style.height = e.target.scrollHeight + 'px';
                   }}
-                  style={{
-                    width: '100%',
-                    minHeight: '100px',
-                    padding: '12px',
-                    borderRadius: 'var(--rounded-md)',
-                    border: '1px solid var(--colors-hairline)',
-                    backgroundColor: 'var(--colors-surface-soft)',
-                    color: 'var(--colors-ink)',
-                    resize: 'none',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 'var(--typography-body)',
-                    lineHeight: '1.6',
-                    outline: 'none',
-                    overflow: 'hidden',
-                    transition: 'border-color 0.2s ease'
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = 'var(--colors-primary)'}
-                  onBlur={(e) => e.target.style.borderColor = 'var(--colors-hairline)'}
+                  className="panel panel-body"
+                  style={{ minHeight: '100px' }}
                   autoFocus
                 />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
                   <button className="pricing-tab" onClick={() => { setIsEditingReview(false); setReviewDraft(details.user_comment || ''); }}>Cancel</button>
                   <button className="pricing-tab pricing-tab-selected" onClick={() => saveComment(reviewDraft)}>Save</button>
                 </div>
               </div>
             ) : (
-              <div style={{ padding: '12px', border: '1px solid var(--colors-hairline)', borderRadius: 'var(--rounded-md)', backgroundColor: 'var(--colors-surface-soft)' }}>
+              <div className="panel panel-body">
                 <p className="t-body" style={{ color: details.user_comment ? 'var(--colors-ink)' : 'var(--colors-text-muted)', fontSize: 'var(--typography-body)', lineHeight: '1.6', whiteSpace: 'pre-wrap', margin: 0, fontStyle: details.user_comment ? 'normal' : 'italic' }}>
                   {details.user_comment || 'No review added yet.'}
                 </p>

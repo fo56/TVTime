@@ -195,10 +195,10 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
  if (sortedSeasons.length === 0) return null;
 
  return (
-  <div style={{ marginTop: '32px' }}>
-   <h3 className="t-eyebrow" style={{ color: 'var(--colors-primary)', marginBottom: '16px' }}>SEASONS</h3>
+  <div>
+   <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: 'var(--spacing-sm)', lineHeight: '28px' }}>SEASONS</h3>
    
-   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
     {sortedSeasons.map(season => {
      const seasonEps = season.episodes || [];
      return (

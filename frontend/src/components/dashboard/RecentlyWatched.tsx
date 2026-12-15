@@ -42,7 +42,7 @@ export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
  }, [router]);
 
  return (
-  <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
+  <section className="recent-section" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
    <h2 className="t-headline" style={{ margin: 0 }}>Recently Watched</h2>
 
    {items.length === 0 ? (
@@ -50,7 +50,7 @@ export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
      nothing yet. mark an episode or movie as watched and it shows up here.
     </p>
    ) : (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_TILE_WIDTH}, 1fr))`, gap: 'var(--spacing-lg) var(--spacing-md)' }}>
+    <div className="recent-scroll"><div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_TILE_WIDTH}, 1fr))`, gap: 'var(--spacing-lg) var(--spacing-md)' }}>
      {items.map(item => (
       <PosterTile
        key={`${item.type}-${item.id}`}
@@ -63,7 +63,7 @@ export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
        caption={<>{item.detail} · {formatRelativeTime(item.watched_at)}</>}
       />
      ))}
-    </div>
+    </div></div>
    )}
 
    {modal.target && (

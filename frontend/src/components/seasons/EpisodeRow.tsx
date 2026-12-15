@@ -47,8 +47,8 @@ export function EpisodeRow({ episode: initialEpisode, onToggleWatched }: Episode
  };
 
  return (
-  <div style={{ display: 'flex', alignItems: 'center', padding: '10px var(--spacing-lg)', backgroundColor: 'var(--colors-surface)', borderBottom: '1px solid var(--colors-hairline)' }}>
-   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingRight: '16px' }}>
+  <div className="panel-row">
+   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
     <div style={{ fontWeight: 500, fontSize: 'var(--typography-body-sm)', color: 'var(--colors-ink)' }}>
      {episode.episode_number}. {episode.name || `Episode ${episode.episode_number}`}
     </div>

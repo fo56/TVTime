@@ -14,9 +14,13 @@ interface DropdownProps {
  options: string[];
  onChange: (val: string) => void;
  prefix?: string;
+ /** Shown instead of the text when a FitRow is too narrow for labels. */
+ icon?: React.ReactNode;
+ /** Accessible name / tooltip, e.g. "Genre". */
+ label?: string;
 }
 
-export default function Dropdown({ value, options, onChange, prefix }: DropdownProps) {
+export default function Dropdown({ value, options, onChange, prefix, icon, label }: DropdownProps) {
  const [isOpen, setIsOpen] = useState(false);
  const ref = useRef<HTMLDivElement>(null);
  const menu = usePresence(isOpen, 120);
@@ -47,8 +51,14 @@ export default function Dropdown({ value, options, onChange, prefix }: DropdownP
     onClick={() => setIsOpen(!isOpen)}
     aria-haspopup="listbox"
     aria-expanded={isOpen}
+    aria-label={label ? `${label}: ${value}` : undefined}
+    title={label ? `${label}: ${value}` : undefined}
+    // "active" = filtering by something other than the first (default) option:
+    // in icon mode an active dropdown keeps its text so the filter stays visible
+    data-active={value !== options[0] ? 'true' : undefined}
    >
-    <span>{displayValue}</span>
+    {icon && <span className="fit-icon" style={{ display: 'inline-flex' }}>{icon}</span>}
+    <span className="fit-label">{displayValue}</span>
     <ChevronDown size={14} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-base) var(--ease-out)', opacity: 0.6 }} />
    </button>
 

@@ -4,6 +4,7 @@ import DashboardShowsStats from '@/components/dashboard/DashboardShowsStats';
 import DashboardMoviesStats from '@/components/dashboard/DashboardMoviesStats';
 import { formatTime } from '@/utils/formatTime';
 import { SERVER_API_URL } from '@/utils/serverApiUrl';
+import FitHeight from '@/components/dashboard/FitHeight';
 import RecentlyWatched, { RecentItem } from '@/components/dashboard/RecentlyWatched';
 
 // Interfaces mapping to /api/stats response
@@ -50,16 +51,16 @@ export default async function Home() {
  const [stats, recentlyWatched] = await Promise.all([getStats(), getRecentlyWatched()]);
 
  return (
-  <div className="dashboard-layout" style={{ minHeight: 'calc(100vh - var(--nav-height))' }}>
+  <div className="dashboard-layout">
    
    {/* Left Column: Statistics */}
-   <div className="hide-scrollbar dashboard-stats" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
+   <FitHeight className="dashboard-stats" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
     <DashboardShowsStats shows={stats.shows} episodes={stats.episodes} />
     <DashboardMoviesStats movies={stats.movies} />
-   </div>
+   </FitHeight>
 
    {/* Right Column: Hero & Recently Watched */}
-   <div style={{
+   <div className="dashboard-main" style={{
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--spacing-xxl)',
@@ -71,7 +72,7 @@ export default async function Home() {
      <p className="t-body-lg" style={{ color: 'var(--colors-text-muted)', marginBottom: 'var(--spacing-xl)', maxWidth: '60ch' }}>
       you've successfully avoided reality for {formatTime(stats.episodes.watch_time + stats.episodes.rewatch_time + stats.movies.watch_time + stats.movies.rewatch_time)}. touch grass maybe?
      </p>
-     <div style={{ display: 'flex', gap: 'var(--spacing-sm)', flexWrap: 'wrap' }}>
+     <div style={{ display: 'flex', gap: 'var(--spacing-sm)' }}>
       <Link href="/shows" className="btn btn-primary">
        Browse Shows
       </Link>

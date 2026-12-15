@@ -141,9 +141,9 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
 
               <h2 className="t-display-md" style={{ marginBottom: 'var(--spacing-md)' }}>{details.title}</h2>
 
-              <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)' }}>
                 {details.year && (
-                  <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem' }}>
+                  <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
                     {details.year}
                   </span>
                 )}

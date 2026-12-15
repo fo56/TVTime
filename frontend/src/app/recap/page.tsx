@@ -13,6 +13,7 @@ import RecapStatTiles from '@/components/recap/RecapStatTiles';
 import MonthlyChart, { MONTH_LONG } from '@/components/recap/MonthlyChart';
 import MonthTable from '@/components/recap/MonthTable';
 import RecapHighlights from '@/components/recap/RecapHighlights';
+import FitRow from '@/components/ui/FitRow';
 import { PosterGridSkeleton, SkeletonBlock } from '@/components/skeletons/Skeletons';
 
 /** Placeholder in the shape of the stat row, chart and highlights while a year loads. */
@@ -55,13 +56,13 @@ export default function RecapPage() {
       </p>
      ) : (
       <>
-       <div className="filter-bar tab-scroll" style={{ marginBottom: 0 }}>
+       <FitRow>
         {years.map(y => (
          <button key={y.year} className={`pricing-tab ${selectedYear === y.year ? 'pricing-tab-selected' : ''}`} onClick={() => chooseYear(y.year)}>
           {y.year}
          </button>
         ))}
-       </div>
+       </FitRow>
 
        {loading || !yearRecap ? (
         <RecapSkeleton />
@@ -79,7 +80,7 @@ export default function RecapPage() {
          </section>
 
          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', minWidth: 0 }}>
            <h2 className="t-headline" style={{ margin: 0, fontSize: 'var(--typography-card-title)' }}>
             {monthName ? `${monthName} ${selectedYear}` : `${selectedYear} highlights`}
            </h2>

@@ -5,6 +5,7 @@ import { useLists } from '@/hooks/useLists';
 import toast from 'react-hot-toast';
 import { usePresence } from '@/hooks/usePresence';
 import { FadeImage } from '@/components/media/FadeImage';
+import FitRow from '@/components/ui/FitRow';
 
 interface SearchPreviewModalProps {
     /** false plays the exit animation, then unmounts */
@@ -91,9 +92,9 @@ export default function SearchPreviewModal({ isOpen = true, previewMedia, onClos
 
                         <h2 className="t-display-md" style={{ marginBottom: 'var(--spacing-md)', paddingRight: '40px' }}>{previewMedia.title}</h2>
 
-                        <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)' }}>
                             {previewMedia.year && (
-                                <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem' }}>
+                                <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
                                     {previewMedia.year}
                                 </span>
                             )}
@@ -111,7 +112,7 @@ export default function SearchPreviewModal({ isOpen = true, previewMedia, onClos
                             </div>
                         )}
 
-                        <div style={{ display: 'flex', gap: 'var(--spacing-sm)', marginTop: 'auto', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <FitRow gap={8} style={{ marginTop: 'auto' }}>
                             <button
                                 className="btn btn-primary"
                                 onClick={(e) => onAdd(e, previewMedia)}
@@ -143,7 +144,7 @@ export default function SearchPreviewModal({ isOpen = true, previewMedia, onClos
                                     </div>
                                 </div>
                             )}
-                        </div>
+                        </FitRow>
                     </div>
                 </div>
             </div>

@@ -23,10 +23,11 @@ export function SeasonAccordion({
  const seasonNumber = season.season_number;
 
  return (
-  <div style={{ backgroundColor: 'var(--colors-surface)', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', overflow: 'hidden' }}>
+  <div className="panel">
     <div 
+     className="panel-row panel-row-button"
      onClick={() => onToggleExpand(season.id)}
-     style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', backgroundColor: 'var(--colors-canvas)' }}
+     style={{ justifyContent: 'space-between' }}
     >
      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
       <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -66,7 +67,7 @@ export function SeasonAccordion({
    </div>
    
    {isExpanded && (
-    <div className="rise-in" style={{ display: 'flex', flexDirection: 'column', gap: '1px', backgroundColor: 'var(--colors-hairline)' }}>
+    <div className="rise-in panel-divided">
      {seasonEps.map(ep => (
       <EpisodeRow key={ep.id} episode={ep} onToggleWatched={onToggleEpisodeWatched} />
      ))}

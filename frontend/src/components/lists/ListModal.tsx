@@ -80,8 +80,11 @@ function SortableItem({ item, onItemClick, onRemove, isReordering }: SortableIte
       {!isReordering && (
         <button
           onClick={(e) => { e.stopPropagation(); onRemove(item.id); }}
-          style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,0,0,0.8)', color: 'white', borderRadius: '50%', padding: '6px', border: 'none', cursor: 'pointer' }}
+          className="btn-icon-circular"
+          // Sits under the card's status badge (top-right) instead of over it
+          style={{ position: 'absolute', top: 36, right: 6, zIndex: 3, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--accent-red)', color: 'var(--accent-red-ink)', borderRadius: 'var(--rounded-full)', border: 'none', cursor: 'pointer', boxShadow: 'var(--shadow-sm, 0 2px 4px rgba(0,0,0,0.2))' }}
           title="Remove from list"
+          aria-label="Remove from list"
         >
           <Trash2 size={14} />
         </button>

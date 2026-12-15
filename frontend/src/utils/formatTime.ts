@@ -1,5 +1,7 @@
 export function formatTime(minutes: number): string {
  if (!minutes) return "0 minutes";
+
+ const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
  
  const MINS_IN_HOUR = 60;
  const MINS_IN_DAY = MINS_IN_HOUR * 24;
@@ -19,11 +21,11 @@ export function formatTime(minutes: number): string {
  const mins = remainder % MINS_IN_HOUR;
 
  const parts = [];
- if (years > 0) parts.push(`${years} years`);
- if (months > 0) parts.push(`${months} months`);
- if (days > 0) parts.push(`${days} days`);
- if (hours > 0) parts.push(`${hours} hours`);
- if (mins > 0 || parts.length === 0) parts.push(`${mins} minutes`);
+ if (years > 0) parts.push(unit(years, 'year'));
+ if (months > 0) parts.push(unit(months, 'month'));
+ if (days > 0) parts.push(unit(days, 'day'));
+ if (hours > 0) parts.push(unit(hours, 'hour'));
+ if (mins > 0 || parts.length === 0) parts.push(unit(mins, 'minute'));
  
  return parts.join(' ');
 }

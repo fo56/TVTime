@@ -125,9 +125,12 @@
   background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
 }
 
-.btn-primary:hover::after {
-  transform: translateX(120%);
-  transition: transform 700ms var(--ease-in-out);
+/* Hover-only: on touch screens a tap would leave it stuck on */
+@media (hover: hover) {
+  .btn-primary:hover::after {
+    transform: translateX(120%);
+    transition: transform 700ms var(--ease-in-out);
+  }
 }
 
 .btn-primary:hover {
@@ -407,7 +410,7 @@
   height: auto;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .modal-inner-layout {
     flex-direction: row;
     height: 600px;
@@ -431,7 +434,7 @@
   border-top: 1px solid var(--glass-border);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .modal-column-details {
     flex: 55 1 0%;
   }
@@ -468,14 +471,50 @@
   }
 }
 
-/* Stats column scrolls on its own beside the posters on wide screens */
+/* On wide screens the dashboard fits the viewport: the page itself never
+   scrolls, the stats column stays put, and only the Recently Watched grid
+   scrolls inside its own panel. */
 @media (min-width: 960px) {
+  .dashboard-layout {
+    height: calc(100dvh - var(--nav-height));
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    padding: var(--spacing-xl) var(--spacing-xxl);
+    gap: var(--spacing-xxl);
+  }
   .dashboard-stats {
-    position: sticky;
-    top: calc(var(--nav-height) + var(--spacing-xxl));
-    align-self: start;
-    max-height: calc(100vh - var(--nav-height) - 2 * var(--spacing-xxl));
+    min-height: 0;
+    overflow: hidden;
+    gap: var(--spacing-lg) !important;
+  }
+  .dashboard-main {
+    min-height: 0;
+    gap: var(--spacing-xl) !important;
+  }
+  /* Short laptop screens: tighter vertical rhythm before anything scales */
+  @media (max-height: 820px) {
+    .dashboard-layout {
+      padding-top: var(--spacing-lg);
+      padding-bottom: var(--spacing-lg);
+    }
+    .dashboard-stats {
+      gap: var(--spacing-md) !important;
+    }
+  }
+  .recent-section {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .recent-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    /* room so hover lift and focus rings are not clipped */
+    padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-lg);
+    margin: calc(-1 * var(--spacing-xs));
+    /* soft fade at the bottom edge hints there is more below */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
   }
 }
 
@@ -509,8 +548,11 @@
   transition: transform var(--duration-base) var(--ease-out);
 }
 
-.template-card:hover {
-  transform: translateY(-3px);
+/* Hover-only: on touch screens a tap would leave it stuck on */
+@media (hover: hover) {
+  .template-card:hover {
+    transform: translateY(-3px);
+  }
 }
 
 .template-card:active {
@@ -530,8 +572,11 @@
   transition: box-shadow var(--duration-base) var(--ease-out);
 }
 
-.template-card:hover .poster-frame {
-  box-shadow: var(--shadow-md);
+/* Hover-only: on touch screens a tap would leave it stuck on */
+@media (hover: hover) {
+  .template-card:hover .poster-frame {
+    box-shadow: var(--shadow-md);
+  }
 }
 
 /* Glass edge on every poster: a thin light rim and a soft sheen from the top */
@@ -558,9 +603,12 @@
   transition: transform 0s;
 }
 
-.template-card:hover .poster-frame::after {
-  transform: translateX(110%);
-  transition: transform 800ms var(--ease-in-out);
+/* Hover-only: on touch screens a tap would leave it stuck on */
+@media (hover: hover) {
+  .template-card:hover .poster-frame::after {
+    transform: translateX(110%);
+    transition: transform 800ms var(--ease-in-out);
+  }
 }
 
 .poster-frame .card-badge,
@@ -683,18 +731,106 @@ img.template-card-img.is-loaded {
   background-color: var(--colors-surface-soft);
 }
 
-/* Horizontal scrolling row of tabs on phones instead of wrapping into a block */
-@media (max-width: 599px) {
-  .tab-scroll {
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 calc(-1 * var(--spacing-lg));
-    padding: 2px var(--spacing-lg);
+/* Small read-only tag (genres, year, language) and small action button,
+   as used in the details modal */
+.pricing-tab.chip {
+  font-size: var(--typography-caption);
+  min-height: 1.625rem;
+  padding: 0 10px;
+}
+
+.pricing-tab.chip-action {
+  font-size: var(--typography-caption);
+  min-height: 1.75rem;
+  padding: 0 10px;
+}
+
+/* Filter bar with tabs on the left and dropdowns on the right: one line when
+   both fit, otherwise each group gets its own full-width line. */
+.filter-bar-split {
+  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+}
+
+@media (min-width: 1100px) {
+  .filter-bar-split {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
   }
-  .tab-scroll::-webkit-scrollbar {
-    display: none;
+  .filter-bar-split .filter-group {
+    flex: 0 1 auto;
   }
+}
+
+@media (max-width: 1099px) {
+  .filter-bar-split .filter-group-end {
+    justify-content: flex-start !important;
+  }
+}
+
+/* FitRow (components/ui/FitRow.tsx): one-line rows that tighten their items
+   step by step only when the width needs it. Every item stays visible. */
+.fit-row > * {
+  flex: 0 0 auto;
+}
+
+.fit-row[data-density='1'] .pricing-tab {
+  padding: 0 9px;
+}
+
+.fit-row[data-density='2'] .pricing-tab {
+  padding: 0 7px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+
+.fit-row[data-density='3'] .pricing-tab {
+  padding: 0 8px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+
+.fit-row[data-density='4'] .pricing-tab {
+  padding: 0 7px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+
+/* Icon mode (density 3+): items that offer an icon show just the icon; the
+   selected tab and any active filter keep their text so state stays readable */
+.fit-icon {
+  display: none !important;
+}
+
+.fit-row[data-density='3'] .fit-icon,
+.fit-row[data-density='4'] .fit-icon {
+  display: inline-flex !important;
+}
+
+.fit-row[data-density='3'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) .fit-icon + .fit-label,
+.fit-row[data-density='4'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) .fit-icon + .fit-label {
+  display: none;
+}
+
+.fit-row[data-density='2'],
+.fit-row[data-density='3'],
+.fit-row[data-density='4'] {
+  gap: 4px !important;
+}
+
+/* Buttons whose icon is always shown (e.g. modal actions) drop their text in icon mode */
+.fit-row[data-density='3'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) > svg + .fit-label,
+.fit-row[data-density='4'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) > svg + .fit-label {
+  display: none;
+}
+
+.fit-row[data-density='4'] svg {
+  width: 13px;
+  height: 13px;
 }
 
 /* Popovers (dropdowns, settings menu, nav sheet) */
@@ -850,6 +986,7 @@ img.template-card-img.is-loaded {
 }
 
 .modal-card {
+  --modal-pad: var(--spacing-xl);
   background: var(--glass-sheen), var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   color: var(--colors-ink);
@@ -878,8 +1015,12 @@ img.template-card-img.is-loaded {
     padding: var(--spacing-sm);
   }
   .modal-card {
+    --modal-pad: var(--spacing-lg);
     border-radius: var(--rounded-md);
     max-height: 94vh;
+  }
+  .modal-column-seasons {
+    padding: var(--spacing-lg);
   }
 }
 
@@ -984,6 +1125,59 @@ img.template-card-img.is-loaded {
 
 .check-pop {
   animation: checkPop var(--duration-slow) var(--ease-out) both;
+}
+
+/* Panel: a soft inset box inside glass surfaces (season groups, the review).
+   Same radius, border, padding and fill everywhere, so boxes in a modal line up. */
+.panel {
+  background: color-mix(in srgb, var(--colors-surface-soft) 60%, transparent);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--rounded-md);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  overflow: hidden;
+}
+
+.panel-body {
+  padding: var(--spacing-md) var(--spacing-lg);
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  min-height: 3.5rem;
+}
+
+.panel-row + .panel-row,
+.panel-divided {
+  border-top: 1px solid var(--glass-border);
+}
+
+.panel-row-button {
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.panel-row-button:hover {
+  background-color: color-mix(in srgb, var(--colors-surface-soft) 70%, transparent);
+}
+
+textarea.panel {
+  display: block;
+  width: 100%;
+  resize: none;
+  color: var(--colors-ink);
+  font-family: var(--font-sans);
+  font-size: var(--typography-body);
+  line-height: 1.6;
+  outline: none;
+  transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+}
+
+textarea.panel:focus {
+  border-color: var(--colors-primary);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 3px color-mix(in srgb, var(--colors-primary) 10%, transparent);
 }
 
 /* Spinning icon (refresh button, syncing states) */
