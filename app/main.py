@@ -17,6 +17,7 @@ from .routers.library import router as library_router
 from .routers.export import router as export_router
 from .routers.stats import router as stats_router
 from .routers.lists import router as lists_router
+from .routers.recap import router as recap_router
 
 app = FastAPI(title="TVTime API")
 
@@ -37,6 +38,7 @@ app.include_router(library_router, prefix="/api/library")
 app.include_router(export_router, prefix="/api")
 app.include_router(stats_router, prefix="/api")
 app.include_router(lists_router, prefix="/api")
+app.include_router(recap_router, prefix="/api")
 @app.get("/")
 def read_root():
     return {"message": "Welcome to TVTime API"}

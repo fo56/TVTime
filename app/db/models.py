@@ -96,7 +96,7 @@ class Episode(Base):
     name = Column(Text, nullable=True)
     air_date = Column(Date, nullable=True)
     is_special = Column(Boolean, nullable=False, default=False)
-    runtime = Column(Integer, nullable=True) # seconds
+    runtime = Column(Integer, nullable=True) # minutes, as TMDB reports it (stats and recaps sum it as minutes)
     
     # Derived / Cached fields
     # Note: is_watched, last_watched_at, and watched_count are caches to speed up reads.
