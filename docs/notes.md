@@ -21,7 +21,7 @@
 ## suggestions
 - **show progress for "sync library".** it runs in the background for minutes with zero feedback; a progress counter (x / y synced) in settings would help.
 - **sync automatically after an import.** right now you have to remember to hit "sync library" or you get a page of untitled "loading..." cards.
-- **clean up lint.** 53 eslint errors: mostly `any` types, 10 unused variables/imports, 10 `setState` inside effects. none break anything today, but the effect ones cause extra renders.
+- **clean up lint.** 52 eslint errors: mostly `any` types, 10 unused variables/imports, 10 `setState` inside effects. none break anything today, but the effect ones cause extra renders.
 - **genre label shows "UNKNOWN"** on cards with no genres yet (before sync). show nothing instead.
 - **dashboard hero line says "0 minutes"** until a sync fills in runtimes, which reads like a bug. hide it (or say "sync to see watch time") when runtimes are missing.
 
