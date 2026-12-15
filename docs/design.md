@@ -75,6 +75,12 @@ The TVTime self-hosted clone uses a highly functional, monochromatic UI that def
 - **Surface:** A slightly offset background color (`#f7f7f7` in light, `#18181b` in dark) used for cards, rows, and input fields.
 - **Hairline:** Used for separating rows (e.g. watch history, seasons) and subtle card outlines.
 
+### Palette rule (non-negotiable)
+- **Black and white is the base palette and never changes.** Canvas, ink, surfaces, hairlines and primary buttons stay monochrome in both themes.
+- Any other colour is a **pastel accent**: small highlights, chart marks, badges, focus details. Never a page or card background, never body text.
+- Accents are tokens in `frontend/src/app/styles/variables.css` with a light and a dark value, checked for contrast in both themes. Semantic success/error colours are the only non-pastel exceptions.
+- `--colors-accent-magenta` is an unused leftover; don't build on it.
+
 ## Typography
 
 - Use `var(--typography-body)` for standard text, `var(--typography-headline)` for section headers. 
