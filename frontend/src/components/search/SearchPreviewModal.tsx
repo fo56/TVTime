@@ -1,19 +1,26 @@
 import React, { useState } from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { SearchResult } from './SearchBar'; 
 import { useLists } from '@/hooks/useLists';
 import toast from 'react-hot-toast';
+import { usePresence } from '@/hooks/usePresence';
+import { FadeImage } from '@/components/media/FadeImage';
+import FitRow from '@/components/ui/FitRow';
+import AddToListMenu from '@/components/lists/AddToListMenu';
 
 interface SearchPreviewModalProps {
+    /** false plays the exit animation, then unmounts */
+    isOpen?: boolean;
     previewMedia: SearchResult;
     onClose: () => void;
     onAdd: (e: React.MouseEvent, result: SearchResult) => void;
     isAdding: boolean;
 }
 
-export default function SearchPreviewModal({ previewMedia, onClose, onAdd, isAdding }: SearchPreviewModalProps) {
+export default function SearchPreviewModal({ isOpen = true, previewMedia, onClose, onAdd, isAdding }: SearchPreviewModalProps) {
     const { lists, addToList } = useLists();
     const [isAddingToList, setIsAddingToList] = useState(false);
+    const presence = usePresence(isOpen);
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
     const handleAddToList = async (listId: number) => {
@@ -58,52 +65,55 @@ export default function SearchPreviewModal({ previewMedia, onClose, onAdd, isAdd
         }
     };
 
+    if (!presence.mounted) return null;
+
     return (
-        <div className="overlay-scrim" onClick={onClose}>
-            <div className="modal-card hide-scrollbar" onClick={e => e.stopPropagation()}>
-                <button className="modal-close" onClick={onClose}>&times;</button>
+        <div className="overlay-scrim" data-closing={presence.closing} onClick={onClose}>
+            <div className="modal-card hide-scrollbar" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+                <button className="modal-close" onClick={onClose} aria-label="Close">&times;</button>
 
                 <div className="modal-split">
                     <div className="modal-split-left" style={{ display: 'flex', justifyContent: 'center' }}>
                         {previewMedia.poster_path ? (
-                            <img
+                            <FadeImage
                                 src={`https://image.tmdb.org/t/p/w500${previewMedia.poster_path}`}
                                 alt={previewMedia.title}
-                                style={{ width: '100%', maxWidth: '280px', aspectRatio: '2 / 3', borderRadius: 'var(--rounded-md)', objectFit: 'cover', boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}
+                                className="template-card-img"
+                                style={{ width: '100%', maxWidth: '240px', borderRadius: 'var(--rounded-md)', boxShadow: 'var(--shadow-md)' }}
                             />
                         ) : (
-                            <div style={{ width: '100%', maxWidth: '280px', aspectRatio: '2 / 3', backgroundColor: 'var(--colors-surface-soft)', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>No Image</div>
+                            <div style={{ width: '100%', maxWidth: '240px', aspectRatio: '2 / 3', backgroundColor: 'var(--colors-surface-soft)', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>No Image</div>
                         )}
                     </div>
 
                     <div className="modal-split-right">
-                        <div className="t-eyebrow" style={{ color: 'var(--colors-primary)', marginBottom: '12px' }}>
+                        <div className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: '8px' }}>
                             {previewMedia.media_type === 'tv' ? 'SHOW' : 'MOVIE'}
                         </div>
 
-                        <h2 className="t-headline" style={{ marginBottom: '20px', fontSize: '2rem' }}>{previewMedia.title}</h2>
+                        <h2 className="t-display-md" style={{ marginBottom: 'var(--spacing-md)', paddingRight: '40px' }}>{previewMedia.title}</h2>
 
-                        <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)' }}>
                             {previewMedia.year && (
-                                <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: '0.8rem', padding: '6px 12px' }}>
+                                <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
                                     {previewMedia.year}
                                 </span>
                             )}
                         </div>
 
                         {previewMedia.overview && (
-                            <div style={{ marginBottom: '40px' }}>
-                                <h3 className="t-eyebrow" style={{ marginBottom: '16px' }}>Overview</h3>
+                            <div style={{ marginBottom: 'var(--spacing-xl)' }}>
+                                <h3 className="t-eyebrow" style={{ marginBottom: 'var(--spacing-sm)', color: 'var(--colors-text-muted)' }}>Overview</h3>
                                 <p className="t-body" style={{ color: 'var(--colors-text-muted)', lineHeight: '1.6' }}>
                                     {previewMedia.overview}
-                                    <a href={`https://www.themoviedb.org/${previewMedia.media_type}/${previewMedia.tmdb_id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: '0.8rem' }}>
-                                        TMDB <ExternalLink size={14} />
+                                    <a href={`https://www.themoviedb.org/${previewMedia.media_type}/${previewMedia.tmdb_id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: 'var(--typography-caption)' }}>
+                                        TMDB <ExternalLink size={12} />
                                     </a>
                                 </p>
                             </div>
                         )}
 
-                        <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', alignItems: 'center' }}>
+                        <FitRow gap={8} style={{ marginTop: 'auto' }}>
                             <button
                                 className="btn btn-primary"
                                 onClick={(e) => onAdd(e, previewMedia)}
@@ -113,29 +123,9 @@ export default function SearchPreviewModal({ previewMedia, onClose, onAdd, isAdd
                             </button>
 
                             {lists.length > 0 && (
-                                <div style={{ position: 'relative' }}>
-                                    <select 
-                                        className="btn btn-outline" 
-                                        style={{ appearance: 'none', paddingRight: '32px', backgroundColor: 'var(--colors-surface)' }}
-                                        onChange={(e) => {
-                                            if (e.target.value) {
-                                                handleAddToList(Number(e.target.value));
-                                                e.target.value = ""; // reset select
-                                            }
-                                        }}
-                                        disabled={isAddingToList || isAdding}
-                                    >
-                                        <option value="">Add to List...</option>
-                                        {lists.map(list => (
-                                            <option key={list.id} value={list.id}>{list.name}</option>
-                                        ))}
-                                    </select>
-                                    <div style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--colors-text-muted)' }}>
-                                        <Plus size={16} />
-                                    </div>
-                                </div>
+                                <AddToListMenu variant="button" lists={lists} onPick={handleAddToList} disabled={isAddingToList || isAdding} />
                             )}
-                        </div>
+                        </FitRow>
                     </div>
                 </div>
             </div>

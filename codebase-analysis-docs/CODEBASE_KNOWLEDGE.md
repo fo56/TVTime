@@ -501,8 +501,9 @@ Detailed breakdown used by the dashboard page:
 | **Shows** | total, up_to_date, continuing, stopped, not_started |
 | **Episodes** | total, watched, watch_time (sum of runtime), rewatch_time, time_to_complete (unwatched eps in non-stopped shows) |
 | **Movies** | total, watched, watch_time, rewatch_time, watchlist (unwatched count) |
+| **first_watched_at** | earliest `watched_at` across the episode and movie watch logs (ISO string, or null), so the dashboard can put the totals in context |
 
-All times are in **minutes** (raw runtime values from TMDB). The frontend's `formatTime()` utility converts these to human-readable strings.
+All times are in **minutes** (raw runtime values from TMDB). The dashboard shows them with `formatDuration()` (one unit: "88 days") and `formatHours()` ("2,116h"), plus a daily average and a share of all time since `first_watched_at`.
 
 ### 5.8 Lists
 
@@ -537,7 +538,7 @@ The root layout provides:
 This is a **Next.js Server Component** — it fetches `/api/stats` server-side with `cache: 'no-store'` (always fresh).
 
 Layout: Two-column grid:
-- **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts
+- **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts and a shared `TimeSpent` block. On screens 960px and wider the dashboard fits the viewport: the page and this column never scroll (`FitHeight` scales the column slightly on short screens), and only the Recently Watched grid scrolls inside its panel
 - **Right column:** Hero section with total watch time, then `RecentlyWatched`: a poster grid of the last 12 watched shows/movies (`/api/dashboard/recent`, logic in `app/services/dashboard_service.py`). It calls `router.refresh()` on `library-updated` so the server-rendered data stays current. The currently watching / upcoming lists (`DashboardShowsList`, fed by `/api/shows/dashboard`) are not rendered right now
 
 ### 6.3 Shows Page

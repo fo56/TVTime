@@ -23,18 +23,25 @@ export interface SearchResult {
  overview?: string;
  in_library: boolean;
 }
+import { useModalTarget } from '@/hooks/useModalTarget';
+import { usePresence } from '@/hooks/usePresence';
 
 export default function SearchBar() {
  const [query, setQuery] = useState('');
  const [results, setResults] = useState<SearchResult[]>([]);
  const [isSearching, setIsSearching] = useState(false);
  const [isOpen, setIsOpen] = useState(false);
+ // Results fade out on close instead of vanishing
+ const dropdown = usePresence(isOpen && results.length > 0, 120);
  const wrapperRef = useRef<HTMLDivElement>(null);
  
  const [addingIds, setAddingIds] = useState<Set<number>>(new Set());
  
- const [selectedMedia, setSelectedMedia] = useState<{ id: number, type: 'movie' | 'show' } | null>(null);
- const [previewMedia, setPreviewMedia] = useState<SearchResult | null>(null);
+ const mediaModal = useModalTarget<{ id: number, type: 'movie' | 'show' }>();
+ const preview = useModalTarget<SearchResult>();
+ const closePreview = preview.close;
+ // The preview on screen and open (not animating out), or null
+ const previewMedia = preview.isOpen ? preview.target : null;
 
  useEffect(() => {
   function handleClickOutside(event: MouseEvent) {
@@ -62,12 +69,12 @@ export default function SearchBar() {
  useEffect(() => {
   const handleKeyDown = (e: KeyboardEvent) => {
    if (e.key === 'Escape' && previewMedia) {
-    setPreviewMedia(null);
+    closePreview();
    }
   };
   window.addEventListener('keydown', handleKeyDown);
   return () => window.removeEventListener('keydown', handleKeyDown);
- }, [previewMedia]);
+ }, [previewMedia, closePreview]);
 
  // Debounced search. Each new query aborts the previous request: without that, a
  // slow earlier response could land after a newer one and overwrite its results.
@@ -129,8 +136,8 @@ export default function SearchBar() {
     setResults(prev => prev.map(r => r.tmdb_id === result.tmdb_id ? { ...r, in_library: true, local_id: localId } : r));
     
     if (previewMedia && previewMedia.tmdb_id === result.tmdb_id) {
-      setPreviewMedia(null);
-      setSelectedMedia({ id: localId, type: result.media_type === 'tv' ? 'show' : 'movie' });
+      preview.close();
+      mediaModal.show({ id: localId, type: result.media_type === 'tv' ? 'show' : 'movie' });
     }
     window.dispatchEvent(new Event('library-updated'));
     toast.success(`Added ${result.title} to library`, { id: toastId });
@@ -179,37 +186,39 @@ export default function SearchBar() {
      ) : null}
     </div>
 
-   {isOpen && results.length > 0 && (
+   {dropdown.mounted && results.length > 0 && (
     <SearchResultsDropdown 
+     closing={dropdown.closing}
      results={results}
      addingIds={addingIds}
      onAdd={handleAdd}
      onSelectResult={(r) => {
       if (r.in_library && r.local_id) {
-       setSelectedMedia({ id: r.local_id, type: r.media_type === 'tv' ? 'show' : 'movie' });
+       mediaModal.show({ id: r.local_id, type: r.media_type === 'tv' ? 'show' : 'movie' });
       } else {
-       setPreviewMedia(r);
+       preview.show(r);
       }
       setIsOpen(false);
      }}
     />
    )}
 
-   {selectedMedia && (
+   {mediaModal.target && (
     <MediaModal
-     isOpen={true}
-     onClose={() => setSelectedMedia(null)}
-     type={selectedMedia.type as 'movie' | 'show'}
-     id={selectedMedia.id}
+     isOpen={mediaModal.isOpen}
+     onClose={mediaModal.close}
+     type={mediaModal.target.type}
+     id={mediaModal.target.id}
     />
    )}
 
-   {previewMedia && (
+   {preview.target && (
     <SearchPreviewModal 
-     previewMedia={previewMedia}
-     onClose={() => setPreviewMedia(null)}
+     isOpen={preview.isOpen}
+     previewMedia={preview.target}
+     onClose={() => preview.close()}
      onAdd={handleAdd}
-     isAdding={addingIds.has(previewMedia.tmdb_id)}
+     isAdding={addingIds.has(preview.target.tmdb_id)}
     />
    )}
   </div>

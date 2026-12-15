@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Settings, Download, Upload, RefreshCw } from 'lucide-react';
 import { confirmAlert } from 'react-confirm-alert';
 import 'react-confirm-alert/src/react-confirm-alert.css';
 import toast from 'react-hot-toast';
 import SettingsMenuItem from './SettingsMenuItem';
+import { usePresence } from '@/hooks/usePresence';
+import { useMenuKeys } from '@/hooks/useMenuKeys';
 
 export default function SettingsDropdown() {
  const [isOpen, setIsOpen] = useState(false);
@@ -14,6 +16,11 @@ export default function SettingsDropdown() {
  const [isSyncing, setIsSyncing] = useState(false);
  const dropdownRef = useRef<HTMLDivElement>(null);
  const fileInputRef = useRef<HTMLInputElement>(null);
+ const menu = usePresence(isOpen, 120);
+ const triggerRef = useRef<HTMLButtonElement>(null);
+ const menuRef = useRef<HTMLDivElement>(null);
+ const close = useCallback(() => setIsOpen(false), []);
+ useMenuKeys(isOpen, menuRef, triggerRef, close);
 
  useEffect(() => {
   const handleClickOutside = (event: MouseEvent) => {
@@ -161,23 +168,16 @@ export default function SettingsDropdown() {
  };
  return (
   <div className="dropdown-container" ref={dropdownRef} style={{ position: 'relative' }}>
-   <style>{`
-    @keyframes dropdownPopup {
-     0% { opacity: 0; transform: translateY(-8px) scale(0.96); }
-     100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-   `}</style>
-
    <button 
+    ref={triggerRef}
     className="btn-icon-circular" 
     onClick={() => setIsOpen(!isOpen)}
+    aria-haspopup="menu"
     aria-label="Settings"
-    style={{ 
-     transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-     transform: isOpen ? 'rotate(45deg)' : 'rotate(0deg)'
-    }}
+    aria-expanded={isOpen}
+    style={{ backgroundColor: isOpen ? 'var(--colors-surface-soft)' : undefined }}
    >
-    <Settings size={18} />
+    <Settings size={17} style={{ transition: 'transform var(--duration-slow) var(--ease-out)', transform: isOpen ? 'rotate(60deg)' : 'none' }} />
    </button>
 
    <input 
@@ -188,22 +188,16 @@ export default function SettingsDropdown() {
     onChange={handleFileChange} 
    />
 
-   {isOpen && (
-    <div style={{ 
+   {menu.mounted && (
+    <div ref={menuRef} role="menu" className="popover" data-closing={menu.closing} style={{ 
      position: 'absolute', 
      top: '100%', 
      right: 0, 
-     marginTop: '12px',
-     background: 'color-mix(in srgb, var(--colors-canvas) 85%, transparent)',
-     backdropFilter: 'blur(16px)',
-     WebkitBackdropFilter: 'blur(16px)',
-     border: '1px solid var(--colors-hairline)',
-     borderRadius: 'var(--rounded-lg)',
-     padding: '8px',
-     minWidth: '200px',
-     boxShadow: '0 20px 40px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.05)',
+     marginTop: '8px',
+     borderRadius: 'var(--rounded-md)',
+     padding: 'var(--spacing-xs)',
+     minWidth: '180px',
      zIndex: 100,
-     animation: 'dropdownPopup 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
      transformOrigin: 'top right'
     }}>
      <SettingsMenuItem 
@@ -219,7 +213,7 @@ export default function SettingsDropdown() {
       disabled={isImporting}
      />
      <SettingsMenuItem 
-      icon={<RefreshCw size={16} />}
+      icon={<RefreshCw size={16} className={isSyncing ? 'spin-icon' : undefined} />}
       label={isSyncing ? 'Starting Sync...' : 'Sync TMDB'}
       onClick={handleSyncAll}
       disabled={isSyncing}

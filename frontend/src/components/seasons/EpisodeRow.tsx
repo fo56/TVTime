@@ -47,9 +47,9 @@ export function EpisodeRow({ episode: initialEpisode, onToggleWatched }: Episode
  };
 
  return (
-  <div style={{ display: 'flex', alignItems: 'center', padding: '12px 24px', backgroundColor: 'var(--colors-surface)', borderBottom: '1px solid var(--colors-hairline)' }}>
-   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingRight: '16px' }}>
-    <div style={{ fontWeight: 400, fontSize: '1rem', color: 'var(--colors-ink)' }}>
+  <div className="panel-row">
+   <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <div style={{ fontWeight: 500, fontSize: 'var(--typography-body-sm)', color: 'var(--colors-ink)' }}>
      {episode.episode_number}. {episode.name || `Episode ${episode.episode_number}`}
     </div>
     <div style={{ color: 'var(--colors-text-muted)', fontSize: 'var(--typography-caption)', marginTop: '4px' }}>
@@ -58,22 +58,24 @@ export function EpisodeRow({ episode: initialEpisode, onToggleWatched }: Episode
     </div>
    </div>
    
-   <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-    <RatingStars rating={episode.user_rating} onRate={handleRate} size={20} gap={2} />
+   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-lg)' }}>
+    <RatingStars rating={episode.user_rating} onRate={handleRate} size={16} gap={2} />
     <button 
+     className="check-toggle"
+     aria-label={episode.is_watched ? 'Mark unwatched' : 'Mark watched'}
      onClick={(e) => onToggleWatched(episode.id, e, episode.is_watched)}
      style={{
-      width: '32px', height: '32px', borderRadius: '50%', border: '2px solid', flexShrink: 0,
+      width: '28px', height: '28px', borderRadius: '50%', border: '2px solid', flexShrink: 0,
       borderColor: episode.is_watched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
       backgroundColor: episode.is_watched ? 'var(--colors-semantic-success)' : 'transparent',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'all 0.2s ease'
+      display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent-green-ink)', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
      }}
     >
       {episode.is_watched && (
        episode.watched_count > 1 ? (
-        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>x{episode.watched_count}</span>
+        <span style={{ fontSize: '11px', fontWeight: 'bold' }}>x{episode.watched_count}</span>
        ) : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <svg className="check-pop" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
        )
       )}
     </button>

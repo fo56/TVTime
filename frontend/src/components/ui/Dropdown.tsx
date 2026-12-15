@@ -5,18 +5,30 @@
  */
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import { usePresence } from '@/hooks/usePresence';
+import { useMenuKeys } from '@/hooks/useMenuKeys';
 
 interface DropdownProps {
  value: string;
  options: string[];
  onChange: (val: string) => void;
  prefix?: string;
+ /** Shown instead of the text when a FitRow is too narrow for labels. */
+ icon?: React.ReactNode;
+ /** Accessible name / tooltip, e.g. "Genre". */
+ label?: string;
 }
 
-export default function Dropdown({ value, options, onChange, prefix }: DropdownProps) {
+export default function Dropdown({ value, options, onChange, prefix, icon, label }: DropdownProps) {
  const [isOpen, setIsOpen] = useState(false);
  const ref = useRef<HTMLDivElement>(null);
+ const menu = usePresence(isOpen, 120);
+ const triggerRef = useRef<HTMLButtonElement>(null);
+ const listRef = useRef<HTMLDivElement>(null);
+ const close = useCallback(() => setIsOpen(false), []);
+ useMenuKeys(isOpen, listRef, triggerRef, close);
 
  useEffect(() => {
   function handleClickOutside(event: MouseEvent) {
@@ -33,58 +45,65 @@ export default function Dropdown({ value, options, onChange, prefix }: DropdownP
  return (
   <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
    <button 
+    ref={triggerRef}
     className="pricing-tab" 
     onClick={() => setIsOpen(!isOpen)}
-    style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+    onKeyDown={(e) => {
+     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isOpen) {
+      e.preventDefault();
+      setIsOpen(true);
+     }
+    }}
+    aria-haspopup="listbox"
+    aria-expanded={isOpen}
+    aria-label={label ? `${label}: ${value}` : undefined}
+    title={label ? `${label}: ${value}` : undefined}
+    // "active" = filtering by something other than the first (default) option:
+    // in icon mode an active dropdown keeps its text so the filter stays visible
+    data-active={value !== options[0] ? 'true' : undefined}
    >
-    <span>{displayValue}</span>
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}>
-     <polyline points="6 9 12 15 18 9"></polyline>
-    </svg>
+    {icon && <span className="fit-icon" style={{ display: 'inline-flex' }}>{icon}</span>}
+    <span className="fit-label">{displayValue}</span>
+    <ChevronDown size={14} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-base) var(--ease-out)', opacity: 0.6 }} />
    </button>
 
-   {isOpen && (
-    <div 
-     className="hide-scrollbar"
+   {menu.mounted && (
+    <div
+     ref={listRef}
+     className="hide-scrollbar popover"
+     data-closing={menu.closing}
+     role="listbox"
      style={{
-     position: 'absolute',
-     top: '100%',
-     right: 0,
-     marginTop: '8px',
-     backgroundColor: 'var(--colors-canvas)',
-     border: '1px solid var(--colors-hairline)',
-     borderRadius: 'var(--rounded-md)',
-     boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-     zIndex: 1000,
-     minWidth: '100%',
-     maxHeight: '300px',
-     overflowY: 'auto',
-     display: 'flex',
-     flexDirection: 'column'
-    }}>
+      position: 'absolute',
+      top: '100%',
+      right: 0,
+      marginTop: '6px',
+      borderRadius: 'var(--rounded-md)',
+      zIndex: 1000,
+      minWidth: '100%',
+      maxHeight: '300px',
+      overflowY: 'auto',
+      padding: 'var(--spacing-xs)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '1px',
+      transformOrigin: 'top right'
+     }}>
      {options.map(opt => (
       <button
        key={opt}
-       style={{
-        padding: '10px 16px',
-        textAlign: 'left',
-        backgroundColor: opt === value ? 'var(--colors-surface-soft)' : 'transparent',
-        border: 'none',
-        color: 'var(--colors-ink)',
-        cursor: 'pointer',
-        fontFamily: 'var(--font-sans)',
-        fontSize: 'var(--typography-body-sm)',
-        whiteSpace: 'nowrap',
-        transition: 'background-color 0.1s ease'
-       }}
-       onMouseEnter={(e) => { if (opt !== value) e.currentTarget.style.backgroundColor = 'var(--colors-surface-soft)' }}
-       onMouseLeave={(e) => { if (opt !== value) e.currentTarget.style.backgroundColor = 'transparent' }}
+       className="menu-item"
+       role="option"
+       aria-selected={opt === value}
+       tabIndex={-1}
+       style={{ justifyContent: 'space-between' }}
        onClick={() => {
         onChange(opt);
         setIsOpen(false);
        }}
       >
        {opt}
+       {opt === value && <Check size={14} />}
       </button>
      ))}
     </div>

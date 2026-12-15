@@ -13,6 +13,30 @@ import RecapStatTiles from '@/components/recap/RecapStatTiles';
 import MonthlyChart, { MONTH_LONG } from '@/components/recap/MonthlyChart';
 import MonthTable from '@/components/recap/MonthTable';
 import RecapHighlights from '@/components/recap/RecapHighlights';
+import FitRow from '@/components/ui/FitRow';
+import { PosterGridSkeleton, SkeletonBlock } from '@/components/skeletons/Skeletons';
+
+/** Placeholder in the shape of the stat row, chart and highlights while a year loads. */
+function RecapSkeleton() {
+ return (
+  <div role="status" aria-label="Loading recap" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xxl)' }}>
+   <div style={{ display: 'flex', gap: 'var(--spacing-xxl)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+     <SkeletonBlock className="skeleton-text" style={{ width: 90 }} />
+     <SkeletonBlock style={{ height: 40, width: 140 }} />
+    </div>
+    {[0, 1, 2, 3].map(i => (
+     <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <SkeletonBlock className="skeleton-text" style={{ width: 60 }} />
+      <SkeletonBlock style={{ height: 18, width: 48 }} />
+     </div>
+    ))}
+   </div>
+   <SkeletonBlock style={{ height: 220, width: '100%', borderRadius: 'var(--rounded-md)' }} />
+   <PosterGridSkeleton count={8} />
+  </div>
+ );
+}
 
 export default function RecapPage() {
  const { years, selectedYear, chooseYear, selectedMonth, setSelectedMonth, yearRecap, monthRecap, loading, error } = useRecap();
@@ -32,16 +56,16 @@ export default function RecapPage() {
       </p>
      ) : (
       <>
-       <div className="filter-bar" style={{ marginBottom: 0 }}>
+       <FitRow>
         {years.map(y => (
          <button key={y.year} className={`pricing-tab ${selectedYear === y.year ? 'pricing-tab-selected' : ''}`} onClick={() => chooseYear(y.year)}>
           {y.year}
          </button>
         ))}
-       </div>
+       </FitRow>
 
        {loading || !yearRecap ? (
-        <p className="t-body" style={{ color: 'var(--colors-text-muted)' }}>loading {selectedYear ?? ''}…</p>
+        <RecapSkeleton />
        ) : (
         <>
          <RecapStatTiles totals={yearRecap.totals} />
@@ -56,12 +80,12 @@ export default function RecapPage() {
          </section>
 
          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', minWidth: 0 }}>
            <h2 className="t-headline" style={{ margin: 0, fontSize: 'var(--typography-card-title)' }}>
             {monthName ? `${monthName} ${selectedYear}` : `${selectedYear} highlights`}
            </h2>
            {monthName && (
-            <button className="pricing-tab" onClick={() => setSelectedMonth(null)}>back to all of {selectedYear}</button>
+            <button className="pricing-tab" style={{ minHeight: '1.75rem', fontSize: 'var(--typography-caption)' }} onClick={() => setSelectedMonth(null)}>back to all of {selectedYear}</button>
            )}
           </div>
 
@@ -71,7 +95,7 @@ export default function RecapPage() {
              <RecapStatTiles totals={monthRecap.totals} />
              <RecapHighlights period={monthRecap} />
             </>
-           ) : <p className="t-body-sm" style={{ color: 'var(--colors-text-muted)' }}>loading {monthName}…</p>
+           ) : <PosterGridSkeleton count={8} />
           ) : (
            <RecapHighlights period={yearRecap} />
           )}

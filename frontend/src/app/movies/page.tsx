@@ -8,9 +8,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MediaCard } from '@/components/media/MediaCard';
 import { MediaModal } from '@/components/media/MediaModal';
+import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
 import Dropdown from '@/components/ui/Dropdown';
+import FitRow from '@/components/ui/FitRow';
 import { useMovies, FilterStatus, SortOption } from '@/hooks/useMovies';
-import { Heart, Repeat } from 'lucide-react';
+import { Heart, Repeat, LayoutGrid, PlayCircle, CheckCircle2, Circle, MinusCircle, Tag, Languages, Globe, ArrowUpDown } from 'lucide-react';
+
+const FILTER_ICONS: Record<string, React.ReactNode> = {
+    'All': <LayoutGrid size={14} className="fit-icon" />,
+    'Watched': <CheckCircle2 size={14} className="fit-icon" />,
+    'Not Watched': <Circle size={14} className="fit-icon" />,
+};
 
 export default function MoviesPage() {
     const {
@@ -48,41 +56,48 @@ export default function MoviesPage() {
         <main>
             <section className="container section-gap" style={{ marginTop: 'var(--spacing-lg)' }}>
                 <div style={{ minHeight: '80vh' }}>
-                    <h1 className="t-display-xl" style={{ marginBottom: '48px' }}>Movies.</h1>
+                    <h1 className="t-display-xl" style={{ marginBottom: 'var(--spacing-xl)' }}>Movies.</h1>
 
-                    <div className="filter-bar" style={{ gap: '16px' }}>
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <div className="filter-bar filter-bar-split">
+                        <FitRow className="filter-group">
                             {['All', 'Watched', 'Not Watched', 'Favorites', 'Rewatched'].map(f => (
                                 <button
                                     key={f}
                                     className={`pricing-tab ${filter === f ? 'pricing-tab-selected' : ''}`}
                                     onClick={() => setFilter(f as FilterStatus)}
                                     title={f}
-                                    style={(f === 'Favorites' || f === 'Rewatched') ? { display: 'flex', alignItems: 'center', padding: '6px 10px' } : undefined}
+                                    aria-pressed={filter === f}
                                 >
-                                    {f === 'Favorites' ? <Heart size={16} fill={filter === f ? 'currentColor' : 'none'} /> : f === 'Rewatched' ? <Repeat size={16} /> : f}
+                                    {f === 'Favorites' ? <Heart size={14} fill={filter === f ? 'currentColor' : 'none'} /> : f === 'Rewatched' ? <Repeat size={14} /> : (
+                                        // On narrow screens the row switches to icons, keeping the selected tab's label
+                                        <>{FILTER_ICONS[f]}<span className="fit-label">{f}</span></>
+                                    )}
                                 </button>
                             ))}
-                        </div>
+                        </FitRow>
 
-                        <div style={{ flex: 1 }}></div>
-
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <FitRow className="filter-group filter-group-end" justify="end">
                             <Dropdown
                                 value={genreFilter}
                                 options={allGenres}
+                                icon={<Tag size={14} />}
+                                label="Genre"
                                 onChange={setGenreFilter}
                             />
 
                             <Dropdown
                                 value={languageFilter}
                                 options={allLanguages}
+                                icon={<Languages size={14} />}
+                                label="Language"
                                 onChange={setLanguageFilter}
                             />
 
                             <Dropdown
                                 value={countryFilter}
                                 options={allCountries}
+                                icon={<Globe size={14} />}
+                                label="Country"
                                 onChange={setCountryFilter}
                             />
 
@@ -91,17 +106,22 @@ export default function MoviesPage() {
                                 options={['Recent Activity', 'A-Z', 'Year (Newest)', 'Year (Oldest)']}
                                 onChange={(val) => setSort(val as SortOption)}
                                 prefix="Sort"
+                                icon={<ArrowUpDown size={14} />}
+                                label="Sort"
                             />
-                        </div>
+                        </FitRow>
                     </div>
 
                     {loading ? (
-                        <p className="t-body">Loading your massive library...</p>
+                        <>
+                            <span className="skeleton skeleton-text" style={{ width: 120, marginBottom: 'var(--spacing-lg)', height: 12 }} aria-hidden="true" />
+                            <PosterGridSkeleton count={24} />
+                        </>
                     ) : (
                         <>
-                            <p className="t-eyebrow" style={{ marginBottom: 'var(--spacing-lg)' }}>Showing {filteredMovies.length} titles</p>
+                            <p className="t-eyebrow" style={{ marginBottom: 'var(--spacing-lg)', color: 'var(--colors-text-muted)' }}>Showing {filteredMovies.length} titles</p>
 
-                            <div className="media-grid" style={{ gap: 'var(--spacing-xs)' }}>
+                            <div className="media-grid rise-in">
                                 {filteredMovies.slice(0, visibleCount).map(movie => (
                                     <MediaCard
                                         key={movie.id}

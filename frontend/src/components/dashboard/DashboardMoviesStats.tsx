@@ -1,6 +1,6 @@
 import React from 'react';
 import HoverStackedBar from '@/components/dashboard/HoverStackedBar';
-import { formatTime } from '@/utils/formatTime';
+import TimeSpent from '@/components/dashboard/TimeSpent';
 
 interface MoviesStats {
  total: number;
@@ -11,15 +11,16 @@ interface MoviesStats {
 }
 
 interface DashboardMoviesStatsProps {
+ since: string | null;
  movies: MoviesStats;
 }
 
-export default function DashboardMoviesStats({ movies }: DashboardMoviesStatsProps) {
+export default function DashboardMoviesStats({ movies, since }: DashboardMoviesStatsProps) {
  return (
   <div style={{ paddingTop: 'var(--spacing-lg)', borderTop: '1px solid var(--colors-hairline)' }}>
    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-    <h2 className="t-headline" style={{ fontWeight: 600 }}>Movies</h2>
-    <div className="t-headline" style={{ fontWeight: 400, opacity: 0.8 }}>{movies.total.toLocaleString()}</div>
+    <h2 className="t-headline" style={{ fontWeight: 500 }}>Movies</h2>
+    <div className="t-headline" style={{ fontWeight: 300, opacity: 0.8 }}>{movies.total.toLocaleString()}</div>
    </div>
    
    <HoverStackedBar items={[
@@ -27,20 +28,7 @@ export default function DashboardMoviesStats({ movies }: DashboardMoviesStatsPro
     { label: 'On Watchlist', numericValue: movies.watchlist, displayValue: movies.watchlist.toLocaleString(), color: '#A7C7E7' }
    ]} />
 
-   <div style={{ marginTop: '16px', marginBottom: '8px' }}>
-    <div className="t-body-sm" style={{ fontWeight: 500, opacity: 0.5, marginBottom: '4px' }}>Time Spent</div>
-
-    <div className="t-body-lg" style={{ fontWeight: 500, marginBottom: '12px' }}>
-     {formatTime(movies.watch_time + movies.rewatch_time)}
-    </div>
-    <HoverStackedBar 
-     stackedLegend={true}
-     items={[
-      { label: 'Total Watch Time', numericValue: movies.watch_time, displayValue: formatTime(movies.watch_time), color: '#C3B1E1' },
-      { label: 'Rewatch Time', numericValue: movies.rewatch_time, displayValue: formatTime(movies.rewatch_time), color: '#FDE1B2' }
-     ]} 
-    />
-   </div>
+   <TimeSpent watchTime={movies.watch_time} rewatchTime={movies.rewatch_time} since={since} />
   </div>
  );
 }

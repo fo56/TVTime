@@ -18,24 +18,45 @@
   --colors-inverse-ink: #ffffff;
   --colors-on-inverse-soft: rgba(255, 255, 255, 0.16);
 
+  /* Pastel accents. The base stays black and white; color only ever marks
+     state (watched, favorite, continuing, stopped, danger). Each pastel has
+     an -ink partner dark enough to read on top of it (4.5:1 or better). */
+  --accent-green: #a8e0bf;
+  --accent-green-ink: #1f5c3a;
+  --accent-pink: #f7b3cb;
+  --accent-pink-ink: #8e2f55;
+  --accent-blue: #b0d0f4;
+  --accent-blue-ink: #244f82;
+  --accent-red: #f6b8b8;
+  --accent-red-ink: #862c2c;
+  --accent-yellow: #fbe39a;
+  --accent-yellow-ink: #6b520b;
+  --accent-lilac: #cdbdf0;
+  --accent-star: #f5c842;
+  --rating-empty: color-mix(in srgb, var(--colors-ink) 12%, transparent);
+
   /* Semantic */
-  --colors-semantic-success: #1ea64a;
-  --colors-semantic-error: #ef4444;
-  --colors-overlay-scrim: rgba(0, 0, 0, 0.5);
+  --colors-semantic-success: var(--accent-green);
+  --colors-semantic-error: #c24d4d; /* danger text on the canvas */
+  --colors-background: var(--colors-canvas); /* alias, used by a few inline styles */
+  --colors-overlay-scrim: rgba(0, 0, 0, 0.45);
 
   /* Typography Sizes (using rem for scaling) */
-  --typography-display-xl: 4.5rem;
-  --typography-display-lg: 3.2rem;
+  --typography-display-xl: 3rem; /* page titles */
+  --typography-display-lg: 2rem;
+  --typography-display-md: 1.625rem;
+  --typography-hero: clamp(2.5rem, 1.6rem + 3vw, 4.25rem); /* dashboard greeting only */
   --typography-headline: 1.25rem;
-  --typography-subhead: 1.25rem;
-  --typography-card-title: 1.125rem;
-  --typography-body-lg: 1.125rem;
-  --typography-body: 1rem;
-  --typography-body-sm: 0.875rem;
-  --typography-link: 1rem;
-  --typography-button: 1rem;
-  --typography-eyebrow: 0.875rem;
+  --typography-subhead: 1.0625rem;
+  --typography-card-title: 1rem;
+  --typography-body-lg: 1.0625rem;
+  --typography-body: 0.9375rem;
+  --typography-body-sm: 0.8125rem;
+  --typography-link: 0.875rem;
+  --typography-button: 0.875rem;
+  --typography-eyebrow: 0.75rem;
   --typography-caption: 0.75rem;
+  --typography-micro: 0.6875rem;
 
   /* Spacing */
   --spacing-hair: 1px;
@@ -49,13 +70,45 @@
   --spacing-section: 2rem;
 
   /* Rounded */
-  --rounded-xs: 2px;
-  --rounded-sm: 6px;
-  --rounded-md: 8px;
-  --rounded-lg: 24px;
-  --rounded-xl: 32px;
-  --rounded-pill: 50px;
+  /* Corner radii: one even 4px-step scale. Nested shapes use the next step
+     down from their container (a 12px menu holds 8px items). Pills and
+     circles use --rounded-pill / --rounded-full. */
+  --rounded-xs: 4px;   /* chart bars, tiny badges */
+  --rounded-sm: 8px;   /* menu items, thumbnails, small controls */
+  --rounded-md: 12px;  /* cards, posters, inputs, popovers */
+  --rounded-lg: 16px;  /* modals, dialogs */
+  --rounded-xl: 20px;
+  --rounded-pill: 9999px;
   --rounded-full: 9999px;
+
+  /* Motion: one set of durations and curves for every transition */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --focus-ring: 0 0 0 2px var(--colors-canvas), 0 0 0 4px var(--colors-primary);
+
+  /* Control sizes */
+  --control-height: 2.25rem; /* 36px buttons, tabs, icon buttons */
+  --nav-height: 56px;
+
+  /* Glass: translucent surfaces with a soft light edge and sheen */
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(0, 0, 0, 0.07);
+  --glass-highlight: rgba(255, 255, 255, 0.5);
+  --glass-sheen: linear-gradient(transparent, transparent); /* no sheen: plain frosted glass */
+  --glass-blur: blur(20px) saturate(170%);
+
+  /* Skeleton shimmer */
+  --skeleton-base: var(--colors-surface-soft);
+  --skeleton-shine: var(--colors-hairline-soft);
 
   /* Fonts */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -77,5 +130,17 @@
   --colors-text-muted: #a1a1aa;
   --colors-inverse-ink: #000000;
   --colors-on-inverse-soft: rgba(0, 0, 0, 0.16);
-  --colors-overlay-scrim: rgba(0, 0, 0, 0.85);
+  --colors-overlay-scrim: rgba(0, 0, 0, 0.75);
+  --colors-semantic-error: #f6b8b8;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --glass-bg: rgba(24, 24, 27, 0.82);
+  --glass-bg-strong: rgba(20, 20, 23, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
+  --glass-sheen: linear-gradient(transparent, transparent);
+  --skeleton-base: #18181b;
+  --skeleton-shine: #27272a;
 }

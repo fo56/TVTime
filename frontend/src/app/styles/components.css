@@ -1,81 +1,177 @@
 /* Base Layout & Color Blocks */
 .container {
-  max-width: 1800px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 0 var(--spacing-md);
+  padding: 0 var(--spacing-lg);
 }
 
 @media (min-width: 960px) {
   .container {
-    padding: 0 var(--spacing-lg);
+    padding: 0 var(--spacing-xxl);
   }
 }
 
 .section-gap {
   margin-top: var(--spacing-xl);
+  margin-bottom: var(--spacing-xxl);
+}
+
+/* Page header: title on the left, actions on the right */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--spacing-lg);
+  flex-wrap: wrap;
   margin-bottom: var(--spacing-xl);
 }
 
-/* Components */
+/* Page enter: every route fades and lifts in (app/template.tsx wraps each page).
+   Fill mode is "backwards", not "both": a transform animation that stays applied
+   after it ends makes the element the containing block for position: fixed
+   children, which would pin every modal inside the page instead of the window. */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-transition {
+  animation: pageEnter var(--duration-slow) var(--ease-out) backwards;
+}
+
+/* Lists of things (cards, rows) cascade in a few at a time */
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise-in {
+  animation: riseIn var(--duration-slow) var(--ease-out) backwards;
+}
+
+/* Buttons */
 .btn {
   font-family: var(--font-sans);
   font-size: var(--typography-button);
   font-weight: 500;
-  line-height: 1.40;
-  letter-spacing: -0.10px;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
   border-radius: var(--rounded-pill);
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.1s ease;
+  gap: var(--spacing-xs);
+  min-height: var(--control-height);
+  padding: 0 var(--spacing-lg);
+  white-space: nowrap;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-primary {
   background-color: var(--colors-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%);
   color: var(--colors-on-primary);
-  padding: 10px 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-sm);
+}
+
+[data-theme='dark'] .btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(0, 0, 0, 0.06));
+}
+
+
+.btn-primary:hover {
+  opacity: 0.88;
 }
 
 .btn-secondary {
-  background-color: var(--colors-surface-soft);
+  background: var(--glass-sheen), color-mix(in srgb, var(--colors-surface-soft) 75%, transparent);
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink);
-  padding: 8px 24px 10px;
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.btn-secondary:hover {
+  background-color: var(--colors-hairline);
+}
+
+.btn-outline {
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  color: var(--colors-ink);
+  border-color: var(--colors-hairline);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.btn-outline:hover {
+  background-color: var(--colors-surface-soft);
+}
+
+.btn-sm {
+  min-height: 1.875rem;
+  padding: 0 var(--spacing-md);
+  font-size: var(--typography-body-sm);
 }
 
 /* Header Chrome */
 .top-nav {
-  height: 60px;
-  background-color: color-mix(in srgb, var(--colors-canvas) 80%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  height: var(--nav-height);
+  background:
+    linear-gradient(180deg, var(--glass-highlight) 0%, transparent 1px),
+    color-mix(in srgb, var(--colors-canvas) 66%, transparent);
+  backdrop-filter: var(--glass-blur);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--spacing-md);
+  gap: var(--spacing-lg);
+  padding: 0 var(--spacing-lg);
   border-bottom: 1px solid var(--colors-hairline);
   position: sticky;
   top: 0;
   z-index: 100;
-  transition: all 0.3s ease;
-  flex-wrap: wrap;
+  transition: background-color var(--duration-slow) var(--ease-out), border-color var(--duration-slow) var(--ease-out);
 }
 
 .nav-left {
   flex: 1;
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .nav-center {
   flex: 2;
   display: flex;
   justify-content: center;
+  min-width: 0;
 }
 
 .nav-right {
@@ -86,25 +182,7 @@
   justify-content: flex-end;
 }
 
-@media (max-width: 767px) {
-  .top-nav {
-    height: auto;
-    padding: var(--spacing-md);
-    gap: var(--spacing-sm);
-  }
-
-  .nav-left,
-  .nav-right {
-    flex: 1;
-  }
-
-  .nav-center {
-    flex: 1 1 100%;
-    order: 3;
-  }
-}
-
-@media (min-width: 768px) {
+@media (min-width: 960px) {
   .top-nav {
     padding: 0 var(--spacing-xxl);
   }
@@ -112,31 +190,131 @@
 
 .top-nav-logo {
   font-family: var(--font-sans);
-  font-weight: 800;
-  font-size: 1.5rem;
-  letter-spacing: -0.5px;
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
   color: var(--colors-ink);
   text-decoration: none;
-  transition: opacity 0.2s ease;
+  white-space: nowrap;
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .top-nav-logo:hover {
   opacity: 0.7;
 }
 
+/* Desktop nav links; the active one sits on a pill that slides between them */
+.nav-links {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: var(--spacing-xs);
+}
+
 .nav-link {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-sans);
   font-weight: 500;
-  font-size: 1.2rem;
-  color: var(--colors-ink);
+  font-size: var(--typography-link);
+  color: var(--colors-text-muted);
   text-decoration: none;
-  padding: 8px 12px;
+  padding: 0 var(--spacing-md);
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
   border-radius: var(--rounded-pill);
-  transition: background-color 0.2s ease;
+  transition: color var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out);
 }
 
 .nav-link:hover {
+  color: var(--colors-ink);
+  background-color: color-mix(in srgb, var(--colors-surface-soft) 70%, transparent);
+}
+
+.nav-link[aria-current='page'] {
+  color: var(--colors-ink);
+  background-color: transparent;
+}
+
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2rem;
+  border-radius: var(--rounded-pill);
+  background: var(--glass-sheen), color-mix(in srgb, var(--colors-surface-soft) 80%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-border), var(--shadow-sm);
+  transition:
+    transform var(--duration-slow) var(--ease-out),
+    width var(--duration-slow) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out);
+  pointer-events: none;
+}
+
+/* Phone nav: a menu button opens a sheet with the links */
+.nav-menu-button {
+  display: none;
+}
+
+.nav-sheet {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: var(--spacing-lg);
+  min-width: 200px;
+  padding: var(--spacing-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--rounded-md);
+  transform-origin: top right;
+}
+
+.nav-sheet .nav-link {
+  height: 2.5rem;
+  border-radius: var(--rounded-sm);
+  font-size: var(--typography-body);
+}
+
+.nav-sheet .nav-link[aria-current='page'] {
   background-color: var(--colors-surface-soft);
+}
+
+@media (max-width: 767px) {
+  .top-nav {
+    height: auto;
+    padding: var(--spacing-sm) var(--spacing-lg);
+    flex-wrap: wrap;
+    row-gap: var(--spacing-sm);
+  }
+
+  .nav-center {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .nav-menu-button {
+    display: inline-flex;
+  }
+}
+
+/* Thin bar across the top of the window while the next page loads */
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 2000;
+  pointer-events: none;
+  transform-origin: left;
+  background: var(--colors-primary);
+  transition: transform var(--duration-slow) var(--ease-out), opacity var(--duration-slow) var(--ease-out);
 }
 
 .search-bar-wrapper {
@@ -147,28 +325,27 @@
 
 @media (min-width: 768px) {
   .search-bar-wrapper {
-    max-width: 500px;
-    margin: 0 var(--spacing-lg);
+    max-width: 440px;
   }
 }
 
 /* Grid Layouts */
 .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: var(--spacing-sm);
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: var(--spacing-md) var(--spacing-sm);
 }
 
 @media (min-width: 600px) {
   .media-grid {
-    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
-    gap: var(--spacing-md);
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--spacing-lg) var(--spacing-md);
   }
 }
 
 @media (min-width: 960px) {
   .media-grid {
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   }
 }
 
@@ -207,7 +384,7 @@
   height: auto;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .modal-inner-layout {
     flex-direction: row;
     height: 600px;
@@ -227,69 +404,235 @@
   flex: 1 1 auto;
   overflow-y: auto;
   padding: var(--spacing-xl);
-  background-color: var(--colors-background);
+  background-color: transparent;
+  border-top: 1px solid var(--glass-border);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .modal-column-details {
     flex: 55 1 0%;
   }
   .modal-column-seasons {
     flex: 45 1 0%;
+    border-top: none;
+    border-left: 1px solid var(--glass-border);
   }
 }
+
 
 .dashboard-layout {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xl);
+  gap: var(--spacing-xxl);
+  padding: var(--spacing-xl) var(--spacing-lg);
 }
 
 @media (min-width: 960px) {
   .dashboard-layout {
     display: grid;
-    grid-template-columns: minmax(300px, 400px) 1fr;
+    grid-template-columns: minmax(260px, 340px) 1fr;
+    gap: 3rem;
+    padding: var(--spacing-xxl);
+    max-width: 1600px;
+    margin: 0 auto;
   }
 }
 
-/* Template Card */
+/* On phones the greeting and posters come first, the stats after them */
+@media (max-width: 959px) {
+  .dashboard-stats {
+    order: 2;
+  }
+}
+
+/* On wide screens the dashboard fits the viewport: the page itself never
+   scrolls, the stats column stays put, and only the Recently Watched grid
+   scrolls inside its own panel. */
+@media (min-width: 960px) {
+  .dashboard-layout {
+    height: calc(100dvh - var(--nav-height));
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    padding: var(--spacing-xl) var(--spacing-xxl);
+    gap: var(--spacing-xxl);
+  }
+  .dashboard-stats {
+    min-height: 0;
+    overflow: hidden;
+    gap: var(--spacing-lg) !important;
+  }
+  .dashboard-main {
+    min-height: 0;
+    gap: var(--spacing-xl) !important;
+  }
+  /* Short laptop screens: tighter vertical rhythm before anything scales */
+  @media (max-height: 820px) {
+    .dashboard-layout {
+      padding-top: var(--spacing-lg);
+      padding-bottom: var(--spacing-lg);
+    }
+    .dashboard-stats {
+      gap: var(--spacing-md) !important;
+    }
+  }
+  .recent-section {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .recent-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* room so hover lift and focus rings are not clipped */
+    padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-lg);
+    margin: calc(-1 * var(--spacing-xs));
+    /* soft fade at the bottom edge hints there is more below */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
+  }
+}
+
+/* Stat bars grow in from the left the first time they render */
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.bar-grow {
+  transform-origin: left center;
+  animation: barGrow 600ms var(--ease-out) backwards;
+}
+
+/* Poster cards */
 .template-card {
-  background-color: var(--colors-surface-soft);
+  min-width: 0; /* long nowrap titles must not widen the card (and so its poster) */
+  background-color: transparent;
   color: var(--colors-ink);
   border-radius: var(--rounded-md);
   padding: 0;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
+  overflow: visible;
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
-.template-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+/* Hover-only: on touch screens a tap would leave it stuck on */
+@media (hover: hover) {
+  .template-card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.template-card:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.template-card:focus-visible {
+  border-radius: var(--rounded-md);
+}
+
+.poster-frame {
+  position: relative;
+  border-radius: var(--rounded-md);
+  overflow: hidden;
+  background-color: var(--skeleton-base);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--duration-base) var(--ease-out);
+}
+
+/* Hover-only: on touch screens a tap would leave it stuck on */
+@media (hover: hover) {
+  .template-card:hover .poster-frame {
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* Hairline edge so posters don't bleed into the background */
+.poster-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.12);
+}
+
+.poster-frame .card-badge,
+.poster-frame button {
+  z-index: 2;
 }
 
 .template-card-img {
   aspect-ratio: 2 / 3;
   margin-bottom: 0;
   width: 100%;
+  display: block;
   object-fit: cover;
-  background-color: var(--colors-hairline);
+  background-color: var(--skeleton-base);
+  color: var(--colors-text-muted);
+}
+
+/* Posters fade in once they've downloaded instead of popping in */
+img.template-card-img {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+img.template-card-img.is-loaded {
+  opacity: 1;
+}
+
+.template-card-body {
+  min-width: 0;
+  padding: var(--spacing-sm) 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .template-card-title {
-  font-size: var(--typography-body);
+  font-size: var(--typography-body-sm);
   font-weight: 500;
-  flex-grow: 1;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .template-card-meta {
-  font-family: var(--font-mono);
-  font-size: var(--typography-caption);
-  text-transform: uppercase;
-  color: #555;
+  font-size: var(--typography-micro);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--colors-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-badge {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+
+.card-hover {
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.card-hover:hover {
+  opacity: 0.7;
 }
 
 /* Tabs & Filters */
@@ -302,26 +645,224 @@
 }
 
 .pricing-tab {
-  background-color: var(--colors-canvas);
+  background-color: color-mix(in srgb, var(--colors-canvas) 70%, transparent);
+  background-image: var(--glass-sheen);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: var(--colors-ink);
   font-family: var(--font-sans);
   font-size: var(--typography-body-sm);
   font-weight: 500;
   border-radius: var(--rounded-pill);
-  padding: 8px 16px;
+  min-height: 2rem;
+  padding: 0 var(--spacing-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
   border: 1px solid var(--colors-hairline);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.pricing-tab:active {
+  transform: scale(0.96);
 }
 
 .pricing-tab-selected {
   background-color: var(--colors-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
   color: var(--colors-on-primary);
   border-color: var(--colors-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .pricing-tab:hover:not(.pricing-tab-selected) {
   background-color: var(--colors-surface-soft);
+}
+
+/* Small read-only tag (genres, year, language) and small action button,
+   as used in the details modal */
+.pricing-tab.chip {
+  font-size: var(--typography-caption);
+  min-height: 1.625rem;
+  padding: 0 10px;
+}
+
+.pricing-tab.chip-action {
+  font-size: var(--typography-caption);
+  min-height: 1.75rem;
+  padding: 0 10px;
+}
+
+/* Filter bar with tabs on the left and dropdowns on the right: one line when
+   both fit, otherwise each group gets its own full-width line. */
+.filter-bar-split {
+  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+}
+
+@media (min-width: 1100px) {
+  .filter-bar-split {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+  }
+  .filter-bar-split .filter-group {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 1099px) {
+  .filter-bar-split .filter-group-end {
+    justify-content: flex-start !important;
+  }
+}
+
+/* FitRow (components/ui/FitRow.tsx): one-line rows that tighten their items
+   step by step only when the width needs it. Every item stays visible. */
+.fit-row > * {
+  flex: 0 0 auto;
+}
+
+.fit-row[data-density='1'] .pricing-tab {
+  padding: 0 9px;
+}
+
+.fit-row[data-density='2'] .pricing-tab {
+  padding: 0 7px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+
+.fit-row[data-density='3'] .pricing-tab {
+  padding: 0 8px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+
+.fit-row[data-density='4'] .pricing-tab {
+  padding: 0 7px;
+  font-size: 0.75rem;
+  gap: 4px;
+}
+
+/* Icon mode (density 3+): items that offer an icon show just the icon; the
+   selected tab and any active filter keep their text so state stays readable */
+.fit-icon {
+  display: none !important;
+}
+
+.fit-row[data-density='3'] .fit-icon,
+.fit-row[data-density='4'] .fit-icon {
+  display: inline-flex !important;
+}
+
+.fit-row[data-density='3'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) .fit-icon + .fit-label,
+.fit-row[data-density='4'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) .fit-icon + .fit-label {
+  display: none;
+}
+
+.fit-row[data-density='2'],
+.fit-row[data-density='3'],
+.fit-row[data-density='4'] {
+  gap: 4px !important;
+}
+
+/* Buttons whose icon is always shown (e.g. modal actions) drop their text in icon mode */
+.fit-row[data-density='3'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) > svg + .fit-label,
+.fit-row[data-density='4'] .pricing-tab:not(.pricing-tab-selected):not([data-active]) > svg + .fit-label {
+  display: none;
+}
+
+.fit-row[data-density='4'] svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Popovers (dropdowns, settings menu, nav sheet) */
+@keyframes popoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes popoverOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* Glass surface: translucent fill, blur of what's behind, a bright top edge and a
+   faint diagonal sheen. Used by every popover, the modals and the nav sheet. */
+.glass,
+.popover {
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+}
+
+.popover {
+  animation: popoverIn var(--duration-base) var(--ease-out) both;
+}
+
+/* Popovers that open from inside the nav (phone menu, search results) can't
+   blur the page: the nav's own backdrop-filter makes it their backdrop root.
+   They get a near-opaque fill instead, keeping the glass edge and sheen. */
+.top-nav .popover {
+  background: var(--glass-sheen), var(--colors-canvas);
+  backdrop-filter: none;
+}
+
+.popover[data-closing='true'] {
+  animation: popoverOut var(--duration-fast) ease-in both;
+  pointer-events: none;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  background: transparent;
+  color: var(--colors-ink);
+  font-family: var(--font-sans);
+  font-size: var(--typography-body-sm);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  border-radius: var(--rounded-sm);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item[aria-selected='true'] {
+  background-color: var(--colors-surface-soft);
+}
+
+.menu-item:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 /* Modals */
@@ -329,44 +870,68 @@
   from {
     opacity: 0;
   }
-
   to {
     opacity: 1;
+  }
+}
+
+@keyframes modalFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
 @keyframes modalPopIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(10px);
+    transform: scale(0.97) translateY(8px);
   }
-
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
+  }
+}
+
+@keyframes modalPopOut {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98) translateY(4px);
   }
 }
 
 .overlay-scrim {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background-color: var(--colors-overlay-scrim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   padding: var(--spacing-lg);
-  animation: modalFadeIn 0.2s ease-out forwards;
+  animation: modalFadeIn var(--duration-base) var(--ease-out) backwards;
+}
+
+.overlay-scrim[data-closing='true'] {
+  animation: modalFadeOut var(--duration-base) ease-in both;
+  pointer-events: none;
+}
+
+.overlay-scrim[data-closing='true'] .modal-card {
+  animation: modalPopOut var(--duration-base) ease-in both;
 }
 
 .hide-scrollbar {
   -ms-overflow-style: none;
-  /* IE and Edge */
   scrollbar-width: none;
-  /* Firefox */
 }
 
 .hide-scrollbar::-webkit-scrollbar {
@@ -374,36 +939,61 @@
 }
 
 .modal-card {
-  background-color: var(--colors-canvas);
+  --modal-pad: var(--spacing-xl);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink);
-  border-radius: var(--rounded-xl);
-  padding: var(--spacing-xxl);
+  border-radius: var(--rounded-lg);
+  padding: var(--spacing-xl);
   max-width: 800px;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
   position: relative;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--colors-hairline);
-  animation: modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+  border: 1px solid var(--glass-border);
+  animation: modalPopIn var(--duration-slow) var(--ease-out) backwards;
+}
+
+/* Details modal poster column: a smaller poster on phones so the details show without scrolling far */
+@media (max-width: 767px) {
+  .modal-poster-col {
+    max-width: 200px !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 599px) {
+  .overlay-scrim {
+    padding: var(--spacing-sm);
+  }
+  .modal-card {
+    --modal-pad: var(--spacing-lg);
+    border-radius: var(--rounded-md);
+    max-height: 94vh;
+  }
+  .modal-column-seasons {
+    padding: var(--spacing-lg);
+  }
 }
 
 .modal-close {
   position: absolute;
-  top: var(--spacing-lg);
-  right: var(--spacing-lg);
+  top: var(--spacing-md);
+  right: var(--spacing-md);
   background: var(--colors-surface-soft);
   border: none;
   border-radius: var(--rounded-full);
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 1;
   color: var(--colors-ink);
-  transition: transform 0.1s ease, background-color 0.2s ease;
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-base) var(--ease-out);
 }
 
 .modal-close:hover {
@@ -411,34 +1001,190 @@
 }
 
 .modal-close:active {
-  transform: scale(0.95);
+  transform: scale(0.92);
 }
 
 .btn-icon-circular {
-  background-color: var(--colors-surface-soft);
+  background-color: transparent;
   color: var(--colors-ink);
   font-family: var(--font-sans);
   font-size: var(--typography-button);
   border-radius: var(--rounded-full);
-  width: 40px;
-  height: 40px;
+  width: var(--control-height);
+  height: var(--control-height);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
   cursor: pointer;
-  transition: transform 0.1s ease, background-color 0.2s ease;
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-base) var(--ease-out);
   padding: 0;
-  margin-left: 8px;
-  /* Give icons some spacing from each other */
+  flex-shrink: 0;
 }
 
 .btn-icon-circular:hover {
-  background-color: var(--colors-hairline);
+  background-color: var(--colors-surface-soft);
 }
 
 .btn-icon-circular:active {
-  transform: scale(0.95);
+  transform: scale(0.92);
+}
+
+/* Icon that swaps (theme toggle) turns in instead of blinking */
+@keyframes iconSwap {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.icon-swap {
+  display: inline-flex;
+  animation: iconSwap var(--duration-slow) var(--ease-out) both;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease-out;
+}
+
+/* Round watched toggles (episodes, seasons, movies): press feedback and a pop on check */
+.check-toggle:hover {
+  transform: scale(1.06);
+}
+
+.check-toggle:active {
+  transform: scale(0.9);
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.check-pop {
+  animation: checkPop var(--duration-slow) var(--ease-out) both;
+}
+
+/* Panel: a soft inset box inside glass surfaces (season groups, the review).
+   Same radius, border, padding and fill everywhere, so boxes in a modal line up. */
+.panel {
+  background: color-mix(in srgb, var(--colors-surface-soft) 60%, transparent);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--rounded-md);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  overflow: hidden;
+}
+
+.panel-body {
+  padding: var(--spacing-md) var(--spacing-lg);
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  min-height: 3.5rem;
+}
+
+.panel-row + .panel-row,
+.panel-divided {
+  border-top: 1px solid var(--glass-border);
+}
+
+.panel-row-button {
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.panel-row-button:hover {
+  background-color: color-mix(in srgb, var(--colors-surface-soft) 70%, transparent);
+}
+
+textarea.panel {
+  display: block;
+  width: 100%;
+  resize: none;
+  color: var(--colors-ink);
+  font-family: var(--font-sans);
+  font-size: var(--typography-body);
+  line-height: 1.6;
+  outline: none;
+  transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+}
+
+textarea.panel:focus {
+  border-color: var(--colors-primary);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 3px color-mix(in srgb, var(--colors-primary) 10%, transparent);
+}
+
+/* Spinning icon (refresh button, syncing states) */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-icon {
+  animation: spin 0.9s linear infinite;
+}
+
+/* Skeletons: grey shapes in the layout's own shape while data loads */
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--rounded-sm);
+  background: linear-gradient(90deg, var(--skeleton-base) 30%, var(--skeleton-shine) 50%, var(--skeleton-base) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-text {
+  height: 0.75em;
+  border-radius: var(--rounded-xs);
+}
+
+/* Form fields */
+.input {
+  width: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  min-height: var(--control-height);
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--colors-hairline);
+  background-color: var(--colors-canvas);
+  color: var(--colors-ink);
+  font-family: var(--font-sans);
+  font-size: var(--typography-body);
+  transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--colors-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--colors-primary) 12%, transparent);
 }
 
 /* Custom Scrollbar */
@@ -458,7 +1204,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--colors-surface-soft);
+  background: var(--colors-text-muted);
 }
 
 .react-confirm-alert-overlay {
@@ -470,9 +1216,12 @@
 }
 
 .react-confirm-alert-body {
-  background-color: var(--colors-surface) !important;
+  background: var(--glass-sheen), var(--glass-bg-strong) !important;
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink) !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2) !important;
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg) !important;
+  border: 1px solid var(--glass-border);
+  animation: modalPopIn var(--duration-slow) var(--ease-out) backwards;
   width: 400px !important;
   max-width: 90vw !important;
   height: auto !important;
@@ -487,20 +1236,76 @@
 .react-confirm-alert-body div {
   color: var(--colors-ink);
 }
-/* Recap charts (components/recap). Series colors are the first two slots of the
-   dataviz reference palette, checked with its validator against this app's own
-   surfaces (#ffffff light / #09090b dark): colorblind-safe as a pair in both
-   modes. Light orange is only 2.88:1 on white, so every value is also in the
-   month table under the chart. Dark mode uses its own validated steps, not a
-   flip of the light ones. */
+
+/* Recap charts (components/recap). Series colors are the pastel accents (soft
+   blue / soft peach), a blue-orange pair so they stay apart for colorblind
+   viewers. Pastels are low contrast on white (about 2:1), so the bars carry no
+   values on their own: every number is also in the month table under the
+   chart, and in the hover tooltip. */
 .recap-viz {
-  --viz-series-shows: #257de0;
-  --viz-series-movies: #f47230;
+  --viz-series-shows: #8fbaf0;
+  --viz-series-movies: #f6ae86;
   --viz-grid: var(--colors-hairline);
   --viz-surface: var(--colors-canvas);
 }
 
 [data-theme='dark'] .recap-viz {
-  --viz-series-shows: #338ced;
-  --viz-series-movies: #e76624;
+  --viz-series-shows: #a9cbf2;
+  --viz-series-movies: #f6b894;
+}
+
+/* Rating card under the poster in the details view */
+.rating-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-top: var(--spacing-xs);
+}
+
+.rating-card .rating-stars {
+  justify-content: space-between;
+}
+
+.rating-star {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  flex: 0 0 auto;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.rating-star[data-hover] {
+  transform: scale(1.12);
+}
+
+button.rating-star:active {
+  transform: scale(0.92);
+}
+
+/* Tick box inside toggle menus (Add to list) */
+.menu-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: var(--rounded-xs);
+  border: 1px solid var(--colors-hairline);
+  color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.menu-check[data-on] {
+  background-color: var(--colors-ink);
+  border-color: var(--colors-ink);
+  color: var(--colors-canvas);
+}
+
+/* Menu items: keyboard focus looks like hover */
+.menu-item:focus-visible {
+  outline: none;
+  background-color: var(--colors-surface-soft);
 }

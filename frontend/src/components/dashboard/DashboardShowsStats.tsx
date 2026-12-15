@@ -1,6 +1,6 @@
 import React from 'react';
 import HoverStackedBar from '@/components/dashboard/HoverStackedBar';
-import { formatTime } from '@/utils/formatTime';
+import TimeSpent from '@/components/dashboard/TimeSpent';
 
 interface ShowsStats {
  total: number;
@@ -19,16 +19,17 @@ interface EpisodesStats {
 }
 
 interface DashboardShowsStatsProps {
+ since: string | null;
  shows: ShowsStats;
  episodes: EpisodesStats;
 }
 
-export default function DashboardShowsStats({ shows, episodes }: DashboardShowsStatsProps) {
+export default function DashboardShowsStats({ shows, episodes, since }: DashboardShowsStatsProps) {
  return (
   <div>
    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-    <h2 className="t-headline" style={{ fontWeight: 600 }}>Shows</h2>
-    <div className="t-headline" style={{ fontWeight: 400, opacity: 0.8 }}>{shows.total.toLocaleString()}</div>
+    <h2 className="t-headline" style={{ fontWeight: 500 }}>Shows</h2>
+    <div className="t-headline" style={{ fontWeight: 300, opacity: 0.8 }}>{shows.total.toLocaleString()}</div>
    </div>
    
    <HoverStackedBar items={[
@@ -38,19 +39,7 @@ export default function DashboardShowsStats({ shows, episodes }: DashboardShowsS
     { label: 'Not Started', numericValue: shows.not_started, displayValue: shows.not_started.toLocaleString(), color: '#D1D1E9' }
    ]} />
 
-   <div style={{ marginTop: '16px', marginBottom: '8px' }}>
-    <div className="t-body-sm" style={{ fontWeight: 500, opacity: 0.5, marginBottom: '4px' }}>Time Spent</div>
-    <div className="t-body-lg" style={{ fontWeight: 500, marginBottom: '12px' }}>
-     {formatTime(episodes.watch_time + episodes.rewatch_time)}
-    </div>
-    <HoverStackedBar 
-     stackedLegend={true}
-     items={[
-      { label: 'Total Watch Time', numericValue: episodes.watch_time, displayValue: formatTime(episodes.watch_time), color: '#C3B1E1' },
-      { label: 'Rewatch Time', numericValue: episodes.rewatch_time, displayValue: formatTime(episodes.rewatch_time), color: '#FDE1B2' }
-     ]} 
-    />
-   </div>
+   <TimeSpent watchTime={episodes.watch_time} rewatchTime={episodes.rewatch_time} since={since} />
   </div>
  );
 }

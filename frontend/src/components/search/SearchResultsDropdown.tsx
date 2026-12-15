@@ -7,11 +7,12 @@ interface SearchResultsDropdownProps {
  addingIds: Set<number>;
  onSelectResult: (result: SearchResult) => void;
  onAdd: (e: React.MouseEvent, result: SearchResult) => void;
+ closing?: boolean;
 }
 
-export default function SearchResultsDropdown({ results, addingIds, onSelectResult, onAdd }: SearchResultsDropdownProps) {
+export default function SearchResultsDropdown({ results, addingIds, onSelectResult, onAdd, closing }: SearchResultsDropdownProps) {
  return (
-  <div className={`${styles.searchDropdown} hide-scrollbar`}>
+  <div className={`${styles.searchDropdown} hide-scrollbar popover`} data-closing={closing}>
    {results.map(r => (
     <div 
      key={r.tmdb_id} 

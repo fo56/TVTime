@@ -35,7 +35,7 @@ export default function Error({
    alignItems: 'center',
    justifyContent: 'center',
    gap: 'var(--spacing-lg)',
-   minHeight: 'calc(100vh - 72px)',
+   minHeight: 'calc(100dvh - var(--nav-height))',
    padding: 'var(--spacing-xxl)',
    textAlign: 'center',
   }}>

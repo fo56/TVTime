@@ -20,6 +20,8 @@ import {
   useSortable
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
+import { usePresence } from '@/hooks/usePresence';
 
 interface SortableItemProps {
   item: ListItem;
@@ -69,7 +71,7 @@ function SortableItem({ item, onItemClick, onRemove, isReordering }: SortableIte
       
       {/* If reordering, we can show a small drag handle overlay or just let them drag the card. Since the whole card is draggable, we just need a visual indicator. */}
       {isReordering && (
-        <div style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: '4px', padding: '4px', color: 'white' }}>
+        <div style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 'var(--rounded-xs)', padding: '4px', color: 'white' }}>
           <GripVertical size={16} />
         </div>
       )}
@@ -78,8 +80,11 @@ function SortableItem({ item, onItemClick, onRemove, isReordering }: SortableIte
       {!isReordering && (
         <button
           onClick={(e) => { e.stopPropagation(); onRemove(item.id); }}
-          style={{ position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(255,0,0,0.8)', color: 'white', borderRadius: '50%', padding: '6px', border: 'none', cursor: 'pointer' }}
+          className="btn-icon-circular"
+          // Sits under the card's status badge (top-right) instead of over it
+          style={{ position: 'absolute', top: 36, right: 6, zIndex: 3, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--accent-red)', color: 'var(--accent-red-ink)', borderRadius: 'var(--rounded-full)', border: 'none', cursor: 'pointer', boxShadow: 'var(--shadow-sm, 0 2px 4px rgba(0,0,0,0.2))' }}
           title="Remove from list"
+          aria-label="Remove from list"
         >
           <Trash2 size={14} />
         </button>
@@ -93,9 +98,12 @@ interface ListModalProps {
  onClose: () => void;
  onItemClick: (id: number, type: 'show' | 'movie') => void;
  isTop?: boolean;
+ /** false plays the exit animation, then unmounts */
+ isOpen?: boolean;
 }
 
-export function ListModal({ list: initialList, onClose, onItemClick, isTop = true }: ListModalProps) {
+export function ListModal({ list: initialList, onClose, onItemClick, isTop = true, isOpen = true }: ListModalProps) {
+ const presence = usePresence(isOpen);
  const [isEditing, setIsEditing] = useState(false);
  const [isReordering, setIsReordering] = useState(false);
  const [editName, setEditName] = useState(initialList.name);
@@ -116,7 +124,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
 
  useEffect(() => {
   const handleKeyDown = (e: KeyboardEvent) => {
-   if (e.key === 'Escape' && isTop && !isEditing && !removeItemConfirmId) onClose();
+   if (e.key === 'Escape' && isTop && isOpen && !isEditing && !removeItemConfirmId) onClose();
    if (e.key === 'Escape' && isEditing) setIsEditing(false);
    if (e.key === 'Escape' && removeItemConfirmId) setRemoveItemConfirmId(null);
   };
@@ -126,7 +134,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
    window.removeEventListener('keydown', handleKeyDown);
    document.body.style.overflow = '';
   };
- }, [onClose, isTop, isEditing, removeItemConfirmId]);
+ }, [onClose, isTop, isOpen, isEditing, removeItemConfirmId]);
 
  const handleSave = async () => {
   try {
@@ -168,8 +176,10 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
   setRemoveItemConfirmId(null);
  };
 
+ if (!presence.mounted) return null;
+
  return (
-  <div className="overlay-scrim" onClick={onClose}>
+  <div className="overlay-scrim" data-closing={presence.closing} onClick={onClose}>
    <div 
     className="modal-card hide-scrollbar" 
     onClick={e => e.stopPropagation()}
@@ -199,9 +209,9 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
           value={editName} 
           onChange={e => setEditName(e.target.value)} 
           style={{ 
-           fontSize: '2rem', 
-           fontWeight: 700, 
-           padding: '12px 16px', 
+           fontSize: 'var(--typography-display-md)', 
+           fontWeight: 400, 
+           padding: '6px 12px', 
            backgroundColor: 'var(--colors-canvas)',
            color: 'var(--colors-ink)',
            border: '1px solid var(--colors-hairline)',
@@ -213,8 +223,8 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
           value={editDesc} 
           onChange={e => setEditDesc(e.target.value)} 
           style={{ 
-           fontSize: '1rem', 
-           padding: '12px 16px', 
+           fontSize: 'var(--typography-body)', 
+           padding: '8px 12px', 
            minHeight: '80px', 
            resize: 'vertical',
            backgroundColor: 'var(--colors-canvas)',
@@ -270,9 +280,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
     {/* Content Area */}
     <div style={{ padding: 'var(--spacing-xl)' }}>
       {isLoadingItems ? (
-        <div style={{ textAlign: 'center', padding: '100px 0', opacity: 0.5 }}>
-          <div className="t-headline">Loading items...</div>
-        </div>
+        <PosterGridSkeleton count={12} className="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 'var(--spacing-lg) var(--spacing-md)' }} />
       ) : localList.items.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '100px 0', opacity: 0.5 }}>
           <div className="t-headline">This list is empty</div>
@@ -288,7 +296,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
             items={localList.items.map(i => i.id.toString())}
             strategy={rectSortingStrategy}
           >
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '16px' }}>
+            <div className="rise-in" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 'var(--spacing-lg) var(--spacing-md)' }}>
               {localList.items.map((item) => (
                 <SortableItem 
                   key={item.id} 
@@ -305,13 +313,13 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
     </div>
 
     {removeItemConfirmId && (
-     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ backgroundColor: 'var(--colors-surface)', padding: '32px', borderRadius: 'var(--rounded-lg)', width: '90%', maxWidth: '400px', border: '1px solid var(--colors-hairline)', textAlign: 'center' }}>
-       <h2 className="t-headline" style={{ marginTop: 0, marginBottom: '16px' }}>Remove Item?</h2>
-       <p className="t-body" style={{ marginBottom: '24px', color: 'var(--colors-text-muted)' }}>Are you sure you want to remove this item from the list?</p>
-       <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+     <div className="overlay-scrim" style={{ zIndex: 1100 }} onClick={() => setRemoveItemConfirmId(null)}>
+      <div className="modal-card" onClick={e => e.stopPropagation()} style={{ maxWidth: '380px', textAlign: 'center' }}>
+       <h2 className="t-headline" style={{ marginTop: 0, marginBottom: 'var(--spacing-sm)' }}>Remove Item?</h2>
+       <p className="t-body" style={{ marginBottom: 'var(--spacing-xl)', color: 'var(--colors-text-muted)' }}>Are you sure you want to remove this item from the list?</p>
+       <div style={{ display: 'flex', gap: 'var(--spacing-sm)', justifyContent: 'center' }}>
         <button className="btn btn-secondary" onClick={() => setRemoveItemConfirmId(null)}>Cancel</button>
-        <button className="btn btn-primary" style={{ backgroundColor: 'var(--colors-semantic-error)' }} onClick={executeRemoveItem}>Remove</button>
+        <button className="btn btn-primary" style={{ backgroundColor: 'var(--accent-red)', color: 'var(--accent-red-ink)' }} onClick={executeRemoveItem}>Remove</button>
        </div>
       </div>
      </div>

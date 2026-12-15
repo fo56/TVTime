@@ -9,20 +9,20 @@ import { formatHours } from '@/utils/formatTime';
 
 function Tile({ label, value }: { label: string; value: string }) {
  return (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)', minWidth: 110 }}>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)', minWidth: 90 }}>
    <span className="t-body-sm" style={{ color: 'var(--colors-text-muted)' }}>{label}</span>
-   <span style={{ fontSize: 'var(--typography-card-title)', fontWeight: 600 }}>{value}</span>
+   <span style={{ fontSize: 'var(--typography-subhead)', fontWeight: 500 }}>{value}</span>
   </div>
  );
 }
 
 export default function RecapStatTiles({ totals }: { totals: RecapTotals }) {
  return (
-  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--spacing-xxl)' }}>
+  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--spacing-xl) var(--spacing-xxl)' }}>
    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
     <span className="t-body-sm" style={{ color: 'var(--colors-text-muted)' }}>Time watched</span>
     {/* Hero figure: the one number this view leads with */}
-    <span style={{ fontSize: '3.5rem', fontWeight: 600, lineHeight: 1, letterSpacing: '-1px' }}>{formatHours(totals.minutes)}</span>
+    <span style={{ fontSize: '3.25rem', fontWeight: 300, lineHeight: 1, letterSpacing: '-0.04em' }}>{formatHours(totals.minutes)}</span>
    </div>
    <Tile label="Episodes" value={totals.episodes.toLocaleString()} />
    <Tile label="Shows" value={totals.shows.toLocaleString()} />
