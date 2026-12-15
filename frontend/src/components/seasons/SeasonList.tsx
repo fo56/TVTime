@@ -91,12 +91,12 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
    confirmAlert({
     customUI: ({ onClose }) => {
      return (
-      <div className="modal-card" style={{ padding: 'var(--spacing-xl)', maxWidth: '380px', backgroundColor: 'var(--colors-surface)', color: 'var(--colors-ink)', border: '1px solid var(--colors-hairline)' }}>
+      <div className="modal-card" style={{ maxWidth: '380px' }}>
        <h2 className="t-headline" style={{ margin: 0 }}>Already Watched</h2>
        <p className="t-body" style={{ margin: '16px 0' }}>You've already watched this episode. Are you unwatching it or adding a rewatch?</p>
        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
         <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
-        <button className="btn" style={{ background: 'var(--colors-semantic-error)', color: '#fff', border: 'none' }} onClick={() => {
+        <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={() => {
          executeToggleEpisode('unwatch');
          onClose();
         }}>Unwatch</button>
@@ -168,12 +168,12 @@ export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
    confirmAlert({
     customUI: ({ onClose }) => {
      return (
-      <div className="modal-card" style={{ padding: 'var(--spacing-xl)', maxWidth: '380px', backgroundColor: 'var(--colors-surface)', color: 'var(--colors-ink)', border: '1px solid var(--colors-hairline)' }}>
+      <div className="modal-card" style={{ maxWidth: '380px' }}>
        <h2 className="t-headline" style={{ margin: 0 }}>Already Watched</h2>
        <p className="t-body" style={{ margin: '16px 0' }}>You've already watched this season. Are you unwatching it or adding a rewatch?</p>
        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
         <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
-        <button className="btn" style={{ background: 'var(--colors-semantic-error)', color: '#fff', border: 'none' }} onClick={() => {
+        <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={() => {
          executeToggleSeason('unwatch');
          onClose();
         }}>Unwatch</button>

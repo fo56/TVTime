@@ -71,7 +71,7 @@ function SortableItem({ item, onItemClick, onRemove, isReordering }: SortableIte
       
       {/* If reordering, we can show a small drag handle overlay or just let them drag the card. Since the whole card is draggable, we just need a visual indicator. */}
       {isReordering && (
-        <div style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: '4px', padding: '4px', color: 'white' }}>
+        <div style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 'var(--rounded-xs)', padding: '4px', color: 'white' }}>
           <GripVertical size={16} />
         </div>
       )}
@@ -316,7 +316,7 @@ export function ListModal({ list: initialList, onClose, onItemClick, isTop = tru
        <p className="t-body" style={{ marginBottom: 'var(--spacing-xl)', color: 'var(--colors-text-muted)' }}>Are you sure you want to remove this item from the list?</p>
        <div style={{ display: 'flex', gap: 'var(--spacing-sm)', justifyContent: 'center' }}>
         <button className="btn btn-secondary" onClick={() => setRemoveItemConfirmId(null)}>Cancel</button>
-        <button className="btn btn-primary" style={{ backgroundColor: 'var(--colors-semantic-error)', color: '#fff' }} onClick={executeRemoveItem}>Remove</button>
+        <button className="btn btn-primary" style={{ backgroundColor: 'var(--accent-red)', color: 'var(--accent-red-ink)' }} onClick={executeRemoveItem}>Remove</button>
        </div>
       </div>
      </div>

@@ -67,7 +67,7 @@ export default function RecapHighlights({ period }: { period: RecapPeriod }) {
         <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-sm)' }}>
          <span style={{
           height: GENRE_BAR_HEIGHT_PX, width: `${(g.watches / maxGenre) * 100}%`, minWidth: 4,
-          backgroundColor: 'var(--viz-series-shows)', borderRadius: '0 4px 4px 0',
+          backgroundColor: 'var(--viz-series-shows)', borderRadius: '0 var(--rounded-xs) var(--rounded-xs) 0',
          }} />
          <span className="t-caption" style={{ color: 'var(--colors-text-muted)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {g.watches.toLocaleString()}

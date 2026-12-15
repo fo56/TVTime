@@ -38,7 +38,7 @@ export default function HoverStackedBar({ items, stackedLegend }: HoverStackedBa
      display: 'flex',
      width: '100%',
      height: '6px',
-     borderRadius: '3px',
+     borderRadius: 'var(--rounded-pill)',
      gap: '2px',
      marginBottom: '10px',
      position: 'relative'
@@ -57,7 +57,7 @@ export default function HoverStackedBar({ items, stackedLegend }: HoverStackedBa
        style={{
         width: `${pct}%`,
         backgroundColor: item.color,
-        borderRadius: '3px',
+        borderRadius: 'var(--rounded-pill)',
         transition: 'transform var(--duration-base) var(--ease-out), filter var(--duration-base)',
         cursor: 'pointer',
         transform: isHovered ? 'scaleY(1.6)' : 'scaleY(1)',

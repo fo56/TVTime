@@ -96,16 +96,16 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
       confirmAlert({
         customUI: ({ onClose }) => {
           return (
-            <div className="modal-card" style={{ padding: '24px', maxWidth: '400px', backgroundColor: 'var(--colors-surface)', color: 'var(--colors-ink)', border: '1px solid var(--colors-hairline)' }}>
+            <div className="modal-card" style={{ maxWidth: '400px' }}>
               <h2 className="t-headline" style={{ margin: 0 }}>Already Watched</h2>
               <p className="t-body" style={{ margin: '16px 0' }}>You've already watched this movie. Are you unwatching it or adding a rewatch?</p>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
-                <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', background: 'var(--colors-semantic-error)', color: '#fff', border: 'none' }} onClick={() => {
+                <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
+                <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={() => {
                   executeToggle('unwatch');
                   onClose();
                 }}>Unwatch</button>
-                <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', background: 'var(--colors-primary)', color: 'var(--colors-on-primary)', border: 'none' }} onClick={() => {
+                <button className="btn" style={{ background: 'var(--colors-primary)', color: 'var(--colors-on-primary)', border: 'none' }} onClick={() => {
                   executeToggle('rewatch');
                   onClose();
                 }}>Rewatch</button>
@@ -156,12 +156,12 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
     confirmAlert({
       customUI: ({ onClose: onConfirmClose }) => {
         return (
-          <div className="modal-card" style={{ padding: '24px', maxWidth: '400px', backgroundColor: 'var(--colors-surface)', color: 'var(--colors-ink)', border: '1px solid var(--colors-hairline)' }}>
+          <div className="modal-card" style={{ maxWidth: '400px' }}>
             <h2 className="t-headline" style={{ margin: 0, color: 'var(--colors-semantic-error)' }}>Confirm Delete</h2>
             <p className="t-body" style={{ margin: '16px 0' }}>Remove this {type} from your library? Your watch history is kept, and you can restore it anytime.</p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-              <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onConfirmClose}>Cancel</button>
-              <button className="btn" style={{ padding: '8px 16px', borderRadius: 'var(--rounded-md)', background: 'var(--colors-semantic-error)', color: '#fff', border: 'none' }} onClick={async () => {
+              <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onConfirmClose}>Cancel</button>
+              <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={async () => {
                 onConfirmClose();
                 try {
                   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}`, { method: 'DELETE' });
@@ -274,14 +274,14 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
           {/* Actions */}
           <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap', paddingRight: '40px' }}>
             <button onClick={toggleFavorite} className={`pricing-tab ${details.is_favorite ? 'pricing-tab-selected' : ''}`} style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
-              <Heart size={14} fill={details.is_favorite ? '#ff3d8b' : 'none'} color={details.is_favorite ? '#ff3d8b' : 'currentColor'} /> Favorite
+              <Heart size={14} fill={details.is_favorite ? 'var(--accent-pink)' : 'none'} color={details.is_favorite ? 'var(--accent-pink)' : 'currentColor'} /> Favorite
             </button>
             <div style={{ position: 'relative' }} ref={listMenuRef}>
               <button onClick={() => setShowListMenu(!showListMenu)} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
                 <ListPlus size={14} /> Add to List
               </button>
               {showListMenu && (
-                <div className="popover" style={{ position: 'absolute', top: '100%', left: 0, marginTop: '6px', backgroundColor: 'var(--colors-canvas)', border: '1px solid var(--colors-hairline)', borderRadius: 'var(--rounded-md)', padding: 'var(--spacing-xs)', zIndex: 10, minWidth: '180px', boxShadow: 'var(--shadow-lg)', transformOrigin: 'top left' }}>
+                <div className="popover" style={{ position: 'absolute', top: '100%', left: 0, marginTop: '6px', borderRadius: 'var(--rounded-md)', padding: 'var(--spacing-xs)', zIndex: 10, minWidth: '180px', transformOrigin: 'top left' }}>
                   {lists.length === 0 ? (
                     <div className="t-caption" style={{ padding: '8px', color: 'var(--colors-text-muted)' }}>No lists yet</div>
                   ) : (
@@ -301,9 +301,9 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
             {type === 'show' && ['continuing', 'stopped', 'up_to_date'].includes((details as ShowDetail).status || '') && (
               <button onClick={toggleStatus} className="pricing-tab" style={{ fontSize: 'var(--typography-caption)', minHeight: '1.75rem', padding: '0 10px' }}>
                 {(details as ShowDetail).status === 'stopped' ? (
-                  <><Circle size={10} fill="#e53e3e" color="#e53e3e" /> Resume</>
+                  <><Circle size={10} fill="var(--accent-red)" color="var(--accent-red-ink)" /> Resume</>
                 ) : (
-                  <><Circle size={10} fill="#1ea64a" color="#1ea64a" /> Stop</>
+                  <><Circle size={10} fill="var(--accent-green)" color="var(--accent-green-ink)" /> Stop</>
                 )}
               </button>
             )}
@@ -322,7 +322,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
                   width: '34px', height: '34px', borderRadius: '50%', border: '2px solid', flexShrink: 0, marginTop: '2px',
                   borderColor: (details as MovieDetail).is_watched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
                   backgroundColor: (details as MovieDetail).is_watched ? 'var(--colors-semantic-success)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent-green-ink)', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
                 }}
                 aria-label={(details as MovieDetail).is_watched ? 'Watched' : 'Mark as watched'}
               >
@@ -339,7 +339,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
 
           {/* Metadata */}
           <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap' }}>
-            <span className="pricing-tab pricing-tab-selected" style={{ cursor: 'default', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
+            <span className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--accent-green)', color: 'var(--accent-green-ink)', borderColor: 'transparent', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>
               {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episode_count || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
             </span>
             {type === 'movie' && (details as MovieDetail).runtime && (
@@ -380,7 +380,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
               <span key={g} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px' }}>{g}</span>
             ))}
             {details.lists?.map(l => (
-              <span key={`list-${l.id}`} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px', color: 'var(--colors-primary)', fontWeight: 'bold' }}>#{l.name}</span>
+              <span key={`list-${l.id}`} className="pricing-tab" style={{ cursor: 'default', backgroundColor: 'var(--accent-lilac)', color: '#2e2350', borderColor: 'transparent', fontSize: 'var(--typography-caption)', minHeight: '1.625rem', padding: '0 10px', fontWeight: 500 }}>#{l.name}</span>
             ))}
           </div>
         </div>

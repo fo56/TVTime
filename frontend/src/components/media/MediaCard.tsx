@@ -56,7 +56,7 @@ export function MediaCard({
                 {/* Top-Left: Favorite Icon */}
                 {is_favorite && (
                     <div className="card-badge" style={{ left: '6px' }}>
-                        <Heart size={18} fill="#ff3d8b" color="#ff3d8b" />
+                        <Heart size={18} fill="var(--accent-pink)" color="var(--accent-pink-ink)" strokeWidth={1.5} />
                     </div>
                 )}
 
@@ -64,15 +64,15 @@ export function MediaCard({
                 <div className="card-badge" style={{ right: '6px' }}>
                     {watched_count && watched_count > 1 ? (
                         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Circle size={22} color="#1ea64a" fill="white" strokeWidth={1.5} />
-                            <span style={{ position: 'absolute', fontSize: '10px', fontWeight: 'bold', color: '#1ea64a' }}>x{watched_count}</span>
+                            <Circle size={22} color="var(--accent-green-ink)" fill="var(--accent-green)" strokeWidth={1.5} />
+                            <span style={{ position: 'absolute', fontSize: '10px', fontWeight: 'bold', color: 'var(--accent-green-ink)' }}>x{watched_count}</span>
                         </div>
                     ) : (type === 'movie' && is_watched) || (type === 'show' && status === 'up_to_date') ? (
-                        <CheckCircle2 size={22} color="#1ea64a" fill="white" strokeWidth={1.5} />
+                        <CheckCircle2 size={22} color="var(--accent-green-ink)" fill="var(--accent-green)" strokeWidth={1.5} />
                     ) : status === 'stopped' ? (
-                        <MinusCircle size={22} color="#ff3d8b" fill="white" strokeWidth={1.5} />
+                        <MinusCircle size={22} color="var(--accent-red-ink)" fill="var(--accent-red)" strokeWidth={1.5} />
                     ) : status === 'continuing' ? (
-                        <PlayCircle size={22} color="#3b82f6" fill="white" strokeWidth={1.5} />
+                        <PlayCircle size={22} color="var(--accent-blue-ink)" fill="var(--accent-blue)" strokeWidth={1.5} />
                     ) : null}
                 </div>
 
@@ -87,14 +87,14 @@ export function MediaCard({
                         className="btn-icon-circular"
                         style={{
                             position: 'absolute', bottom: '8px', right: '6px',
-                            backgroundColor: '#FFD700', color: '#000',
+                            backgroundColor: 'var(--accent-yellow)', color: 'var(--accent-yellow-ink)',
                             borderRadius: '50%', width: '28px', height: '28px',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             border: 'none', cursor: 'pointer',
                             boxShadow: '0 2px 4px rgba(0,0,0,0.3)', zIndex: 2
                         }}
                     >
-                        <Plus size={16} strokeWidth={2.5} color="#000" />
+                        <Plus size={16} strokeWidth={2.5} color="var(--accent-yellow-ink)" />
                     </button>
                 )}
             </div>

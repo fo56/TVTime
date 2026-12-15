@@ -194,14 +194,9 @@ export default function SettingsDropdown() {
      top: '100%', 
      right: 0, 
      marginTop: '8px',
-     background: 'color-mix(in srgb, var(--colors-canvas) 88%, transparent)',
-     backdropFilter: 'blur(16px)',
-     WebkitBackdropFilter: 'blur(16px)',
-     border: '1px solid var(--colors-hairline)',
      borderRadius: 'var(--rounded-md)',
      padding: 'var(--spacing-xs)',
      minWidth: '180px',
-     boxShadow: 'var(--shadow-lg)',
      zIndex: 100,
      transformOrigin: 'top right'
     }}>

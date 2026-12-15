@@ -68,7 +68,7 @@ export function EpisodeRow({ episode: initialEpisode, onToggleWatched }: Episode
       width: '28px', height: '28px', borderRadius: '50%', border: '2px solid', flexShrink: 0,
       borderColor: episode.is_watched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
       backgroundColor: episode.is_watched ? 'var(--colors-semantic-success)' : 'transparent',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
+      display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent-green-ink)', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
      }}
     >
       {episode.is_watched && (

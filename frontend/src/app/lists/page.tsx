@@ -234,7 +234,7 @@ export default function ListsPage() {
        <p className="t-body" style={{ marginBottom: 'var(--spacing-xl)', color: 'var(--colors-text-muted)' }}>Are you sure you want to delete this list? This action cannot be undone.</p>
        <div style={{ display: 'flex', gap: 'var(--spacing-sm)', justifyContent: 'center' }}>
         <button className="btn btn-secondary" onClick={() => setDeleteConfirmId(null)}>Cancel</button>
-        <button className="btn btn-primary" style={{ backgroundColor: 'var(--colors-semantic-error)', color: '#fff' }} onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}>Delete</button>
+        <button className="btn btn-primary" style={{ backgroundColor: 'var(--accent-red)', color: 'var(--accent-red-ink)' }} onClick={() => deleteConfirmId && handleDelete(deleteConfirmId)}>Delete</button>
        </div>
       </div>
      </div>

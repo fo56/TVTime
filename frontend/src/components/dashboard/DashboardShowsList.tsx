@@ -47,10 +47,10 @@ export default function DashboardShowsList({ currentlyWatching, upcoming }: Dash
          <img 
           src={`https://image.tmdb.org/t/p/w92${show.poster_path}`} 
           alt={show.title}
-          style={{ width: '40px', height: '60px', objectFit: 'cover', borderRadius: '4px' }}
+          style={{ width: '40px', height: '60px', objectFit: 'cover', borderRadius: 'var(--rounded-xs)' }}
          />
         ) : (
-         <div style={{ width: '40px', height: '60px', backgroundColor: 'var(--colors-surface-soft)', borderRadius: '4px' }} />
+         <div style={{ width: '40px', height: '60px', backgroundColor: 'var(--colors-surface-soft)', borderRadius: 'var(--rounded-xs)' }} />
         )}
         <div style={{ flex: 1 }}>
          <h3 className="t-headline" style={{ margin: 0, fontSize: '1.1rem' }}>{show.title}</h3>
@@ -87,10 +87,10 @@ export default function DashboardShowsList({ currentlyWatching, upcoming }: Dash
          <img 
           src={`https://image.tmdb.org/t/p/w92${show.poster_path}`} 
           alt={show.title}
-          style={{ width: '40px', height: '60px', objectFit: 'cover', borderRadius: '4px' }}
+          style={{ width: '40px', height: '60px', objectFit: 'cover', borderRadius: 'var(--rounded-xs)' }}
          />
         ) : (
-         <div style={{ width: '40px', height: '60px', backgroundColor: 'var(--colors-surface-soft)', borderRadius: '4px' }} />
+         <div style={{ width: '40px', height: '60px', backgroundColor: 'var(--colors-surface-soft)', borderRadius: 'var(--rounded-xs)' }} />
         )}
         <div style={{ flex: 1 }}>
          <h3 className="t-headline" style={{ margin: 0, fontSize: '1.1rem' }}>{show.title}</h3>

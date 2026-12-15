@@ -48,7 +48,7 @@ export function SeasonAccordion({
        width: '28px', height: '28px', borderRadius: '50%', border: '2px solid',
        borderColor: allWatched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
        backgroundColor: allWatched ? 'var(--colors-semantic-success)' : 'transparent',
-       display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#fff', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)', flexShrink: 0
+       display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent-green-ink)', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)', flexShrink: 0
       }}
      >
        {allWatched && (

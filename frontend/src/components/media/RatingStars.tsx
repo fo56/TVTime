@@ -12,7 +12,7 @@ interface RatingStarsProps {
  gap?: number;
 }
 
-export default function RatingStars({ rating, onRate, readonly = false, hideValue = false, gap = 4, size = 18, activeColor = '#FFD700', outlineColor }: RatingStarsProps) {
+export default function RatingStars({ rating, onRate, readonly = false, hideValue = false, gap = 4, size = 18, activeColor = 'var(--accent-star)', outlineColor }: RatingStarsProps) {
  const [hoverRating, setHoverRating] = useState<number | null>(null);
 
  const currentRating = hoverRating !== null ? hoverRating : (rating || 0);

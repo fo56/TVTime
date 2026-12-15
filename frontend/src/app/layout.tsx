@@ -55,7 +55,9 @@ export default function RootLayout({
        fontFamily: 'var(--font-sans)',
        fontSize: 'var(--typography-body-sm)',
        boxShadow: 'var(--shadow-md)',
-      }
+      },
+      success: { iconTheme: { primary: 'var(--accent-green-ink)', secondary: 'var(--accent-green)' } },
+      error: { iconTheme: { primary: 'var(--accent-red-ink)', secondary: 'var(--accent-red)' } },
      }}
     />
     <Suspense fallback={null}>

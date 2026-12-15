@@ -4,7 +4,8 @@
   padding: 0 36px;
   border-radius: var(--rounded-full);
   border: 1px solid var(--colors-hairline);
-  background-color: var(--colors-surface);
+  background-color: color-mix(in srgb, var(--colors-surface) 70%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
   color: var(--colors-ink);
   font-family: var(--font-sans);
   font-size: var(--typography-body-sm);
@@ -32,10 +33,7 @@
   width: 100%;
   margin-top: 6px;
   padding: var(--spacing-xs);
-  background-color: var(--colors-canvas);
-  border: 1px solid var(--colors-hairline);
   border-radius: var(--rounded-md);
-  box-shadow: var(--shadow-lg);
   transform-origin: top center;
   z-index: 1000;
   max-height: 400px;

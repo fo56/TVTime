@@ -11,10 +11,10 @@ function StatBlockSkeleton() {
     <SkeletonBlock style={{ height: 20, width: 80 }} />
     <SkeletonBlock style={{ height: 20, width: 40 }} />
    </div>
-   <SkeletonBlock style={{ height: 8, width: '100%', borderRadius: 4, marginTop: 8 }} />
+   <SkeletonBlock style={{ height: 8, width: '100%', borderRadius: 'var(--rounded-pill)', marginTop: 8 }} />
    {[70, 60, 50, 65].map((w, i) => <SkeletonBlock key={i} className="skeleton-text" style={{ width: `${w}%` }} />)}
    <SkeletonBlock style={{ height: 18, width: '55%', marginTop: 12 }} />
-   <SkeletonBlock style={{ height: 8, width: '100%', borderRadius: 4, marginTop: 8 }} />
+   <SkeletonBlock style={{ height: 8, width: '100%', borderRadius: 'var(--rounded-pill)', marginTop: 8 }} />
   </div>
  );
 }

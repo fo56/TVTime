@@ -55,7 +55,7 @@ export default function MonthlyChart({ months, selectedMonth, onSelectMonth }: M
    <div className="t-body-sm" style={{ display: 'flex', gap: 'var(--spacing-lg)', color: 'var(--colors-text-muted)' }}>
     {[['Shows', 'var(--viz-series-shows)'], ['Movies', 'var(--viz-series-movies)']].map(([label, color]) => (
      <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-      <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} /> {label}
+      <span style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color }} /> {label}
      </span>
     ))}
    </div>
@@ -103,8 +103,8 @@ export default function MonthlyChart({ months, selectedMonth, onSelectMonth }: M
          }}
         >
          <div style={{ width: `min(${MAX_BAR_WIDTH_PX}px, 60%)`, display: 'flex', flexDirection: 'column', gap: showsPx > 0 && moviesPx > 0 ? SEGMENT_GAP_PX : 0, filter: isActive ? 'brightness(1.12)' : undefined }}>
-          {moviesPx > 0 && <div style={{ height: moviesPx, backgroundColor: 'var(--viz-series-movies)', borderRadius: topSegment === 'movies' ? '4px 4px 0 0' : 0 }} />}
-          {showsPx > 0 && <div style={{ height: showsPx, backgroundColor: 'var(--viz-series-shows)', borderRadius: topSegment === 'shows' ? '4px 4px 0 0' : 0 }} />}
+          {moviesPx > 0 && <div style={{ height: moviesPx, backgroundColor: 'var(--viz-series-movies)', borderRadius: topSegment === 'movies' ? 'var(--rounded-xs) var(--rounded-xs) 0 0' : 0 }} />}
+          {showsPx > 0 && <div style={{ height: showsPx, backgroundColor: 'var(--viz-series-shows)', borderRadius: topSegment === 'shows' ? 'var(--rounded-xs) var(--rounded-xs) 0 0' : 0 }} />}
          </div>
 
          {isActive && (

@@ -97,7 +97,37 @@
 
 .btn-primary {
   background-color: var(--colors-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%);
   color: var(--colors-on-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-sm);
+}
+
+[data-theme='dark'] .btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(0, 0, 0, 0.06));
+}
+
+/* Glint across primary buttons on hover */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+[data-theme='dark'] .btn-primary::after {
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
+}
+
+.btn-primary:hover::after {
+  transform: translateX(120%);
+  transition: transform 700ms var(--ease-in-out);
 }
 
 .btn-primary:hover {
@@ -105,8 +135,11 @@
 }
 
 .btn-secondary {
-  background-color: var(--colors-surface-soft);
+  background: var(--glass-sheen), color-mix(in srgb, var(--colors-surface-soft) 75%, transparent);
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink);
+  border-color: var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 .btn-secondary:hover {
@@ -114,9 +147,11 @@
 }
 
 .btn-outline {
-  background-color: transparent;
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink);
   border-color: var(--colors-hairline);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 .btn-outline:hover {
@@ -132,9 +167,10 @@
 /* Header Chrome */
 .top-nav {
   height: var(--nav-height);
-  background-color: color-mix(in srgb, var(--colors-canvas) 78%, transparent);
-  backdrop-filter: saturate(180%) blur(14px);
-  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  background:
+    linear-gradient(180deg, var(--glass-highlight) 0%, transparent 1px),
+    color-mix(in srgb, var(--colors-canvas) 66%, transparent);
+  backdrop-filter: var(--glass-blur);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -231,8 +267,8 @@
   left: 0;
   height: 2rem;
   border-radius: var(--rounded-pill);
-  background-color: var(--colors-surface-soft);
-  box-shadow: inset 0 0 0 1px var(--colors-hairline);
+  background: var(--glass-sheen), color-mix(in srgb, var(--colors-surface-soft) 80%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-border), var(--shadow-sm);
   transition:
     transform var(--duration-slow) var(--ease-out),
     width var(--duration-slow) var(--ease-out),
@@ -254,10 +290,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--colors-canvas);
-  border: 1px solid var(--colors-hairline);
   border-radius: var(--rounded-md);
-  box-shadow: var(--shadow-lg);
   transform-origin: top right;
 }
 
@@ -394,7 +427,8 @@
   flex: 1 1 auto;
   overflow-y: auto;
   padding: var(--spacing-xl);
-  background-color: var(--colors-background);
+  background-color: transparent;
+  border-top: 1px solid var(--glass-border);
 }
 
 @media (min-width: 768px) {
@@ -403,6 +437,8 @@
   }
   .modal-column-seasons {
     flex: 45 1 0%;
+    border-top: none;
+    border-left: 1px solid var(--glass-border);
   }
 }
 
@@ -498,6 +534,40 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Glass edge on every poster: a thin light rim and a soft sheen from the top */
+.poster-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 35%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Glint: a streak of light sweeps across the poster on hover */
+.poster-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, var(--glint) 48%, transparent 62%);
+  transform: translateX(-110%);
+  transition: transform 0s;
+}
+
+.template-card:hover .poster-frame::after {
+  transform: translateX(110%);
+  transition: transform 800ms var(--ease-in-out);
+}
+
+.poster-frame .card-badge,
+.poster-frame button {
+  z-index: 2;
+}
+
 .template-card-img {
   aspect-ratio: 2 / 3;
   margin-bottom: 0;
@@ -548,6 +618,7 @@ img.template-card-img.is-loaded {
 
 .card-badge {
   position: absolute;
+  z-index: 2;
   top: 6px;
   display: flex;
   align-items: center;
@@ -573,7 +644,9 @@ img.template-card-img.is-loaded {
 }
 
 .pricing-tab {
-  background-color: var(--colors-canvas);
+  background-color: color-mix(in srgb, var(--colors-canvas) 70%, transparent);
+  background-image: var(--glass-sheen);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
   color: var(--colors-ink);
   font-family: var(--font-sans);
   font-size: var(--typography-body-sm);
@@ -600,8 +673,10 @@ img.template-card-img.is-loaded {
 
 .pricing-tab-selected {
   background-color: var(--colors-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
   color: var(--colors-on-primary);
   border-color: var(--colors-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .pricing-tab:hover:not(.pricing-tab-selected) {
@@ -645,8 +720,26 @@ img.template-card-img.is-loaded {
   }
 }
 
+/* Glass surface: translucent fill, blur of what's behind, a bright top edge and a
+   faint diagonal sheen. Used by every popover, the modals and the nav sheet. */
+.glass,
+.popover {
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+}
+
 .popover {
   animation: popoverIn var(--duration-base) var(--ease-out) both;
+}
+
+/* Popovers that open from inside the nav (phone menu, search results) can't
+   blur the page: the nav's own backdrop-filter makes it their backdrop root.
+   They get a near-opaque fill instead, keeping the glass edge and sheen. */
+.top-nav .popover {
+  background: var(--glass-sheen), var(--colors-canvas);
+  backdrop-filter: none;
 }
 
 .popover[data-closing='true'] {
@@ -728,8 +821,8 @@ img.template-card-img.is-loaded {
   position: fixed;
   inset: 0;
   background-color: var(--colors-overlay-scrim);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -757,7 +850,8 @@ img.template-card-img.is-loaded {
 }
 
 .modal-card {
-  background-color: var(--colors-canvas);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink);
   border-radius: var(--rounded-lg);
   padding: var(--spacing-xl);
@@ -766,8 +860,8 @@ img.template-card-img.is-loaded {
   max-height: 90vh;
   overflow-y: auto;
   position: relative;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--colors-hairline);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg);
+  border: 1px solid var(--glass-border);
   animation: modalPopIn var(--duration-slow) var(--ease-out) backwards;
 }
 
@@ -975,10 +1069,11 @@ img.template-card-img.is-loaded {
 }
 
 .react-confirm-alert-body {
-  background-color: var(--colors-surface) !important;
+  background: var(--glass-sheen), var(--glass-bg-strong) !important;
+  backdrop-filter: var(--glass-blur);
   color: var(--colors-ink) !important;
-  box-shadow: var(--shadow-lg) !important;
-  border: 1px solid var(--colors-hairline);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg) !important;
+  border: 1px solid var(--glass-border);
   animation: modalPopIn var(--duration-slow) var(--ease-out) backwards;
   width: 400px !important;
   max-width: 90vw !important;
@@ -995,20 +1090,19 @@ img.template-card-img.is-loaded {
   color: var(--colors-ink);
 }
 
-/* Recap charts (components/recap). Series colors are the first two slots of the
-   dataviz reference palette, checked with its validator against this app's own
-   surfaces (#ffffff light / #09090b dark): colorblind-safe as a pair in both
-   modes. Light orange is only 2.88:1 on white, so every value is also in the
-   month table under the chart. Dark mode uses its own validated steps, not a
-   flip of the light ones. */
+/* Recap charts (components/recap). Series colors are the pastel accents (soft
+   blue / soft peach), a blue-orange pair so they stay apart for colorblind
+   viewers. Pastels are low contrast on white (about 2:1), so the bars carry no
+   values on their own: every number is also in the month table under the
+   chart, and in the hover tooltip. */
 .recap-viz {
-  --viz-series-shows: #257de0;
-  --viz-series-movies: #f47230;
+  --viz-series-shows: #8fbaf0;
+  --viz-series-movies: #f6ae86;
   --viz-grid: var(--colors-hairline);
   --viz-surface: var(--colors-canvas);
 }
 
 [data-theme='dark'] .recap-viz {
-  --viz-series-shows: #338ced;
-  --viz-series-movies: #e76624;
+  --viz-series-shows: #a9cbf2;
+  --viz-series-movies: #f6b894;
 }
