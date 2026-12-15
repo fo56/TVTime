@@ -27,16 +27,52 @@ TOP_LIMIT = 6
 MONTHS_IN_YEAR = 12
 
 
+# Old IANA names that browsers still report (Chromium says "Asia/Calcutta" for
+# India) but that some Postgres builds don't ship, mapped to their current names.
+# Without this the recap silently falls back to UTC for those users.
+LEGACY_TIMEZONES = {
+    "Asia/Calcutta": "Asia/Kolkata",
+    "Asia/Saigon": "Asia/Ho_Chi_Minh",
+    "Asia/Katmandu": "Asia/Kathmandu",
+    "Asia/Rangoon": "Asia/Yangon",
+    "Asia/Dacca": "Asia/Dhaka",
+    "Asia/Thimbu": "Asia/Thimphu",
+    "Asia/Ulan_Bator": "Asia/Ulaanbaatar",
+    "Asia/Macao": "Asia/Macau",
+    "Asia/Chongqing": "Asia/Shanghai",
+    "Asia/Chungking": "Asia/Shanghai",
+    "Asia/Harbin": "Asia/Shanghai",
+    "Asia/Istanbul": "Europe/Istanbul",
+    "Europe/Kiev": "Europe/Kyiv",
+    "Europe/Uzhgorod": "Europe/Kyiv",
+    "Europe/Zaporozhye": "Europe/Kyiv",
+    "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+    "America/Indianapolis": "America/Indiana/Indianapolis",
+    "America/Louisville": "America/Kentucky/Louisville",
+    "America/Godthab": "America/Nuuk",
+    "Atlantic/Faeroe": "Atlantic/Faroe",
+    "Pacific/Truk": "Pacific/Chuuk",
+    "Pacific/Ponape": "Pacific/Pohnpei",
+    "Pacific/Enderbury": "Pacific/Kanton",
+    "Africa/Asmera": "Africa/Asmara",
+}
+
+
 def resolve_timezone(db: Session, tz: Optional[str]) -> str:
     """
-    Returns `tz` if Postgres knows it (IANA name like "Asia/Kolkata"), else UTC.
+    Returns `tz` if Postgres knows it (IANA name like "Asia/Kolkata"); else its
+    current name if it's a known legacy alias Postgres does know; else UTC.
     Checked against Postgres itself because that's where the conversion runs,
     and it keeps arbitrary strings out of the time zone function.
     """
     if not tz:
         return DEFAULT_TIMEZONE
-    known = db.execute(text("SELECT 1 FROM pg_timezone_names WHERE name = :tz"), {"tz": tz}).first()
-    return tz if known else DEFAULT_TIMEZONE
+    for candidate in (tz, LEGACY_TIMEZONES.get(tz)):
+        if candidate and db.execute(
+            text("SELECT 1 FROM pg_timezone_names WHERE name = :tz"), {"tz": candidate}
+        ).first():
+            return candidate
+    return DEFAULT_TIMEZONE
 
 
 def _local(column, tz: str):

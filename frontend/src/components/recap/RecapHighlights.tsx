@@ -37,7 +37,8 @@ export default function RecapHighlights({ period }: { period: RecapPeriod }) {
      <div style={grid}>
       {period.top_shows.map(s => (
        <PosterTile key={s.id} title={s.title} poster_path={s.poster_path}
-        caption={`${s.episodes} ${s.episodes === 1 ? 'episode' : 'episodes'}${s.minutes ? ` · ${formatHours(s.minutes)}` : ''}`}
+        // Non-breaking spaces keep "12 episodes" and "9h 24m" whole, so a narrow tile wraps at the dot
+        caption={`${s.episodes}\u00a0${s.episodes === 1 ? 'episode' : 'episodes'}${s.minutes ? ` · ${formatHours(s.minutes).replace(' ', '\u00a0')}` : ''}`}
         onClick={() => setSelected({ id: s.id, type: 'show' })} />
       ))}
      </div>

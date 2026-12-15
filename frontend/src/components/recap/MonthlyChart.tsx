@@ -89,7 +89,7 @@ export default function MonthlyChart({ months, selectedMonth, onSelectMonth }: M
        return (
         <button
          key={m.month}
-         aria-label={`${MONTH_LONG[m.month - 1]}: ${formatHours(total)} watched, ${m.episodes} episodes, ${m.movies} movies`}
+         aria-label={`${MONTH_LONG[m.month - 1]}: ${formatHours(total)} watched, ${m.episodes} ${m.episodes === 1 ? 'episode' : 'episodes'}, ${m.movies} ${m.movies === 1 ? 'movie' : 'movies'}`}
          aria-pressed={selectedMonth === m.month}
          onClick={() => onSelectMonth(selectedMonth === m.month ? null : m.month)}
          onPointerEnter={() => setActiveMonth(m.month)}
@@ -122,15 +122,16 @@ export default function MonthlyChart({ months, selectedMonth, onSelectMonth }: M
            padding: 'var(--spacing-sm) var(--spacing-md)', color: 'var(--colors-ink)',
           }}>
            <div className="t-caption" style={{ color: 'var(--colors-text-muted)' }}>{MONTH_LONG[m.month - 1]}</div>
-           <div style={{ fontWeight: 600 }}>{formatHours(total)}</div>
+           <div style={{ fontWeight: 600 }}>{total || m.episodes + m.movies === 0 ? formatHours(total) : 'no runtime yet'}</div>
            {/* Values lead, series names follow; short line keys instead of boxes */}
            {[
-            ['shows', m.episode_minutes, `${m.episodes} episodes`],
-            ['movies', m.movie_minutes, `${m.movies} movies`],
-           ].map(([key, minutes, count]) => (
+            ['shows', m.episode_minutes, m.episodes, `${m.episodes} ${m.episodes === 1 ? 'episode' : 'episodes'}`],
+            ['movies', m.movie_minutes, m.movies, `${m.movies} ${m.movies === 1 ? 'movie' : 'movies'}`],
+           ].map(([key, minutes, n, count]) => (
             <div key={key as string} className="t-caption" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
              <span style={{ width: 10, height: 2, backgroundColor: `var(--viz-series-${key})` }} />
-             <strong>{formatHours(minutes as number)}</strong>
+             {/* Watched but runtime unknown (not synced): a dash, not a misleading 0h */}
+             <strong>{minutes || !n ? formatHours(minutes as number) : '–'}</strong>
              <span style={{ color: 'var(--colors-text-muted)' }}>{count}</span>
             </div>
            ))}
