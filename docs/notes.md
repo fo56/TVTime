@@ -44,4 +44,4 @@
 - never delete or edit an alembic migration that's already been applied anywhere. add a new one instead (an old one can only go once no database is still on it).
 - small commits named properly: `feat:`, `fix:`, `chore:`, `docs:`
 
-(coding rules for agents live in `.agents/AGENTS.md`.)
+(coding rules for agents live in `AGENTS.md` at the repo root. run `scripts/check.sh` before committing.)

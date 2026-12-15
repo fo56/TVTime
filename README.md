@@ -124,7 +124,10 @@ everything's in `.env` (the launcher creates it on first run). `TMDB_API_KEY` is
 1. fork it
 2. branch off `main` (`feat/whatever`)
 3. commits follow `feat:` / `fix:` / `chore:` — keep them small and actually descriptive
-4. open a pr
+4. run `scripts/check.sh` (typecheck, lint, build, migration check — there's no test suite yet)
+5. open a pr
+
+using an ai agent? it reads `AGENTS.md` (claude code gets it through `CLAUDE.md`) — setup, checks and the rules that are easy to break are all in there.
 
 ## what's not here yet
 - server-side pagination — everything's fetched at once and filtered client-side, fine at personal scale, won't scale past a few thousand titles
