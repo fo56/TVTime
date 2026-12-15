@@ -14,8 +14,8 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MediaModal } from '@/components/media/MediaModal';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
+import { PosterTile } from '@/components/media/PosterTile';
 
-const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
 // Sized so the default 12 tiles fill two even rows of six beside the stats
 // column on a laptop screen, without pushing the second row below the fold.
 const MIN_TILE_WIDTH = '130px';
@@ -50,32 +50,16 @@ export default function RecentlyWatched({ items }: { items: RecentItem[] }) {
    ) : (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_TILE_WIDTH}, 1fr))`, gap: 'var(--spacing-lg)' }}>
      {items.map(item => (
-      <button
+      <PosterTile
        key={`${item.type}-${item.id}`}
-       className="template-card"
-       onClick={() => setSelected({ id: item.id, type: item.type })}
        title={item.title}
-       style={{ border: 'none', textAlign: 'left', overflow: 'hidden', font: 'inherit', color: 'inherit' }}
-      >
-       {item.poster_path ? (
-        // eslint-disable-next-line @next/next/no-img-element -- TMDB posters, same as MediaCard
-        <img src={`${TMDB_POSTER_BASE}${item.poster_path}`} alt={item.title} className="template-card-img" loading="lazy" style={{ display: 'block' }} />
-       ) : (
-        <div className="template-card-img" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-         <span className="t-caption">No Image</span>
-        </div>
-       )}
-       <div style={{ padding: 'var(--spacing-sm) var(--spacing-md) var(--spacing-md)' }}>
-        <div className="t-body-sm" style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-         {item.title}
-        </div>
-        {/* Relative time is computed on the server and again in the browser; a
-            minute's drift between the two is expected, not a real mismatch. */}
-        <div className="t-caption" style={{ color: 'var(--colors-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} suppressHydrationWarning>
-         {item.detail} · {formatRelativeTime(item.watched_at)}
-        </div>
-       </div>
-      </button>
+       poster_path={item.poster_path}
+       onClick={() => setSelected({ id: item.id, type: item.type })}
+       // Relative time is computed on the server and again in the browser; a
+       // minute's drift between the two is expected, not a real mismatch.
+       captionSuppressHydrationWarning
+       caption={<>{item.detail} · {formatRelativeTime(item.watched_at)}</>}
+      />
      ))}
     </div>
    )}
