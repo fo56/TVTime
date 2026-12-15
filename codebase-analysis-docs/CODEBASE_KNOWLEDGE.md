@@ -1014,6 +1014,10 @@ POST   /api/import                         ← multipart (file + reset_db) → {
 
 ```
 GET    /api/dashboard/stats               → {shows, movies, total_episodes_watched, total_movies_watched}
+GET    /api/recap/years?tz=               → [{year, episodes, movies, minutes}]  (years with any watch, newest first)
+GET    /api/recap/{year}?tz=              → {year, timezone, months[12], totals, top_shows, top_movies, top_genres}
+GET    /api/recap/{year}/{month}?tz=      → {year, month, timezone, totals, top_shows, top_movies, top_genres}
+       (recap_service.py: counts watch-log rows, so rewatches count each time; buckets by the browser's IANA time zone, validated against pg_timezone_names, UTC fallback; excludes specials and removed titles; minutes = TMDB runtimes, totals.missing_runtime counts watches with none)
 GET    /api/dashboard/recent?limit=12     → [{type, id, title, poster_path, watched_at, detail}]  (one entry per title, newest watch first, from the watch logs; detail = last episode "S2 E3" or "Movie")
 GET    /api/stats                          → {shows: {...}, episodes: {...}, movies: {...}}
 ```
