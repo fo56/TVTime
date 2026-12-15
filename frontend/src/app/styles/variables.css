@@ -33,6 +33,7 @@
   --accent-yellow-ink: #6b520b;
   --accent-lilac: #cdbdf0;
   --accent-star: #f5c842;
+  --rating-empty: color-mix(in srgb, var(--colors-ink) 12%, transparent);
 
   /* Semantic */
   --colors-semantic-success: var(--accent-green);
@@ -101,10 +102,9 @@
   --glass-bg: rgba(255, 255, 255, 0.84);
   --glass-bg-strong: rgba(255, 255, 255, 0.92);
   --glass-border: rgba(0, 0, 0, 0.07);
-  --glass-highlight: rgba(255, 255, 255, 0.95);
-  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 45%);
+  --glass-highlight: rgba(255, 255, 255, 0.5);
+  --glass-sheen: linear-gradient(transparent, transparent); /* no sheen: plain frosted glass */
   --glass-blur: blur(20px) saturate(170%);
-  --glint: rgba(255, 255, 255, 0.38);
 
   /* Skeleton shimmer */
   --skeleton-base: var(--colors-surface-soft);
@@ -139,9 +139,8 @@
   --glass-bg: rgba(24, 24, 27, 0.82);
   --glass-bg-strong: rgba(20, 20, 23, 0.92);
   --glass-border: rgba(255, 255, 255, 0.09);
-  --glass-highlight: rgba(255, 255, 255, 0.1);
-  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 45%);
-  --glint: rgba(255, 255, 255, 0.22);
+  --glass-highlight: rgba(255, 255, 255, 0.05);
+  --glass-sheen: linear-gradient(transparent, transparent);
   --skeleton-base: #18181b;
   --skeleton-shine: #27272a;
 }

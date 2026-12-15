@@ -70,7 +70,14 @@ def get_stats(db: Session = Depends(get_db)):
         models.Episode.is_watched == False
     ).scalar() or 0
 
+    # Earliest logged watch across shows and movies, so the dashboard can put
+    # the total watch time in context ("about 1h 50m a day since March 2022")
+    first_episode = db.query(func.min(models.EpisodeWatchLog.watched_at)).scalar()
+    first_movie = db.query(func.min(models.MovieWatchLog.watched_at)).scalar()
+    first_watched_at = min((t for t in (first_episode, first_movie) if t is not None), default=None)
+
     return {
+        "first_watched_at": first_watched_at.isoformat() if first_watched_at else None,
         "shows": {
             "total": total_shows,
             "up_to_date": show_counts.get("up_to_date", 0),

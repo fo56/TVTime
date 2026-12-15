@@ -106,32 +106,6 @@
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(0, 0, 0, 0.06));
 }
 
-/* Glint across primary buttons on hover */
-.btn-primary {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
-  transform: translateX(-120%);
-}
-
-[data-theme='dark'] .btn-primary::after {
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%);
-}
-
-/* Hover-only: on touch screens a tap would leave it stuck on */
-@media (hover: hover) {
-  .btn-primary:hover::after {
-    transform: translateX(120%);
-    transition: transform 700ms var(--ease-in-out);
-  }
-}
 
 .btn-primary:hover {
   opacity: 0.88;
@@ -579,7 +553,7 @@
   }
 }
 
-/* Glass edge on every poster: a thin light rim and a soft sheen from the top */
+/* Hairline edge so posters don't bleed into the background */
 .poster-frame::before {
   content: '';
   position: absolute;
@@ -587,28 +561,7 @@
   z-index: 1;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 35%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-/* Glint: a streak of light sweeps across the poster on hover */
-.poster-frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 35%, var(--glint) 48%, transparent 62%);
-  transform: translateX(-110%);
-  transition: transform 0s;
-}
-
-/* Hover-only: on touch screens a tap would leave it stuck on */
-@media (hover: hover) {
-  .template-card:hover .poster-frame::after {
-    transform: translateX(110%);
-    transition: transform 800ms var(--ease-in-out);
-  }
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.12);
 }
 
 .poster-frame .card-badge,
@@ -1299,4 +1252,60 @@ textarea.panel:focus {
 [data-theme='dark'] .recap-viz {
   --viz-series-shows: #a9cbf2;
   --viz-series-movies: #f6b894;
+}
+
+/* Rating card under the poster in the details view */
+.rating-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-top: var(--spacing-xs);
+}
+
+.rating-card .rating-stars {
+  justify-content: space-between;
+}
+
+.rating-star {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  flex: 0 0 auto;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.rating-star[data-hover] {
+  transform: scale(1.12);
+}
+
+button.rating-star:active {
+  transform: scale(0.92);
+}
+
+/* Tick box inside toggle menus (Add to list) */
+.menu-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: var(--rounded-xs);
+  border: 1px solid var(--colors-hairline);
+  color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.menu-check[data-on] {
+  background-color: var(--colors-ink);
+  border-color: var(--colors-ink);
+  color: var(--colors-canvas);
+}
+
+/* Menu items: keyboard focus looks like hover */
+.menu-item:focus-visible {
+  outline: none;
+  background-color: var(--colors-surface-soft);
 }

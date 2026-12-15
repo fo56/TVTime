@@ -45,3 +45,33 @@ export function formatHours(minutes: number): string {
  if (hours >= DROP_MINUTES_AFTER_HOURS || mins === 0) return `${hours.toLocaleString()}h`;
  return `${hours}h ${mins}m`;
 }
+
+/**
+ * One concrete number for a watch-time total, in the unit people picture best:
+ * "45 minutes", "30 hours", "88 days". Months and years are left out on
+ * purpose: "2 months 28 days 4 hours" is precise but hard to picture.
+ */
+export function formatDuration(minutes: number): string {
+ const MINS_IN_HOUR = 60;
+ const MINS_IN_DAY = MINS_IN_HOUR * 24;
+ if (!minutes || minutes < MINS_IN_HOUR) return `${Math.round(minutes || 0)} min`;
+ if (minutes < 2 * MINS_IN_DAY) {
+  const hours = Math.round(minutes / MINS_IN_HOUR);
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+ }
+ const days = Math.round(minutes / MINS_IN_DAY);
+ return `${days.toLocaleString()} days`;
+}
+
+/** Whole days between an ISO date and now, at least 1. */
+export function daysSince(iso: string | null | undefined): number | null {
+ if (!iso) return null;
+ const start = new Date(iso).getTime();
+ if (Number.isNaN(start)) return null;
+ return Math.max(1, (Date.now() - start) / 86_400_000);
+}
+
+/** "Mar 2022" */
+export function formatMonthYear(iso: string): string {
+ return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}

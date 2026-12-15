@@ -1,12 +1,13 @@
 import toast from 'react-hot-toast';
 import React from 'react';
-import { Heart, CheckCircle2, Trash2, ExternalLink, Circle, Edit2, ListPlus } from 'lucide-react';
+import { Heart, CheckCircle2, Trash2, ExternalLink, Circle, Edit2 } from 'lucide-react';
 import { confirmAlert } from 'react-confirm-alert';
 import 'react-confirm-alert/src/react-confirm-alert.css';
 import { ShowDetail, MovieDetail } from '@/types/media';
 import { FadeImage } from './FadeImage';
 import RatingStars from './RatingStars';
 import FitRow from '@/components/ui/FitRow';
+import AddToListMenu from '@/components/lists/AddToListMenu';
 import { useLists } from '@/hooks/useLists';
 
 interface MediaDetailsHeaderProps {
@@ -22,19 +23,6 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
   const [reviewDraft, setReviewDraft] = React.useState(details.user_comment || '');
   
   const { lists, addToList, removeFromList } = useLists();
-  const [showListMenu, setShowListMenu] = React.useState(false);
-  const listMenuRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (listMenuRef.current && !listMenuRef.current.contains(event.target as Node)) {
-        setShowListMenu(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [listMenuRef]);
-
   const toggleList = (listId: number) => {
     const isInList = details.lists?.some(l => l.id === listId);
     if (isInList) {
@@ -250,18 +238,20 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
             <span className="t-caption">No Image</span>
           </div>
         )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)', width: '100%', padding: '0 4px', marginTop: 'var(--spacing-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>RATING</h3>
-              <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>
-                {details.user_rating ? (details.user_rating).toFixed(1) : '—'}
-              </span>
-            </div>
+        <div className="panel rating-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>
+              {type === 'show' ? 'Your average' : 'Your rating'}
+            </span>
+            <span style={{ fontSize: 'var(--typography-headline)', fontWeight: 300, lineHeight: 1 }}>
+              {details.user_rating ? details.user_rating.toFixed(1) : '–'}
+              <span style={{ fontSize: 'var(--typography-body-sm)', color: 'var(--colors-text-muted)' }}> / 5</span>
+            </span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <RatingStars rating={details.user_rating ? details.user_rating : null} onRate={handleRate} size={28} readonly={type === 'show'} hideValue={true} gap={6} />
-          </div>
+          <RatingStars rating={details.user_rating ? details.user_rating : null} onRate={handleRate} size={26} readonly={type === 'show'} hideValue={true} gap={6} />
+          {type === 'show' && (
+            <span className="t-micro" style={{ color: 'var(--colors-text-muted)' }}>From your episode ratings</span>
+          )}
         </div>
       </div>
 
@@ -277,28 +267,7 @@ export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: M
             <button onClick={toggleFavorite} title="Favorite" className={`pricing-tab chip-action ${details.is_favorite ? 'pricing-tab-selected' : ''}`}>
               <Heart size={14} fill={details.is_favorite ? 'var(--accent-pink)' : 'none'} color={details.is_favorite ? 'var(--accent-pink)' : 'currentColor'} /><span className="fit-label">Favorite</span>
             </button>
-            <div style={{ position: 'relative' }} ref={listMenuRef}>
-              <button onClick={() => setShowListMenu(!showListMenu)} title="Add to List" className="pricing-tab chip-action">
-                <ListPlus size={14} /><span className="fit-label">Add to List</span>
-              </button>
-              {showListMenu && (
-                <div className="popover" style={{ position: 'absolute', top: '100%', left: 0, marginTop: '6px', borderRadius: 'var(--rounded-md)', padding: 'var(--spacing-xs)', zIndex: 10, minWidth: '180px', transformOrigin: 'top left' }}>
-                  {lists.length === 0 ? (
-                    <div className="t-caption" style={{ padding: '8px', color: 'var(--colors-text-muted)' }}>No lists yet</div>
-                  ) : (
-                    lists.map(list => {
-                      const isSelected = details.lists?.some(l => l.id === list.id);
-                      return (
-                        <label key={list.id} className="menu-item">
-                          <input type="checkbox" checked={isSelected || false} onChange={() => toggleList(list.id)} style={{ accentColor: 'var(--colors-primary)' }} />
-                          <span>{list.name}</span>
-                        </label>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
+            <AddToListMenu lists={lists} checked={(details.lists || []).map(l => l.id)} onPick={toggleList} />
             {type === 'show' && ['continuing', 'stopped', 'up_to_date'].includes((details as ShowDetail).status || '') && (
               <button onClick={toggleStatus} title={(details as ShowDetail).status === 'stopped' ? 'Resume' : 'Stop'} className="pricing-tab chip-action">
                 {(details as ShowDetail).status === 'stopped' ? (

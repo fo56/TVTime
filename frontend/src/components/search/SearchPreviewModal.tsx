@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { SearchResult } from './SearchBar'; 
 import { useLists } from '@/hooks/useLists';
 import toast from 'react-hot-toast';
 import { usePresence } from '@/hooks/usePresence';
 import { FadeImage } from '@/components/media/FadeImage';
 import FitRow from '@/components/ui/FitRow';
+import AddToListMenu from '@/components/lists/AddToListMenu';
 
 interface SearchPreviewModalProps {
     /** false plays the exit animation, then unmounts */
@@ -122,27 +123,7 @@ export default function SearchPreviewModal({ isOpen = true, previewMedia, onClos
                             </button>
 
                             {lists.length > 0 && (
-                                <div style={{ position: 'relative' }}>
-                                    <select 
-                                        className="btn btn-outline" 
-                                        style={{ appearance: 'none', paddingRight: '32px', backgroundColor: 'var(--colors-surface)' }}
-                                        onChange={(e) => {
-                                            if (e.target.value) {
-                                                handleAddToList(Number(e.target.value));
-                                                e.target.value = ""; // reset select
-                                            }
-                                        }}
-                                        disabled={isAddingToList || isAdding}
-                                    >
-                                        <option value="">Add to List...</option>
-                                        {lists.map(list => (
-                                            <option key={list.id} value={list.id}>{list.name}</option>
-                                        ))}
-                                    </select>
-                                    <div style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--colors-text-muted)' }}>
-                                        <Plus size={16} />
-                                    </div>
-                                </div>
+                                <AddToListMenu variant="button" lists={lists} onPick={handleAddToList} disabled={isAddingToList || isAdding} />
                             )}
                         </FitRow>
                     </div>

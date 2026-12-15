@@ -24,12 +24,15 @@ export interface SearchResult {
  in_library: boolean;
 }
 import { useModalTarget } from '@/hooks/useModalTarget';
+import { usePresence } from '@/hooks/usePresence';
 
 export default function SearchBar() {
  const [query, setQuery] = useState('');
  const [results, setResults] = useState<SearchResult[]>([]);
  const [isSearching, setIsSearching] = useState(false);
  const [isOpen, setIsOpen] = useState(false);
+ // Results fade out on close instead of vanishing
+ const dropdown = usePresence(isOpen && results.length > 0, 120);
  const wrapperRef = useRef<HTMLDivElement>(null);
  
  const [addingIds, setAddingIds] = useState<Set<number>>(new Set());
@@ -183,8 +186,9 @@ export default function SearchBar() {
      ) : null}
     </div>
 
-   {isOpen && results.length > 0 && (
+   {dropdown.mounted && results.length > 0 && (
     <SearchResultsDropdown 
+     closing={dropdown.closing}
      results={results}
      addingIds={addingIds}
      onAdd={handleAdd}

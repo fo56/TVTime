@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Settings, Download, Upload, RefreshCw } from 'lucide-react';
 import { confirmAlert } from 'react-confirm-alert';
 import 'react-confirm-alert/src/react-confirm-alert.css';
 import toast from 'react-hot-toast';
 import SettingsMenuItem from './SettingsMenuItem';
 import { usePresence } from '@/hooks/usePresence';
+import { useMenuKeys } from '@/hooks/useMenuKeys';
 
 export default function SettingsDropdown() {
  const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +17,10 @@ export default function SettingsDropdown() {
  const dropdownRef = useRef<HTMLDivElement>(null);
  const fileInputRef = useRef<HTMLInputElement>(null);
  const menu = usePresence(isOpen, 120);
+ const triggerRef = useRef<HTMLButtonElement>(null);
+ const menuRef = useRef<HTMLDivElement>(null);
+ const close = useCallback(() => setIsOpen(false), []);
+ useMenuKeys(isOpen, menuRef, triggerRef, close);
 
  useEffect(() => {
   const handleClickOutside = (event: MouseEvent) => {
@@ -23,15 +28,8 @@ export default function SettingsDropdown() {
     setIsOpen(false);
    }
   };
-  const handleKey = (event: KeyboardEvent) => {
-   if (event.key === 'Escape') setIsOpen(false);
-  };
   document.addEventListener('mousedown', handleClickOutside);
-  document.addEventListener('keydown', handleKey);
-  return () => {
-   document.removeEventListener('mousedown', handleClickOutside);
-   document.removeEventListener('keydown', handleKey);
-  };
+  return () => document.removeEventListener('mousedown', handleClickOutside);
  }, []);
 
  const handleImportClick = () => {
@@ -171,8 +169,10 @@ export default function SettingsDropdown() {
  return (
   <div className="dropdown-container" ref={dropdownRef} style={{ position: 'relative' }}>
    <button 
+    ref={triggerRef}
     className="btn-icon-circular" 
     onClick={() => setIsOpen(!isOpen)}
+    aria-haspopup="menu"
     aria-label="Settings"
     aria-expanded={isOpen}
     style={{ backgroundColor: isOpen ? 'var(--colors-surface-soft)' : undefined }}
@@ -189,7 +189,7 @@ export default function SettingsDropdown() {
    />
 
    {menu.mounted && (
-    <div className="popover" data-closing={menu.closing} style={{ 
+    <div ref={menuRef} role="menu" className="popover" data-closing={menu.closing} style={{ 
      position: 'absolute', 
      top: '100%', 
      right: 0, 

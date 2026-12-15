@@ -7,87 +7,65 @@ interface RatingStarsProps {
  readonly?: boolean;
  size?: number;
  activeColor?: string;
+ /** Colour of unrated stars; defaults to a soft tint of the text colour */
  outlineColor?: string;
  hideValue?: boolean;
  gap?: number;
 }
 
+/**
+ * Five solid stars: rated ones in the pastel star colour, the rest as soft
+ * grey shapes (no outlines). Hovering previews a rating; clicking the current
+ * rating again clears it. Each star is a button, so ratings work by keyboard.
+ */
 export default function RatingStars({ rating, onRate, readonly = false, hideValue = false, gap = 4, size = 18, activeColor = 'var(--accent-star)', outlineColor }: RatingStarsProps) {
  const [hoverRating, setHoverRating] = useState<number | null>(null);
-
  const currentRating = hoverRating !== null ? hoverRating : (rating || 0);
+ const emptyColor = outlineColor || 'var(--rating-empty)';
 
  return (
   <div
-   style={{
-    display: 'flex',
-    gap: `${gap}px`,
-    alignItems: 'center',
-    cursor: readonly ? 'default' : 'pointer'
-   }}
+   className="rating-stars"
+   role={readonly ? 'img' : 'group'}
+   aria-label={readonly ? `Rated ${rating ? rating.toFixed(1) : 'none'} out of 5` : 'Rate out of 5'}
+   style={{ display: 'flex', gap: `${gap}px`, alignItems: 'center' }}
    onMouseLeave={() => !readonly && setHoverRating(null)}
   >
    {[1, 2, 3, 4, 5].map((star) => {
-    const isFullyFilled = star <= Math.floor(currentRating);
-    const isPartiallyFilled = star === Math.ceil(currentRating) && (currentRating % 1) !== 0;
-    const fillPercentage = isPartiallyFilled ? (currentRating % 1) * 100 : 0;
-    const isHoveredOrFilled = star <= Math.ceil(currentRating);
+    const fill = Math.max(0, Math.min(1, currentRating - (star - 1)));
+    const Tag = readonly ? 'span' : 'button';
 
     return (
-     <div
+     <Tag
       key={star}
-      style={{
-       position: 'relative',
-       width: size,
-       height: size,
-       transition: 'transform 0.2s ease',
-       transform: isHoveredOrFilled ? 'scale(1.1)' : 'scale(1)'
-      }}
-      onMouseEnter={() => !readonly && setHoverRating(star)}
-      onClick={(e) => {
-       e.stopPropagation();
-       if (!readonly && onRate) {
+      className="rating-star"
+      data-hover={!readonly && hoverRating === star ? '' : undefined}
+      {...(!readonly && {
+       type: 'button' as const,
+       'aria-label': `${star} star${star === 1 ? '' : 's'}`,
+       'aria-pressed': rating === star,
+       onMouseEnter: () => setHoverRating(star),
+       onFocus: () => setHoverRating(star),
+       onBlur: () => setHoverRating(null),
+       onClick: (e: React.MouseEvent) => {
+        e.stopPropagation();
         onRate(rating === star ? 0 : star);
         setHoverRating(null);
-       }
-      }}
+       },
+      })}
+      style={{ position: 'relative', width: size, height: size, cursor: readonly ? 'default' : 'pointer' }}
      >
-      <Star
-       size={size}
-       fill="none"
-       strokeWidth={outlineColor ? 1 : 2}
-       style={{
-        color: outlineColor || 'var(--colors-text-muted)',
-        position: 'absolute',
-        top: 0,
-        left: 0
-       }}
-      />
-      {(isFullyFilled || isPartiallyFilled) && (
-       <div style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: isFullyFilled ? '100%' : `${fillPercentage}%`,
-        height: '100%',
-        overflow: 'hidden'
-       }}>
-        <Star
-         size={size}
-         fill={activeColor}
-         strokeWidth={outlineColor ? 1 : 2}
-         style={{
-          color: activeColor,
-          minWidth: size
-         }}
-        />
-       </div>
+      <Star size={size} fill={emptyColor} color={emptyColor} strokeWidth={1.5} strokeLinejoin="round" style={{ position: 'absolute', inset: 0 }} />
+      {fill > 0 && (
+       <span style={{ position: 'absolute', inset: 0, width: `${fill * 100}%`, overflow: 'hidden' }}>
+        <Star size={size} fill={activeColor} color={activeColor} strokeWidth={1.5} strokeLinejoin="round" style={{ minWidth: size }} />
+       </span>
       )}
-     </div>
+     </Tag>
     );
    })}
    {rating != null && readonly && !hideValue && (
-    <span style={{ marginLeft: '8px', color: 'var(--colors-text-muted)', fontSize: `${Math.max(12, size * 0.7)}px`, fontWeight: 'bold', fontFamily: 'var(--font-sans)' }}>
+    <span style={{ marginLeft: '8px', color: 'var(--colors-text-muted)', fontSize: `${Math.max(12, size * 0.7)}px`, fontWeight: 500 }}>
      {rating.toFixed(1)}
     </span>
    )}
