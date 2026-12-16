@@ -38,8 +38,7 @@ export default function RecentReel({ items, onOpen }: { items: RecentItem[]; onO
 
  // Lay the items out on a two-row loop and move them along it every frame.
  // Half the loop is one row: the visible width plus one card's room at each
- // end, where the turn happens out of sight. With few items they spread out
- // to fill both rows.
+ // end, where the turn happens out of sight.
  useEffect(() => {
   if (reducedMotion) return;
   const reel = reelRef.current;
@@ -55,7 +54,9 @@ export default function RecentReel({ items, onOpen }: { items: RecentItem[]; onO
    rowY = first.offsetHeight + (parseFloat(getComputedStyle(reel).rowGap) || 0);
    half = width + 2 * pitch;
    loop = Math.max(els.length * pitch, 2 * half);
-   spacing = loop / els.length;
+   // Always one gap between posters, the same as between the rows; with
+   // few titles the loop just has an empty stretch instead of wide gaps
+   spacing = pitch;
   };
   measure();
   const ro = new ResizeObserver(measure);
