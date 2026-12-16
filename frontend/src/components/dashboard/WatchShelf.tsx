@@ -1,8 +1,10 @@
 'use client';
 
 /**
- * Dashboard poster panel with three tabs: Recently watched (GET
- * /api/dashboard/recent), Watching and Upcoming (GET /api/shows/dashboard).
+ * Dashboard poster panel with three tabs: Watching (a drifting carousel, see
+ * WatchingCarousel), Recently watched (GET /api/dashboard/recent) and
+ * Upcoming (GET /api/shows/dashboard). Watching opens first when there's
+ * anything in it, so the dashboard greets you with what you're in the middle of.
  * The page fetches all three on the server and passes them in; this component
  * only switches between them and opens the usual media modal on click.
  *
@@ -16,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import { useModalTarget } from '@/hooks/useModalTarget';
 import { MediaModal } from '@/components/media/MediaModal';
 import { PosterTile } from '@/components/media/PosterTile';
+import WatchingCarousel from './WatchingCarousel';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 import type { MediaType } from '@/types/media';
 
@@ -44,8 +47,8 @@ export interface DashboardShows {
 type TabKey = 'recent' | 'watching' | 'upcoming';
 
 const TABS: { key: TabKey; label: string; empty: string }[] = [
- { key: 'recent', label: 'Recently watched', empty: 'nothing yet. mark an episode or movie as watched and it shows up here.' },
  { key: 'watching', label: 'Watching', empty: 'no shows in progress. start one and it shows up here.' },
+ { key: 'recent', label: 'Recently watched', empty: 'nothing yet. mark an episode or movie as watched and it shows up here.' },
  { key: 'upcoming', label: 'Upcoming', empty: 'nothing to wait for. shows you are caught up on with new episodes coming show up here.' },
 ];
 
@@ -58,7 +61,7 @@ function progressCaption(show: ShelfShow): string {
 export default function WatchShelf({ recent, shows }: { recent: RecentItem[]; shows: DashboardShows }) {
  const router = useRouter();
  const modal = useModalTarget<{ id: number; type: MediaType }>();
- const [tab, setTab] = useState<TabKey>('recent');
+ const [tab, setTab] = useState<TabKey>(shows.currently_watching.length > 0 ? 'watching' : 'recent');
 
  useEffect(() => {
   const handleUpdate = () => router.refresh();
@@ -72,7 +75,6 @@ export default function WatchShelf({ recent, shows }: { recent: RecentItem[]; sh
   upcoming: shows.upcoming.length,
  };
  const current = TABS.find(t => t.key === tab)!;
- const showList = tab === 'watching' ? shows.currently_watching : shows.upcoming;
 
  return (
   <section className="recent-section" aria-label="Your shows and movies">
@@ -97,6 +99,8 @@ export default function WatchShelf({ recent, shows }: { recent: RecentItem[]; sh
    <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-tab-${tab}`} className="shelf-panel">
     {counts[tab] === 0 ? (
      <p className="t-body muted shelf-empty">{current.empty}</p>
+    ) : tab === 'watching' ? (
+     <WatchingCarousel shows={shows.currently_watching} onOpen={id => modal.show({ id, type: 'show' })} />
     ) : (
      <div className="recent-scroll">
       <div className="shelf-grid">
@@ -113,7 +117,7 @@ export default function WatchShelf({ recent, shows }: { recent: RecentItem[]; sh
           caption={<>{item.detail} · {formatRelativeTime(item.watched_at)}</>}
          />
         ))
-        : showList.map(show => (
+        : shows.upcoming.map(show => (
          <PosterTile
           key={show.id}
           title={show.title}

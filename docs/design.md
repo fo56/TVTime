@@ -101,6 +101,11 @@ the red for error text: `#c24d4d` in light, the red pastel `#f6b8b8` in dark.
 - **Motion:** every transition uses `--duration-fast` (120ms, hovers),
   `--duration-base` (200ms, most things) or `--duration-slow` (320ms, page
   transitions, poster fade-in, rise-in), with `--ease-out` or `--ease-in-out`.
+  `--duration-flip` (600ms) is only for the dashboard stat cards turning over.
+- **Moving content:** the dashboard has the only looping motion (the Watching
+  carousel and the stat cards' idle wobble). Anything that loops stops on hover
+  or focus, has a way to stop it for good, and is off under
+  `prefers-reduced-motion` (`hooks/useReducedMotion.ts` for JS, a media query for CSS).
 - **Loading:** skeletons shimmer between `--skeleton-base` and `--skeleton-shine`
   (`components/skeletons/Skeletons.tsx` and `app/loading.tsx`), not spinners.
 
