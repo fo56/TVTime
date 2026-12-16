@@ -1,6 +1,6 @@
 # TVTime — Codebase Knowledge Document
 
-> **Generated:** 2026-08-25  
+> **Generated:** 2026-08-25, file map and migrations re-checked against the code 2026-12-16  
 > **Scope:** Complete brain dump — architecture, features, data flow, gotchas, and full technical reference.  
 > **Audience:** Any LLM or developer implementing features, fixing bugs, or refactoring safely.
 
@@ -138,19 +138,23 @@ tvtime/
 │   ├── schemas.py                 # Pydantic request/response models
 │   ├── db/
 │   │   ├── database.py            # Engine, SessionLocal, get_db dependency
-│   │   └── models.py             # 16-table SQLAlchemy ORM schema
+│   │   └── models.py             # 12 tables + 2 genre association tables
 │   ├── routers/
 │   │   ├── shows.py              # /api/shows endpoints + /api/episodes endpoints
 │   │   ├── movies.py             # /api/movies endpoints
-│   │   ├── dashboard.py          # /api/dashboard/stats
+│   │   ├── dashboard.py          # /api/dashboard/stats, /api/dashboard/recent
 │   │   ├── library.py            # /api/library (search/local, search/tmdb, add, sync-all, sync-status, refresh-failed)
 │   │   ├── export.py             # /api/export + /api/import
 │   │   ├── stats.py              # /api/stats (detailed statistics)
-│   │   └── lists.py              # /api/lists endpoints
+│   │   ├── lists.py              # /api/lists endpoints
+│   │   └── recap.py              # /api/recap/years, /{year}, /{year}/{month}
 │   └── services/
 │       ├── shows_service.py      # Show CRUD, episode/season watch toggling, status auto-update
 │       ├── movies_service.py     # Movie CRUD, watch toggling, favorites
 │       ├── library_service.py    # TMDB search, add-to-library, background sync orchestration
+│       ├── dashboard_service.py  # Dashboard stats and recently watched
+│       ├── recap_service.py      # Yearly / monthly recap from the watch logs, in the browser's time zone
+│       ├── activity.py           # last_activity_at (later of added / last watched) for "Recent activity" sort
 │       ├── import_service.py     # TVTime JSON/ZIP/CSV import pipeline
 │       ├── tmdb_client.py        # httpx client factory + TMDB endpoint wrappers (genres, /find, search)
 │       ├── tmdb_mapper.py        # Maps TMDB API JSON → SQLAlchemy model fields
@@ -159,8 +163,7 @@ tvtime/
 ├── alembic/                       # Database migrations
 │   ├── env.py                    # Alembic environment (loads .env, sets target_metadata)
 │   └── versions/
-│       ├── 5f67dfe889e1_full_schema_consolidation.py   # Initial 16-table schema
-│       └── c79c14d48efb_remove_watch_later_from_shows_status.py
+│       └── *.py                  # 6 revisions, see "Migration History" below
 │
 ├── frontend/                      # Next.js 16 frontend
 │   ├── src/
@@ -171,6 +174,11 @@ tvtime/
 │   │   │   ├── shows/page.tsx    # Shows library (server shell around LibraryPage)
 │   │   │   ├── movies/page.tsx   # Movies library (server shell around LibraryPage)
 │   │   │   ├── lists/page.tsx    # Lists view (client component)
+│   │   │   ├── recap/page.tsx    # Recap: year picker, monthly chart + table, highlights
+│   │   │   ├── loading.tsx       # Skeleton shown while a page loads
+│   │   │   ├── template.tsx      # Re-created per navigation so the page-enter animation plays
+│   │   │   ├── error.tsx         # Error boundary page
+│   │   │   ├── manifest.ts       # PWA manifest (installable app)
 │   │   │   └── styles/
 │   │   │       ├── variables.css         # Design tokens (colors, spacing, typography, radii)
 │   │   │       ├── typography.css        # Typography utility classes
@@ -197,6 +205,16 @@ tvtime/
 │   │   │   │   ├── SearchBar.tsx          # Global TMDB search with debounce
 │   │   │   │   ├── SearchResultsDropdown.tsx  # Dropdown list of search results
 │   │   │   │   └── SearchPreviewModal.tsx     # Preview modal for items not yet in library
+│   │   │   ├── nav/
+│   │   │   │   ├── NavLinks.tsx           # Page links with the sliding indicator
+│   │   │   │   └── RouteProgress.tsx      # Thin progress bar while the next page loads
+│   │   │   ├── skeletons/
+│   │   │   │   └── Skeletons.tsx          # Skeleton blocks and poster grid placeholders
+│   │   │   ├── recap/
+│   │   │   │   ├── RecapStatTiles.tsx     # Year headline: hours, episodes, shows, movies, rewatches
+│   │   │   │   ├── MonthlyChart.tsx       # Bars per month (pick a month)
+│   │   │   │   ├── MonthTable.tsx         # Same data as a table
+│   │   │   │   └── RecapHighlights.tsx    # Top shows, movies, genres
 │   │   │   ├── dashboard/
 │   │   │   │   ├── WatchShelf.tsx             # Recently watched / Watching / Upcoming tabs
 │   │   │   │   ├── TimeSpent.tsx              # Watch time block (hint to sync when runtimes are missing)
@@ -224,22 +242,35 @@ tvtime/
 │   │   │   ├── useLibrary.ts     # Shows/movies fetch, filters + sort kept in the URL
 │   │   │   ├── useEpisodeActions.ts # Watch / unwatch / rewatch / up-to-here / rate for an open show
 │   │   │   ├── useSyncStatus.ts  # Polls /library/sync-status while a sync runs
-│   │   │   └── useLists.ts       # List data fetching and mutations (with undo restore)
+│   │   │   ├── useLists.ts       # List data fetching and mutations (with undo restore)
+│   │   │   ├── useRecap.ts       # Recap years / year / month fetches
+│   │   │   ├── useMenuKeys.ts    # Arrow / Enter / Escape keys for popover menus
+│   │   │   ├── useModalTarget.ts # Keeps a modal's content while it animates out
+│   │   │   └── usePresence.ts    # Delays unmount for exit animations
 │   │   ├── types/
-│   │   │   └── media.ts          # TypeScript interfaces (Show, Movie, Episode, Season, etc.)
+│   │   │   ├── media.ts          # TypeScript interfaces (Show, Movie, Episode, Season, etc.)
+│   │   │   └── recap.ts          # Recap API response types
 │   │   └── utils/
 │   │       ├── api.ts            # api() fetch helper, ApiError, notifyLibraryUpdated()
 │   │       ├── labels.ts         # The one name for every status, filter and action
 │   │       ├── dates.ts          # Date-only parsing (no off-by-one day)
-│   │       └── formatTime.ts     # Converts minutes → human-readable duration strings
+│   │       ├── formatTime.ts     # Converts minutes → human-readable duration strings
+│   │       ├── formatRelativeTime.ts # "2 days ago"
+│   │       └── serverApiUrl.ts   # API URL for server components (docker network vs localhost)
 │   ├── package.json
 │   └── next.config.ts
 │
-├── gdpr/                          # Raw GDPR export CSV files (62 files from TVTime)
-├── export/                        # Sample exported JSON files
+├── gdpr/                          # (gitignored, local only) raw TVTime GDPR export CSVs
+├── export/                        # (gitignored, local only) exported JSON backups
 ├── docs/
-│   ├── design.md                 # Design system specification (colors, typography, spacing)
-│   └── notes.md                  # Development notes
+│   ├── design.md                 # Design tokens, palette rule, consistency rules
+│   ├── development.md            # Dev setup, env vars, checks, recipes
+│   ├── troubleshooting.md        # Common failures and fixes
+│   ├── user-guide.md             # Every page, for people using the app
+│   └── notes.md                  # Open bugs, ideas, pre-commit checklist
+├── scripts/check.sh               # Every check: backend import, alembic check, typecheck, lint, build
+├── .github/workflows/checks.yml   # CI: runs scripts/check.sh on every push and PR
+├── AGENTS.md / CLAUDE.md          # Guide for AI coding agents (CLAUDE.md imports AGENTS.md)
 ├── previews/                      # Screenshot images for README
 │
 ├── docker-compose.yml             # db + api + web containers
@@ -280,7 +311,7 @@ erDiagram
 
 ### Table Definitions
 
-**File:** `app/db/models.py` (286 lines, 16 tables + 2 association tables)
+**File:** `app/db/models.py` (12 tables + 2 genre association tables)
 
 #### Core Content Tables
 
@@ -331,7 +362,7 @@ erDiagram
 
 | Revision | Description |
 |---|---|
-| `5f67dfe889e1` (initial) | Full 16-table schema consolidation — creates all tables, indexes, and constraints |
+| `5f67dfe889e1` (initial) | Full schema consolidation (16 tables at the time; the reactions tables were dropped later) — creates all tables, indexes, and constraints |
 | `c79c14d48efb` | Removes `watch_later` from the show status CHECK constraint |
 | `19a5b443eadb` | Adds `updated_at` to `shows`/`movies` and the named CHECK constraints on comments, watch logs and list items |
 | `a3d9e1f40b7c` | Adds `lists.custom_order` (backfilled by id) and the missing FK indexes declared with `index=True` in models. Idempotent — skips anything that already exists |
