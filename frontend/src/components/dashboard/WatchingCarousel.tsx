@@ -38,7 +38,9 @@ function CarouselCard({ show, onOpen, hidden }: { show: ShelfShow; onOpen: () =>
   <li className="carousel-item">
    <button type="button" className="template-card carousel-card" onClick={onOpen} title={show.title} tabIndex={hidden ? -1 : undefined}>
     <div className="poster-frame">
-     <Poster path={show.poster_path} title={show.title} />
+     {/* Eager: lazy images only start loading as they slide into view, so
+         posters would pop in one by one mid-drift */}
+     <Poster path={show.poster_path} title={show.title} size="carousel" eager />
     </div>
     <div className="template-card-body">
      <div className="template-card-title carousel-card-title">{show.title}</div>

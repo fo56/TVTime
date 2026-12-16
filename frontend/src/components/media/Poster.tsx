@@ -18,6 +18,8 @@ const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/';
 const SIZES = {
  thumb: { src: 'w92', srcSet: ['w92 92w', 'w185 185w'], sizes: '48px' },
  card: { src: 'w185', srcSet: ['w185 185w', 'w342 342w'], sizes: '(max-width: 599px) 30vw, 160px' },
+ // Dashboard Watching carousel: up to 230px wide beside the stats, 128px on phones
+ carousel: { src: 'w342', srcSet: ['w185 185w', 'w342 342w', 'w500 500w'], sizes: '(max-width: 959px) 128px, 230px' },
  detail: { src: 'w342', srcSet: ['w342 342w', 'w500 500w', 'w780 780w'], sizes: '(max-width: 767px) 120px, 300px' },
 } as const;
 
