@@ -14,10 +14,14 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
     Uses database grouping for efficiency rather than looping over episodes.
 
     full_watches = how many times the *whole* show has been watched: the lowest
-    watched_count across its episodes. NOTE: this used to be the highest count,
-    so rewatching a single episode flagged a half-watched show as "rewatched"
-    (x2 badge, Rewatched filter). Episodes dated in the future are skipped so an
-    announced new season doesn't reset a finished rewatch to 0.
+    watched_count across its episodes. It drives the xN poster badge, so a show
+    only gets "x2" once every aired episode has been watched twice. Episodes
+    dated in the future are skipped so an announced new season doesn't reset a
+    finished rewatch to 0.
+
+    is_rewatched = at least one episode has been watched more than once (highest
+    watched_count > 1). It drives the Rewatched filter, which should list a show
+    as soon as any episode of it is rewatched, not only after a full rewatch.
     """
     today = date.today()
     aired_or_undated = or_(models.Episode.air_date == None, models.Episode.air_date <= today)
@@ -26,6 +30,7 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
         func.count(models.Episode.id).label("total"),
         func.sum(case((models.Episode.is_watched == True, 1), else_=0)).label("watched"),
         func.min(case((aired_or_undated, models.Episode.watched_count), else_=None)).label("full_watches"),
+        func.max(models.Episode.watched_count).label("max_watches"),
         func.avg(models.EpisodeRating.rating_value).label("avg_rating")
     ).select_from(models.Season).join(models.Episode, models.Season.id == models.Episode.season_id).outerjoin(models.EpisodeRating, models.Episode.id == models.EpisodeRating.episode_id) \
      .filter(
@@ -38,7 +43,7 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
         s.show_id: {
             "total": s.total, 
             "watched": s.watched or 0,
-            "is_rewatched": (s.full_watches or 0) > 1,
+            "is_rewatched": (s.max_watches or 0) > 1,
             "full_watches": s.full_watches or 0,
             "user_rating": float(s.avg_rating) if s.avg_rating else None
         } for s in stats

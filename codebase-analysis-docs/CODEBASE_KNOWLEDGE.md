@@ -399,7 +399,7 @@ erDiagram
 
 #### Key Business Logic
 
-**`_get_show_stats(db, show_ids)`** — Batch-computes episode statistics for a list of shows using a single grouped query. Excludes specials (`is_special=False`). Returns per-show: `total`, `watched`, `is_rewatched`, `max_watched`, `user_rating` (average of all episode ratings).
+**`_get_show_stats(db, show_ids)`** — Batch-computes episode statistics for a list of shows using a single grouped query. Excludes specials (`is_special=False`). Returns per-show: `total`, `watched`, `is_rewatched` (any non-special episode watched more than once; drives the Rewatched filter), `full_watches` (lowest `watched_count` across aired non-special episodes, i.e. complete watch-throughs; sent as `watched_count` and drives the xN poster badge), `user_rating` (average of all episode ratings).
 
 **`_update_show_status(show_id, db)`** — Auto-transitions show status after watch events:
 - All episodes watched → `up_to_date`
