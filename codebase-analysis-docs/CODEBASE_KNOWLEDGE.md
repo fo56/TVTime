@@ -216,7 +216,9 @@ tvtime/
 │   │   │   │   ├── MonthTable.tsx         # Same data as a table
 │   │   │   │   └── RecapHighlights.tsx    # Top shows, movies, genres
 │   │   │   ├── dashboard/
-│   │   │   │   ├── WatchShelf.tsx             # Recently watched / Watching / Upcoming tabs
+│   │   │   │   ├── WatchShelf.tsx             # Watching / Recently watched / Upcoming tabs
+│   │   │   │   ├── WatchingCarousel.tsx       # Watching tab: looping poster carousel
+│   │   │   │   ├── FlipCard.tsx               # Two-sided flip card for the stats column
 │   │   │   │   ├── TimeSpent.tsx              # Watch time block (hint to sync when runtimes are missing)
 │   │   │   │   ├── FitHeight.tsx              # Scales the stats column so the page never scrolls
 │   │   │   │   ├── DashboardShowsStats.tsx    # Shows statistics card
@@ -246,6 +248,7 @@ tvtime/
 │   │   │   ├── useRecap.ts       # Recap years / year / month fetches
 │   │   │   ├── useMenuKeys.ts    # Arrow / Enter / Escape keys for popover menus
 │   │   │   ├── useModalTarget.ts # Keeps a modal's content while it animates out
+│   │   │   ├── useReducedMotion.ts # Live prefers-reduced-motion flag
 │   │   │   └── usePresence.ts    # Delays unmount for exit animations
 │   │   ├── types/
 │   │   │   ├── media.ts          # TypeScript interfaces (Show, Movie, Episode, Season, etc.)
@@ -593,8 +596,8 @@ The root layout provides:
 This is a **Next.js Server Component** — it fetches `/api/stats` server-side with `cache: 'no-store'` (always fresh).
 
 Layout: Two-column grid:
-- **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts and a shared `TimeSpent` block. On screens 960px and wider the dashboard fits the viewport: the page and this column never scroll (`FitHeight` scales the column slightly on short screens), and only the Recently Watched grid scrolls inside its panel
-- **Right column:** Hero section with total watch time (if watches exist but no runtimes yet, it says to sync instead of "0 minutes"), then `WatchShelf`: tabs **Recently watched** (last 12 titles, `/api/dashboard/recent`, logic in `app/services/dashboard_service.py`), **Watching** and **Upcoming** (`/api/shows/dashboard`). All three are fetched on the server in parallel. It calls `router.refresh()` on `library-updated` so the server-rendered data stays current
+- **Left column:** `DashboardShowsStats` and `DashboardMoviesStats`, each a `FlipCard` (collectible-card style, 3D flip on click or via its flip button; idle wobble every 6s that stops on hover/focus/flip and under reduced motion). Front: the total and a `HoverStackedBar` of statuses. Back: the `TimeSpent` block. The hidden face is `inert`. On screens 960px and wider the dashboard fits the viewport: the page and this column never scroll (`FitHeight` scales the column slightly on short screens), and only the Recently Watched grid scrolls inside its panel
+- **Right column:** Hero section with total watch time (if watches exist but no runtimes yet, it says to sync instead of "0 minutes"), then `WatchShelf`: tabs **Watching** (`/api/shows/dashboard`, shown as `WatchingCarousel` and selected first when it has shows), **Recently watched** (last 12 titles, `/api/dashboard/recent`, logic in `app/services/dashboard_service.py`) and **Upcoming** (`/api/shows/dashboard`). The carousel repeats the list enough times to fill the row and slides by one copy's width in a CSS loop (speed constant in the component); it pauses on hover/focus, has a pause button, and with reduced motion or fewer than 3 shows becomes a still, scrollable row. On wide screens poster size follows the panel's height (container query units). All three are fetched on the server in parallel. It calls `router.refresh()` on `library-updated` so the server-rendered data stays current
 
 ### 6.3 Shows Page
 
@@ -999,8 +1002,8 @@ All data hooks (`useLibrary`, `useLists`) listen for the `library-updated` windo
 | `SearchBar` | `components/search/SearchBar.tsx` | Global search: own library first, then TMDB; ARIA combobox |
 | `SearchResultsDropdown` | `components/search/SearchResultsDropdown.tsx` | Dropdown results list |
 | `SearchPreviewModal` | `components/search/SearchPreviewModal.tsx` | Preview for items not in library |
-| `DashboardShowsStats` | `components/dashboard/DashboardShowsStats.tsx` | Shows statistics card |
-| `DashboardMoviesStats` | `components/dashboard/DashboardMoviesStats.tsx` | Movies statistics card |
+| `DashboardShowsStats` | `components/dashboard/DashboardShowsStats.tsx` | Shows flip card: count + statuses / time spent |
+| `DashboardMoviesStats` | `components/dashboard/DashboardMoviesStats.tsx` | Movies flip card: count + statuses / time spent |
 | `HoverStackedBar` | `components/dashboard/HoverStackedBar.tsx` | Interactive stacked bar chart |
 | `ListRow` | `components/lists/ListRow.tsx` | Horizontal list preview |
 | `ListModal` | `components/lists/ListModal.tsx` | Full list detail modal |
@@ -1014,7 +1017,9 @@ All data hooks (`useLibrary`, `useLists`) listen for the `library-updated` windo
 | `Poster` | `components/media/Poster.tsx` | TMDB poster at the right size, fallback tile when missing |
 | `StatusBadge` / `BadgeLegend` | `components/media/StatusBadge.tsx` | Card status icons and their legend |
 | `LibraryPage` | `components/library/LibraryPage.tsx` | Shared Shows / Movies page |
-| `WatchShelf` | `components/dashboard/WatchShelf.tsx` | Dashboard tabs: Recently watched / Watching / Upcoming |
+| `WatchShelf` | `components/dashboard/WatchShelf.tsx` | Dashboard tabs: Watching / Recently watched / Upcoming |
+| `WatchingCarousel` | `components/dashboard/WatchingCarousel.tsx` | Looping poster carousel for the Watching tab |
+| `FlipCard` | `components/dashboard/FlipCard.tsx` | Two-sided flip card used by the dashboard stats |
 | `MatchPicker` | `components/lists/MatchPicker.tsx` | Link an unmatched list entry to a TMDB title |
 | `ListFormDialog` | `components/lists/ListFormDialog.tsx` | Create / rename a list |
 
