@@ -16,7 +16,23 @@
   margin-bottom: var(--spacing-xxl);
 }
 
+/* Every page's top spacing, so titles line up across pages */
+.page-top {
+  margin-top: var(--spacing-lg);
+  min-height: 80vh;
+}
+
 /* Page header: title on the left, actions on the right */
+.page-header h1 {
+  margin: 0;
+}
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -133,6 +149,30 @@
 
 .btn-outline:hover {
   background-color: var(--colors-surface-soft);
+}
+
+/* Destroys something (delete a list, reset the library). Pastel red with its
+   ink partner, so it reads at 4.5:1 in both themes. */
+.btn-danger {
+  background-color: var(--accent-red);
+  color: var(--accent-red-ink);
+  border-color: transparent;
+}
+
+.btn-danger:hover {
+  opacity: 0.88;
+}
+
+/* Quiet button with no fill or border: icon actions next to a heading */
+.btn-ghost {
+  background: transparent;
+  color: var(--colors-text-muted);
+  border-color: transparent;
+}
+
+.btn-ghost:hover {
+  background-color: var(--colors-surface-soft);
+  color: var(--colors-ink);
 }
 
 .btn-sm {
@@ -408,7 +448,188 @@
   border-top: 1px solid var(--glass-border);
 }
 
+/* Details view (MediaModal / MediaDetailsHeader).
+   Wide: poster column | details (top fixed, body scrolls) | seasons.
+   Below 1024px everything stacks and scrolls as one; the poster moves into
+   the heading as a thumbnail and the seasons come before the overview, since
+   seasons are what people open a show for. */
+.modal-card.media-modal {
+  width: 1100px;
+  max-width: 95vw;
+  padding: 0;
+}
+
+.modal-card.media-modal-compact {
+  width: 760px;
+  max-width: 95vw;
+  padding: 0;
+}
+
+.modal-poster-col {
+  display: none;
+}
+
+.modal-details-top {
+  padding: var(--modal-pad) var(--modal-pad) 0;
+  flex-shrink: 0;
+}
+
+.modal-details-body {
+  padding: var(--spacing-lg) var(--modal-pad) var(--modal-pad);
+}
+
+.details-heading {
+  display: flex;
+  gap: var(--spacing-lg);
+  align-items: flex-start;
+  margin-bottom: var(--spacing-lg);
+  padding-right: var(--spacing-xxl); /* clear of the close button */
+}
+
+.detail-poster-mini {
+  width: 88px;
+  flex-shrink: 0;
+  border-radius: var(--rounded-sm);
+}
+
+.details-heading-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.details-eyebrow {
+  color: var(--colors-text-muted);
+}
+
+.details-title {
+  margin: 0 0 var(--spacing-xs);
+  overflow-wrap: anywhere;
+}
+
+.details-actions,
+.details-tags {
+  margin-bottom: var(--spacing-md);
+}
+
+.details-overview {
+  color: var(--colors-ink);
+  line-height: 1.6;
+  margin-bottom: var(--spacing-sm);
+}
+
+.details-review {
+  margin-top: var(--spacing-xl);
+}
+
+.details-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.details-review-head .section-label {
+  margin-bottom: 0;
+}
+
+.details-review-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.details-review-edit textarea {
+  min-height: 100px;
+}
+
+.details-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+.details-review-text {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.details-review-text[data-empty] {
+  color: var(--colors-text-muted);
+}
+
+.details-review .panel {
+  margin-top: var(--spacing-sm);
+}
+
+.rating-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--colors-text-muted);
+}
+
+.rating-card-value {
+  font-size: var(--typography-headline);
+  font-weight: 300;
+  line-height: 1;
+  color: var(--colors-ink);
+}
+
+.rating-card-value > span {
+  font-size: var(--typography-body-sm);
+  color: var(--colors-text-muted);
+}
+
+.rating-card-note {
+  color: var(--colors-text-muted);
+}
+
+.rating-card-inline {
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Stacked layout: seasons between the top part and the overview */
+@media (max-width: 1023px) {
+  .media-modal .modal-column-details {
+    display: contents;
+  }
+  .media-modal .modal-details-top {
+    order: 1;
+  }
+  .media-modal .modal-column-seasons {
+    order: 2;
+  }
+  .media-modal .modal-details-body {
+    order: 3;
+    border-top: 1px solid var(--glass-border);
+    padding-top: var(--modal-pad);
+  }
+}
+
 @media (min-width: 1024px) {
+  .modal-poster-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    flex: 0 0 300px;
+    padding: var(--spacing-xl);
+    overflow-y: auto;
+  }
+  .detail-poster {
+    border-radius: var(--rounded-md);
+    box-shadow: var(--shadow-md);
+  }
+  .detail-poster-mini,
+  .rating-card-inline {
+    display: none;
+  }
+  .modal-details-body {
+    flex: 1;
+    overflow-y: auto;
+  }
   .modal-column-details {
     flex: 55 1 0%;
   }
@@ -438,6 +659,103 @@
   }
 }
 
+.dashboard-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+}
+
+.dashboard-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxl);
+  min-width: 0;
+}
+
+.dashboard-hero-title {
+  margin-bottom: var(--spacing-md);
+}
+
+.dashboard-hero-text {
+  margin-bottom: var(--spacing-xl);
+  max-width: 60ch;
+}
+
+/* Dashboard stats column */
+.stats-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: var(--spacing-sm);
+}
+
+.stats-title {
+  font-weight: 500;
+}
+
+.stats-total {
+  font-weight: 300;
+  opacity: 0.8;
+}
+
+.stats-divided {
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--colors-hairline);
+}
+
+.time-spent {
+  margin-top: var(--spacing-lg);
+}
+
+.time-spent-label {
+  margin-bottom: var(--spacing-xxs);
+}
+
+.time-spent-total {
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+.time-spent-detail,
+.time-spent-note {
+  margin: 0 0 var(--spacing-md);
+}
+
+/* Recently watched / Watching / Upcoming tabs above the poster grid */
+.recent-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.shelf-tabs {
+  margin-bottom: 0;
+}
+
+.shelf-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.shelf-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.shelf-empty {
+  margin: 0;
+}
+
+/* Sized so 12 tiles fill two even rows of six beside the stats column on a
+   laptop screen, and three across on a phone */
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(96px, 26vw, 130px), 1fr));
+  gap: var(--spacing-lg) var(--spacing-md);
+}
+
 /* On phones the greeting and posters come first, the stats after them */
 @media (max-width: 959px) {
   .dashboard-stats {
@@ -459,11 +777,11 @@
   .dashboard-stats {
     min-height: 0;
     overflow: hidden;
-    gap: var(--spacing-lg) !important;
+    gap: var(--spacing-lg);
   }
   .dashboard-main {
     min-height: 0;
-    gap: var(--spacing-xl) !important;
+    gap: var(--spacing-xl);
   }
   /* Short laptop screens: tighter vertical rhythm before anything scales */
   @media (max-height: 820px) {
@@ -472,7 +790,7 @@
       padding-bottom: var(--spacing-lg);
     }
     .dashboard-stats {
-      gap: var(--spacing-md) !important;
+      gap: var(--spacing-md);
     }
   }
   .recent-section {
@@ -533,8 +851,10 @@
   transform: translateY(-1px) scale(0.985);
 }
 
-.template-card:focus-visible {
-  border-radius: var(--rounded-md);
+/* Text fields show focus with their own border and glow instead of the outline */
+.input:focus-visible,
+textarea.panel:focus-visible {
+  outline: none;
 }
 
 .poster-frame {
@@ -627,12 +947,111 @@ img.template-card-img.is-loaded {
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
 }
 
-.card-hover {
-  transition: opacity var(--duration-base) var(--ease-out);
+.card-badge-left {
+  left: 6px;
 }
 
-.card-hover:hover {
-  opacity: 0.7;
+.card-badge-right {
+  right: 6px;
+}
+
+/* Status badges (components/media/StatusBadge.tsx) */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.status-badge-count {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-badge-count > span {
+  position: absolute;
+  font-size: var(--typography-micro);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-green-ink);
+}
+
+/* "What the badges mean" line under the filters */
+.badge-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-lg);
+  font-size: var(--typography-caption);
+  color: var(--colors-text-muted);
+}
+
+.badge-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.badge-legend .status-badge svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* No poster, or it failed to load: a quiet tile with the title instead of
+   the browser's broken-image icon */
+.poster-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--spacing-md);
+  background-color: var(--colors-surface-soft);
+}
+
+.poster-fallback-title {
+  font-size: var(--typography-caption);
+  font-weight: 500;
+  color: var(--colors-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* + on a card for titles not in the library yet (imported list entries) */
+.card-add-button {
+  position: absolute;
+  bottom: var(--spacing-sm);
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--rounded-full);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: var(--accent-yellow);
+  color: var(--accent-yellow-ink);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.card-add-button:hover {
+  transform: scale(1.08);
+}
+
+/* PosterTile is a real <button>: drop the browser's button look */
+button.template-card {
+  border: none;
+  text-align: left;
+  font: inherit;
+}
+
+.template-card-meta-wrap {
+  white-space: normal;
 }
 
 /* Tabs & Filters */
@@ -696,6 +1115,100 @@ img.template-card-img.is-loaded {
   font-size: var(--typography-caption);
   min-height: 1.75rem;
   padding: 0 10px;
+}
+
+.pricing-tab.chip {
+  cursor: default;
+  background-color: var(--colors-surface-soft);
+}
+
+/* The main action in a row of chips (Next up, Mark watched) */
+.pricing-tab.chip-primary {
+  background-color: var(--colors-primary);
+  color: var(--colors-on-primary);
+  border-color: var(--colors-primary);
+}
+
+.pricing-tab.chip-primary:hover:not(.pricing-tab-selected) {
+  background-color: var(--colors-primary);
+  opacity: 0.88;
+}
+
+/* Done state (a watched movie) */
+.pricing-tab.chip-done {
+  background-color: var(--accent-green);
+  color: var(--accent-green-ink);
+  border-color: transparent;
+}
+
+.pricing-tab.chip-done:hover:not(.pricing-tab-selected) {
+  background-color: var(--accent-green);
+  opacity: 0.88;
+}
+
+.pricing-tab.chip-danger {
+  color: var(--colors-semantic-error);
+}
+
+/* "#Big list" tags: which lists a title is in */
+.pricing-tab.chip-list {
+  background-color: var(--accent-lilac);
+  color: var(--accent-lilac-ink);
+  border-color: transparent;
+}
+
+/* Dot before a show's status in the status menu trigger */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--rounded-full);
+  background-color: var(--colors-hairline);
+  flex-shrink: 0;
+}
+
+.status-dot[data-status='continuing'] {
+  background-color: var(--accent-blue-ink);
+}
+
+.status-dot[data-status='up_to_date'] {
+  background-color: var(--accent-green-ink);
+}
+
+.status-dot[data-status='stopped'] {
+  background-color: var(--accent-red-ink);
+}
+
+/* A title that's been removed: what it is and a way to add it back */
+.removed-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-xl);
+  align-items: flex-start;
+}
+
+.removed-view-poster {
+  width: 200px;
+  flex-shrink: 0;
+  border-radius: var(--rounded-md);
+}
+
+.removed-view-body {
+  flex: 1;
+  min-width: min(300px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.removed-view-overview {
+  color: var(--colors-text-muted);
+  line-height: 1.6;
+}
+
+.removed-view-actions {
+  margin-top: var(--spacing-md);
 }
 
 /* Filter bar with tabs on the left and dropdowns on the right: one line when
@@ -955,14 +1468,6 @@ img.template-card-img.is-loaded {
   animation: modalPopIn var(--duration-slow) var(--ease-out) backwards;
 }
 
-/* Details modal poster column: a smaller poster on phones so the details show without scrolling far */
-@media (max-width: 767px) {
-  .modal-poster-col {
-    max-width: 200px !important;
-    padding-bottom: 0 !important;
-  }
-}
-
 @media (max-width: 599px) {
   .overlay-scrim {
     padding: var(--spacing-sm);
@@ -1133,6 +1638,178 @@ textarea.panel:focus {
   box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 3px color-mix(in srgb, var(--colors-primary) 10%, transparent);
 }
 
+/* Round watched toggle (components/seasons/WatchToggle.tsx) */
+.check-toggle {
+  flex-shrink: 0;
+  border-radius: var(--rounded-full);
+  border: 2px solid var(--colors-hairline);
+  background-color: transparent;
+  color: var(--accent-green-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.check-toggle-sm {
+  width: 28px;
+  height: 28px;
+}
+
+.check-toggle-md {
+  width: 34px;
+  height: 34px;
+}
+
+.check-toggle[data-watched] {
+  background-color: var(--accent-green);
+  border-color: var(--accent-green);
+}
+
+.check-toggle-count {
+  font-size: var(--typography-micro);
+  font-weight: 700;
+}
+
+/* Small uppercase label over a block in the details view (Seasons, Overview, Review) */
+.section-label {
+  color: var(--colors-text-muted);
+  margin-bottom: var(--spacing-sm);
+  line-height: 28px;
+}
+
+.season-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Season header: the open/close button fills the row, the watched toggle sits beside it */
+.season-header {
+  padding: 0 var(--spacing-lg) 0 0;
+}
+
+.season-header-button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  min-height: 3.5rem;
+  padding: var(--spacing-md) var(--spacing-md) var(--spacing-md) var(--spacing-lg);
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--rounded-md) 0 0 var(--rounded-md);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.season-header-button:hover {
+  background-color: color-mix(in srgb, var(--colors-surface-soft) 70%, transparent);
+}
+
+.season-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.season-header-title {
+  font-weight: 500;
+  font-size: var(--typography-body-sm);
+  color: var(--colors-ink);
+}
+
+.season-header-meta,
+.episode-row-meta {
+  color: var(--colors-text-muted);
+  font-size: var(--typography-caption);
+}
+
+.season-chevron {
+  color: var(--colors-text-muted);
+  flex-shrink: 0;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.season-chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+.episode-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.episode-row-title {
+  font-weight: 500;
+  font-size: var(--typography-body-sm);
+  color: var(--colors-ink);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.episode-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+/* Not aired yet: dimmed, and its meta line says when it airs */
+.episode-row[data-unaired] .episode-row-text {
+  opacity: 0.55;
+}
+
+.episode-row[data-next] {
+  background-color: color-mix(in srgb, var(--accent-blue) 18%, transparent);
+}
+
+.episode-next-tag {
+  font-size: var(--typography-micro);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 1px var(--spacing-sm);
+  border-radius: var(--rounded-pill);
+  background-color: var(--accent-blue);
+  color: var(--accent-blue-ink);
+}
+
+/* "Up to here" shows on hover / focus on desktop, always on touch screens */
+@media (hover: hover) {
+  .episode-upto {
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+  .episode-row:hover .episode-upto,
+  .episode-upto:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 599px) {
+  .episode-upto-label {
+    display: none;
+  }
+  .episode-row-actions {
+    gap: var(--spacing-sm);
+  }
+}
+
 /* Spinning icon (refresh button, syncing states) */
 @keyframes spin {
   to {
@@ -1207,34 +1884,59 @@ textarea.panel:focus {
   background: var(--colors-text-muted);
 }
 
-.react-confirm-alert-overlay {
-  z-index: 2000 !important;
+/* Confirm dialogs (components/ui/ConfirmDialog.tsx). They sit on top of
+   another dialog, so the card is solid (no glass: text behind would show
+   through) and the scrim darker, so the layer underneath steps back. */
+.overlay-scrim-strong {
+  background-color: var(--colors-overlay-scrim-strong);
 }
 
-.react-confirm-alert-overlay {
-  background: var(--colors-overlay-scrim) !important;
+.modal-card.confirm-card {
+  background: var(--colors-canvas);
+  backdrop-filter: none;
+  max-width: 420px;
+  border-color: var(--colors-hairline);
 }
 
-.react-confirm-alert-body {
-  background: var(--glass-sheen), var(--glass-bg-strong) !important;
-  backdrop-filter: var(--glass-blur);
-  color: var(--colors-ink) !important;
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-lg) !important;
-  border: 1px solid var(--glass-border);
-  animation: modalPopIn var(--duration-slow) var(--ease-out) backwards;
-  width: 400px !important;
-  max-width: 90vw !important;
-  height: auto !important;
-  border-radius: var(--rounded-lg) !important;
-  padding: var(--spacing-xl) !important;
+.confirm-title {
+  margin: 0 0 var(--spacing-sm);
+  padding-right: var(--spacing-xl);
 }
 
-.react-confirm-alert-body h1,
-.react-confirm-alert-body h2,
-.react-confirm-alert-body h3,
-.react-confirm-alert-body p,
-.react-confirm-alert-body div {
+.confirm-message {
+  color: var(--colors-text-muted);
+  margin-bottom: var(--spacing-xl);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+/* Undo toasts (components/ui/undoToast.tsx) */
+.toast-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.toast-undo-button {
+  font: inherit;
+  font-weight: 600;
   color: var(--colors-ink);
+  background: none;
+  border: none;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--rounded-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.toast-undo-button:hover {
+  background-color: var(--colors-surface-soft);
 }
 
 /* Recap charts (components/recap). Series colors are the pastel accents (soft
@@ -1308,4 +2010,636 @@ button.rating-star:active {
 .menu-item:focus-visible {
   outline: none;
   background-color: var(--colors-surface-soft);
+}
+
+/* Menus (components/ui/MenuButton.tsx): one placement for every popover menu */
+.menu-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.menu-popover {
+  position: absolute;
+  z-index: 60;
+  min-width: max(100%, 200px);
+  max-height: 300px;
+  overflow-y: auto;
+  padding: var(--spacing-xs);
+  border-radius: var(--rounded-md);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.menu-popover[data-placement='below'] {
+  top: 100%;
+  margin-top: 6px;
+}
+
+.menu-popover[data-placement='above'] {
+  bottom: 100%;
+  margin-bottom: 6px;
+}
+
+.menu-popover[data-align='right'] {
+  right: 0;
+  transform-origin: top right;
+}
+
+.menu-popover[data-align='left'] {
+  left: 0;
+  transform-origin: top left;
+}
+
+.menu-item-spread {
+  justify-content: space-between;
+}
+
+.menu-note {
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: var(--typography-body-sm);
+  color: var(--colors-text-muted);
+}
+
+.menu-separator {
+  height: 1px;
+  margin: var(--spacing-xs) 0;
+  background-color: var(--colors-hairline);
+}
+
+/* Trigger chevron turns when its menu is open */
+.menu-chevron {
+  opacity: 0.6;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+[data-open] > .menu-chevron {
+  transform: rotate(180deg);
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* "View on TMDB" under an overview */
+.tmdb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--typography-caption);
+  font-weight: 500;
+  color: var(--colors-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.tmdb-link:hover {
+  color: var(--colors-ink);
+}
+
+/* Error / empty message inside a dialog */
+.modal-message {
+  padding: var(--spacing-xxl) var(--spacing-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  color: var(--colors-text-muted);
+}
+
+.modal-message h2 {
+  color: var(--colors-ink);
+}
+
+/* Lists page (app/lists/page.tsx, components/lists) */
+.list-section + .list-section {
+  margin-top: var(--spacing-xxl);
+}
+
+.list-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+/* The list name opens the list: a real button that looks like a heading link */
+.list-name-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--colors-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.list-name-button .t-headline {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--duration-fast) var(--ease-out);
+}
+
+.list-name-button:hover .t-headline {
+  text-decoration-color: currentColor;
+}
+
+.list-name-count {
+  color: var(--colors-text-muted);
+  font-size: var(--typography-body-sm);
+}
+
+.list-name-chevron {
+  color: var(--colors-text-muted);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.list-name-button:hover .list-name-chevron {
+  transform: translateX(2px);
+}
+
+.list-description {
+  color: var(--colors-text-muted);
+  margin-bottom: var(--spacing-md);
+}
+
+.list-empty-hint {
+  font-size: var(--typography-body-sm);
+  color: var(--colors-text-muted);
+  padding: var(--spacing-lg);
+  border: 1px dashed var(--colors-hairline);
+  border-radius: var(--rounded-md);
+}
+
+.list-row {
+  display: flex;
+  gap: var(--spacing-md);
+  overflow-x: auto;
+  padding: var(--spacing-xs) 2px var(--spacing-sm);
+  scroll-snap-type: x proximity;
+}
+
+.list-row-item {
+  flex: 0 0 140px;
+  width: 140px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.list-row-more {
+  flex: 0 0 140px;
+  aspect-ratio: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--colors-hairline);
+  background-color: var(--colors-surface);
+  color: var(--colors-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.list-row-more:hover {
+  background-color: var(--colors-surface-soft);
+}
+
+.list-row-more .t-caption {
+  color: var(--colors-text-muted);
+}
+
+.list-row-more-label {
+  font-weight: 500;
+}
+
+/* Reorder mode: one row per list */
+.list-sort-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background-color: var(--colors-surface);
+  border: 1px solid var(--colors-hairline);
+  border-radius: var(--rounded-md);
+  cursor: grab;
+  touch-action: none;
+}
+
+.list-sort-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-sort-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.muted {
+  color: var(--colors-text-muted);
+}
+
+/* Form fields in dialogs */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-lg);
+}
+
+.field-label {
+  color: var(--colors-text-muted);
+}
+
+.field-error {
+  font-size: var(--typography-caption);
+  color: var(--colors-semantic-error);
+}
+
+.dialog-title {
+  margin: 0 0 var(--spacing-lg);
+  padding-right: var(--spacing-xl);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-xl);
+}
+
+/* Empty / no-results states on pages */
+.empty-state {
+  text-align: center;
+  padding: var(--spacing-xxl) var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--colors-text-muted);
+}
+
+.empty-state .t-headline {
+  color: var(--colors-ink);
+}
+
+.empty-state .btn {
+  margin-top: var(--spacing-sm);
+}
+
+/* Match picker for unmatched list entries (components/lists/MatchPicker.tsx) */
+.modal-card.match-picker {
+  max-width: 520px;
+  background: var(--colors-canvas);
+  backdrop-filter: none;
+  border-color: var(--colors-hairline);
+}
+
+.match-picker-intro {
+  margin-bottom: var(--spacing-lg);
+}
+
+.match-picker-results {
+  min-height: 120px;
+}
+
+.match-picker-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.match-picker-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm);
+  border: 1px solid transparent;
+  border-radius: var(--rounded-sm);
+  background: none;
+  font: inherit;
+  color: var(--colors-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.match-picker-option:hover:not(:disabled) {
+  background-color: var(--colors-surface-soft);
+}
+
+.match-picker-option:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.match-picker-poster {
+  width: 40px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--rounded-xs);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.match-picker-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.match-picker-title {
+  font-weight: 500;
+  font-size: var(--typography-body-sm);
+}
+
+.match-picker-action {
+  font-weight: 600;
+}
+
+.input-multiline {
+  min-height: 96px;
+  resize: vertical;
+  padding-top: var(--spacing-sm);
+  font-family: inherit;
+}
+
+/* Small form dialogs (new list, rename) */
+.modal-card.dialog-narrow {
+  max-width: 460px;
+}
+
+/* List modal (components/lists/ListModal.tsx) */
+.modal-card.list-modal {
+  max-width: 1600px;
+  width: 95vw;
+  height: 90vh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--colors-surface);
+  backdrop-filter: none;
+}
+
+.list-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xl);
+  background-color: var(--colors-surface);
+  border-bottom: 1px solid var(--colors-hairline);
+}
+
+.list-modal-heading {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.list-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+/* In the header's flow (not absolute) so it never sits on top of the buttons */
+.modal-close.list-modal-close {
+  position: static;
+}
+
+.list-modal-mode-hint {
+  padding: var(--spacing-sm) var(--spacing-xl) 0;
+}
+
+.list-modal-body {
+  padding: var(--spacing-xl);
+}
+
+.list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--spacing-lg) var(--spacing-md);
+}
+
+.list-grid-item {
+  position: relative;
+}
+
+.list-grid-item[data-mode='reorder'] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.list-grid-item[data-mode='reorder'] .list-grid-card,
+.list-grid-item[data-mode='edit'] .list-grid-card {
+  pointer-events: none;
+}
+
+.list-grid-handle {
+  position: absolute;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+  z-index: 3;
+  display: flex;
+  padding: var(--spacing-xs);
+  border-radius: var(--rounded-xs);
+  background-color: var(--colors-canvas);
+  color: var(--colors-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.list-grid-remove {
+  position: absolute;
+  top: var(--spacing-sm);
+  left: var(--spacing-sm);
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--rounded-full);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: var(--accent-red);
+  color: var(--accent-red-ink);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.list-grid-remove:hover {
+  transform: scale(1.08);
+}
+
+@media (max-width: 599px) {
+  .list-modal-header,
+  .list-modal-body {
+    padding: var(--spacing-lg);
+  }
+  .list-modal-mode-hint {
+    padding: var(--spacing-sm) var(--spacing-lg) 0;
+  }
+}
+
+.skeleton-heading {
+  display: block;
+  height: 18px;
+  width: 180px;
+  margin-bottom: var(--spacing-md);
+}
+
+.list-reorder-hint {
+  margin-bottom: var(--spacing-md);
+}
+
+/* Search preview (components/search/SearchPreviewModal.tsx) */
+.preview-poster-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.preview-poster {
+  width: 100%;
+  max-width: 240px;
+  border-radius: var(--rounded-md);
+  box-shadow: var(--shadow-md);
+}
+
+.preview-title {
+  margin-bottom: var(--spacing-lg);
+  padding-right: var(--spacing-xxl);
+}
+
+.preview-actions {
+  margin-top: var(--spacing-xl);
+}
+
+/* Shows / Movies pages (components/library/LibraryPage.tsx) */
+.library-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(320px, 100%);
+}
+
+.library-filter-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--colors-text-muted);
+  pointer-events: none;
+}
+
+.library-filter-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-left: 36px;
+  padding-right: 36px;
+  border-radius: var(--rounded-pill);
+  font-size: var(--typography-body-sm);
+}
+
+.library-filter-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.library-filter-clear {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  padding: var(--spacing-xs);
+  border: none;
+  background: none;
+  border-radius: var(--rounded-full);
+  color: var(--colors-text-muted);
+  cursor: pointer;
+}
+
+.library-filter-clear:hover {
+  color: var(--colors-ink);
+  background-color: var(--colors-surface-soft);
+}
+
+.library-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+}
+
+.library-count-skeleton {
+  display: block;
+  width: 120px;
+  height: 12px;
+  margin-bottom: var(--spacing-lg);
+}
+
+.grid-sentinel {
+  height: 50px;
+  margin-top: var(--spacing-lg);
+}
+
+@media (max-width: 599px) {
+  .library-filter {
+    width: 100%;
+  }
+}
+
+.menu-item-icon {
+  display: inline-flex;
+  color: var(--colors-text-muted);
+}
+
+.menu-item-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-item-detail {
+  font-size: var(--typography-caption);
+  font-weight: 400;
+  color: var(--colors-text-muted);
+}
+
+/* Settings gear turns while its menu is open */
+.settings-icon {
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.settings-trigger[data-open] {
+  background-color: var(--colors-surface-soft);
+}
+
+.settings-trigger[data-open] .settings-icon {
+  transform: rotate(60deg);
+}
+
+.menu-item-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
 }

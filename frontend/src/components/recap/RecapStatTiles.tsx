@@ -31,7 +31,7 @@ export default function RecapStatTiles({ totals }: { totals: RecapTotals }) {
    {totals.missing_runtime > 0 && (
     <p className="t-caption" style={{ color: 'var(--colors-text-muted)', flexBasis: '100%', margin: 0 }}>
      {totals.missing_runtime.toLocaleString()} {totals.missing_runtime === 1 ? 'watch has' : 'watches have'} no runtime yet, so time watched is
-     undercounted. run &quot;sync library&quot; in settings to fill it in.
+     undercounted. run Sync library in settings to fill it in.
     </p>
    )}
   </div>
