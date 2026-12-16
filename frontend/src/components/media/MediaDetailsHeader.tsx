@@ -13,7 +13,7 @@
 
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check, Edit2, Heart, Trash2 } from 'lucide-react';
+import { Check, Edit2, Heart, PenLine, Quote, Trash2 } from 'lucide-react';
 import { Episode, MediaDetail, MovieDetail, ShowDetail } from '@/types/media';
 import { Poster } from './Poster';
 import { TmdbLink } from './TmdbLink';
@@ -289,11 +289,12 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
       </button>
      </FitRow>
 
+     {/* Tags wrap onto more lines rather than shrinking */}
      {(details.genres?.length > 0 || details.lists?.length > 0) && (
-      <FitRow className="details-tags">
+      <div className="details-tags">
        {details.genres?.map(g => <span key={g} className="pricing-tab chip">{g}</span>)}
        {details.lists?.map(l => <span key={`list-${l.id}`} className="pricing-tab chip chip-list">#{l.name}</span>)}
-      </FitRow>
+      </div>
      )}
 
      {ratingCard('rating-card-inline')}
@@ -307,9 +308,9 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
      <div className="details-review">
       <div className="details-review-head">
        <h3 className="t-eyebrow section-label">Review</h3>
-       {!isEditingReview && (
+       {!isEditingReview && details.user_comment && (
         <button type="button" className="btn btn-ghost btn-sm" onClick={startReview}>
-         <Edit2 size={12} aria-hidden="true" /> {details.user_comment ? 'Edit' : 'Write'}
+         <Edit2 size={12} aria-hidden="true" /> Edit
         </button>
        )}
       </div>
@@ -336,12 +337,15 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
          <button type="button" className="btn btn-primary btn-sm" onClick={saveReview} disabled={savingReview}>{savingReview ? 'Saving…' : 'Save'}</button>
         </div>
        </div>
+      ) : details.user_comment ? (
+       <blockquote className="review-quote">
+        <Quote size={16} className="review-quote-mark" aria-hidden="true" />
+        <p className="t-body details-review-text">{details.user_comment}</p>
+       </blockquote>
       ) : (
-       <div className="panel panel-body">
-        <p className="t-body details-review-text" data-empty={!details.user_comment || undefined}>
-         {details.user_comment || 'No review yet.'}
-        </p>
-       </div>
+       <button type="button" className="review-empty" onClick={startReview}>
+        <PenLine size={16} aria-hidden="true" /> What did you think? Write a review
+       </button>
       )}
      </div>
     </div>

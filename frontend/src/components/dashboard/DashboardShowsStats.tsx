@@ -27,12 +27,11 @@ interface EpisodesStats {
 }
 
 interface DashboardShowsStatsProps {
- since: string | null;
  shows: ShowsStats;
  episodes: EpisodesStats;
 }
 
-export default function DashboardShowsStats({ shows, episodes, since }: DashboardShowsStatsProps) {
+export default function DashboardShowsStats({ shows, episodes}: DashboardShowsStatsProps) {
  return (
   <FlipCard
    label="Shows"
@@ -54,7 +53,7 @@ export default function DashboardShowsStats({ shows, episodes, since }: Dashboar
      ]} />
     </>
    }
-   back={<TimeSpent watchTime={episodes.watch_time} rewatchTime={episodes.rewatch_time} since={since} hasWatches={episodes.watched > 0} />}
+   back={<TimeSpent watchTime={episodes.watch_time} rewatchTime={episodes.rewatch_time} hasWatches={episodes.watched > 0} />}
   />
  );
 }

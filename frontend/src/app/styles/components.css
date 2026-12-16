@@ -529,6 +529,9 @@
 
 .details-actions,
 .details-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
   margin-bottom: var(--spacing-md);
 }
 
@@ -574,12 +577,56 @@
   line-height: 1.6;
 }
 
-.details-review-text[data-empty] {
-  color: var(--colors-text-muted);
-}
-
 .details-review .panel {
   margin-top: var(--spacing-sm);
+}
+
+/* A written review reads as a pull quote: pastel bar and quote mark, larger
+   lighter type than the overview */
+.review-quote {
+  position: relative;
+  margin: var(--spacing-sm) 0 0;
+  padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-lg) var(--spacing-xxl);
+  border: 1px solid var(--colors-hairline);
+  border-left: var(--spacing-xs) solid var(--accent-lilac);
+  border-radius: var(--rounded-md);
+  background: var(--colors-surface);
+}
+
+.review-quote-mark {
+  position: absolute;
+  top: var(--spacing-lg);
+  left: var(--spacing-sm);
+  color: var(--accent-lilac);
+}
+
+.review-quote .details-review-text {
+  margin: 0;
+  font-size: var(--typography-body-lg);
+  font-weight: 300;
+}
+
+/* No review yet: the whole box is the way in */
+.review-empty {
+  width: 100%;
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  border: 1px dashed var(--colors-hairline);
+  border-radius: var(--rounded-md);
+  background: transparent;
+  color: var(--colors-text-muted);
+  font: inherit;
+  font-size: var(--typography-body);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.review-empty:hover {
+  border-color: var(--accent-lilac);
+  color: var(--colors-ink);
 }
 
 .rating-card-eyebrow {
@@ -600,6 +647,14 @@
   letter-spacing: -0.02em;
   color: var(--colors-ink);
   font-variant-numeric: tabular-nums;
+}
+
+.rating-card-outof {
+  align-self: flex-end;
+  padding-bottom: var(--spacing-xxs);
+  margin-left: calc(-1 * var(--spacing-xs));
+  font-size: var(--typography-body-sm);
+  color: var(--colors-text-muted);
 }
 
 .rating-card-word {
@@ -1150,6 +1205,56 @@
   .carousel {
     --carousel-gap: var(--spacing-xl);
     --carousel-card-width: clamp(110px, calc((100cqh - 76px) * 2 / 3), 230px);
+  }
+}
+
+/* Recently watched reel (RecentReel.tsx): items are placed absolutely and
+   moved by JS along a two-row loop; hidden until the first layout */
+.reel {
+  position: relative;
+  --reel-card-width: 72px;
+}
+
+.reel-belt {
+  position: relative;
+  overflow: hidden;
+  column-gap: var(--spacing-md);
+  row-gap: var(--spacing-md);
+  /* two rows of a small poster (2:3) plus its two caption lines */
+  height: calc(2 * (var(--reel-card-width) * 1.5 + 44px) + var(--spacing-md) + var(--spacing-xs));
+  mask-image: linear-gradient(to right, transparent, #000 var(--spacing-xl), #000 calc(100% - var(--spacing-xl)), transparent);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+.reel.is-ready .reel-belt {
+  opacity: 1;
+}
+
+.reel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reel .template-card-title {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reel-item {
+  position: absolute;
+  /* room for the hover lift */
+  top: var(--spacing-xs);
+  left: 0;
+  width: var(--reel-card-width);
+  will-change: transform;
+}
+
+@media (min-width: 960px) {
+  .reel {
+    --reel-card-width: 88px;
   }
 }
 

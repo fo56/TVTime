@@ -63,6 +63,19 @@ export function formatDuration(minutes: number): string {
  return `${days.toLocaleString()} days`;
 }
 
+/**
+ * Watch time in whole days and hours only, the one format the dashboard uses:
+ * "125 days 4 hours", "3 hours", "0 hours". Rounded to the nearest hour.
+ */
+export function formatDaysHours(minutes: number): string {
+ const totalHours = Math.round((minutes || 0) / 60);
+ const days = Math.floor(totalHours / 24);
+ const hours = totalHours % 24;
+ const unit = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+ if (days === 0) return unit(hours, 'hour');
+ return hours === 0 ? unit(days, 'day') : `${unit(days, 'day')} ${unit(hours, 'hour')}`;
+}
+
 /** Whole days between an ISO date and now, at least 1. */
 export function daysSince(iso: string | null | undefined): number | null {
  if (!iso) return null;
