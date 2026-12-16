@@ -1,6 +1,12 @@
+/**
+ * Dashboard stats block for shows: total, a status bar (Watching / Up to date /
+ * Stopped / Not started) and time spent. Numbers come from GET /api/stats;
+ * this only lays them out. Colours match the status badges on cards.
+ */
 import React from 'react';
 import HoverStackedBar from '@/components/dashboard/HoverStackedBar';
 import TimeSpent from '@/components/dashboard/TimeSpent';
+import { SHOW_STATUS_LABEL } from '@/utils/labels';
 
 interface ShowsStats {
  total: number;
@@ -27,19 +33,19 @@ interface DashboardShowsStatsProps {
 export default function DashboardShowsStats({ shows, episodes, since }: DashboardShowsStatsProps) {
  return (
   <div>
-   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
-    <h2 className="t-headline" style={{ fontWeight: 500 }}>Shows</h2>
-    <div className="t-headline" style={{ fontWeight: 300, opacity: 0.8 }}>{shows.total.toLocaleString()}</div>
+   <div className="stats-head">
+    <h2 className="t-headline stats-title">Shows</h2>
+    <div className="t-headline stats-total">{shows.total.toLocaleString()}</div>
    </div>
-   
+
    <HoverStackedBar items={[
-    { label: 'Continuing', numericValue: shows.continuing, displayValue: shows.continuing.toLocaleString(), color: '#A7C7E7' },
-    { label: 'Up to Date / Finished', numericValue: shows.up_to_date, displayValue: shows.up_to_date.toLocaleString(), color: '#B2E0C9' },
-    { label: 'Stopped', numericValue: shows.stopped, displayValue: shows.stopped.toLocaleString(), color: '#F4C2C2' },
-    { label: 'Not Started', numericValue: shows.not_started, displayValue: shows.not_started.toLocaleString(), color: '#D1D1E9' }
+    { label: SHOW_STATUS_LABEL.continuing, numericValue: shows.continuing, displayValue: shows.continuing.toLocaleString(), color: 'var(--accent-blue)' },
+    { label: SHOW_STATUS_LABEL.up_to_date, numericValue: shows.up_to_date, displayValue: shows.up_to_date.toLocaleString(), color: 'var(--accent-green)' },
+    { label: SHOW_STATUS_LABEL.stopped, numericValue: shows.stopped, displayValue: shows.stopped.toLocaleString(), color: 'var(--accent-red)' },
+    { label: SHOW_STATUS_LABEL.not_started, numericValue: shows.not_started, displayValue: shows.not_started.toLocaleString(), color: 'var(--accent-lilac)' }
    ]} />
 
-   <TimeSpent watchTime={episodes.watch_time} rewatchTime={episodes.rewatch_time} since={since} />
+   <TimeSpent watchTime={episodes.watch_time} rewatchTime={episodes.rewatch_time} since={since} hasWatches={episodes.watched > 0} />
   </div>
  );
 }

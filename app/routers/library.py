@@ -20,13 +20,19 @@ def sync_all_tmdb(background_tasks: BackgroundTasks):
     background_tasks.add_task(library_service.background_sync_all)
     return {"status": "success", "message": "Full sync started in background"}
 
-# Searches TMDB for new shows or movies to add to the library
-@router.get("/search")
+# How far the current (or last) full sync got, for the progress shown in settings
+@router.get("/sync-status")
+def sync_status():
+    return library_service.get_sync_status()
+
+# Searches the user's own library by title (fast, no TMDB): shown first in search
+@router.get("/search/local")
+def search_local(q: str, db: Session = Depends(get_db)):
+    return library_service.search_local_logic(q, db)
+
+# Searches TMDB for shows or movies, marking the ones already in the library
+@router.get("/search/tmdb")
 def search_tmdb(q: str, db: Session = Depends(get_db)):
-    """
-    Searches TMDB for movies and TV shows matching the query.
-    Annotates the results with `in_library` by checking against our local database.
-    """
     return library_service.search_tmdb_logic(q, db)
 
 # Adds a new show or movie from TMDB to the local library

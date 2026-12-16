@@ -229,6 +229,7 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
     comment = db.query(models.Comment).filter_by(show_id=show.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()
     base_data["user_comment"] = comment.message if comment else None
     
+    today = date.today()
     seasons_data = []
     for season in show.seasons:
         season_dict = {c.name: getattr(season, c.name) for c in season.__table__.columns}
@@ -236,6 +237,8 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
         for episode in season.episodes:
             ep_dict = {c.name: getattr(episode, c.name) for c in episode.__table__.columns}
             ep_dict["season_number"] = season.season_number
+            # Episodes with no date count as aired: TMDB leaves old ones undated
+            ep_dict["is_aired"] = episode.air_date is None or episode.air_date <= today
             
             if hasattr(episode, "ratings") and episode.ratings:
                 latest_rating = max(episode.ratings, key=lambda r: r.voted_at)
@@ -251,6 +254,7 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
         
     seasons_data.sort(key=lambda x: x["season_number"])
     base_data["seasons"] = seasons_data
+    base_data["next_episode_id"] = _next_episode_id(seasons_data)
     
     list_items = db.query(models.ListItem).options(selectinload(models.ListItem.list_parent)).filter_by(show_id=show.id).all()
     lists_data = []
@@ -260,6 +264,73 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
     base_data["lists"] = lists_data
     
     return base_data
+
+def _is_counted_season(season_number: int, is_specials: bool) -> bool:
+    """Specials (season 0) never count towards progress, stats or "next up"."""
+    return not is_specials and season_number != 0
+
+
+def _next_episode_id(seasons_data: List[Dict[str, Any]]):
+    """
+    The episode to watch next: the first aired, unwatched, non-special episode
+    in season/episode order. None when the show is caught up (or has nothing
+    aired). Expects seasons_data already sorted, as get_show_detail builds it.
+    """
+    for season in seasons_data:
+        if not _is_counted_season(season["season_number"], season["is_specials"]):
+            continue
+        for ep in season["episodes"]:
+            if not ep["is_watched"] and not ep["is_special"] and ep["is_aired"]:
+                return ep["id"]
+    return None
+
+
+def watch_up_to_episode(db: Session, show_id: int, episode_id: int):
+    """
+    Marks the given episode and every aired, unwatched, non-special episode
+    before it as watched, writing one watch-log row per episode (the log is
+    the source of truth; is_watched / watched_count are caches).
+    Episodes already watched are left alone, so this never adds rewatches.
+    Commits inside. Returns {"status", "show_status", "episode_ids"} or None
+    when the episode isn't part of this show.
+    """
+    target = db.query(models.Episode).join(models.Season).filter(
+        models.Episode.id == episode_id, models.Season.show_id == show_id
+    ).options(selectinload(models.Episode.season)).first()
+    if not target:
+        return None
+
+    today = date.today()
+    target_key = (target.season.season_number, target.episode_number)
+    candidates = db.query(models.Episode).join(models.Season).filter(
+        models.Season.show_id == show_id,
+        models.Season.is_specials == False,
+        models.Season.season_number != 0,
+        models.Episode.is_special == False,
+        models.Episode.is_watched == False,
+        or_(models.Episode.air_date == None, models.Episode.air_date <= today),
+    ).options(selectinload(models.Episode.season)).all()
+
+    to_mark = [ep for ep in candidates if (ep.season.season_number, ep.episode_number) <= target_key]
+    # The chosen episode itself is marked even if it hasn't aired: the person asked for it
+    if not target.is_watched and target not in to_mark:
+        to_mark.append(target)
+
+    try:
+        now = datetime.now(timezone.utc)
+        for ep in to_mark:
+            ep.is_watched = True
+            ep.watched_count += 1
+            ep.last_watched_at = now
+            db.add(models.EpisodeWatchLog(episode_id=ep.id, watched_at=now, source='app', is_rewatch=False))
+        db.commit()
+        _update_show_status(show_id, db)
+        show = db.query(models.Show).filter_by(id=show_id).first()
+        return {"status": "success", "show_status": show.status if show else None, "episode_ids": [ep.id for ep in to_mark]}
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise e
+
 
 def toggle_episode_watched(db: Session, episode_id: int, action: str = None):
     episode = db.query(models.Episode).options(selectinload(models.Episode.season)).filter_by(id=episode_id).first()

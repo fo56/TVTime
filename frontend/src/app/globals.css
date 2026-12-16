@@ -31,10 +31,11 @@ body {
   background: color-mix(in srgb, var(--colors-primary) 18%, transparent);
 }
 
+/* Keyboard focus: an outline that follows each element's own shape (pills
+   stay pills), offset so it never hides the element's edge */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-  border-radius: var(--rounded-sm);
+  outline: 2px solid var(--colors-primary);
+  outline-offset: 2px;
 }
 
 button,

@@ -14,10 +14,12 @@ import NavLinks from "@/components/nav/NavLinks";
 import RouteProgress from "@/components/nav/RouteProgress";
 import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
+import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 
 export const metadata: Metadata = {
- title: "TVTime Export Library",
- description: "A beautiful interface for your TVTime data",
+ // Pages set their own title ("Shows"); the template adds the app name
+ title: { default: "TVTime", template: "%s · TVTime" },
+ description: "Your own TV and movie tracker",
 };
 
 export default function RootLayout({
@@ -81,6 +83,7 @@ export default function RootLayout({
      </div>
     </nav>
     {children}
+    <ConfirmHost />
    </body>
   </html>
  );

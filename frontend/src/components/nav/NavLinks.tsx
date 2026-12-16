@@ -12,8 +12,9 @@ import { Menu, X } from 'lucide-react';
 import { usePresence } from '@/hooks/usePresence';
 
 const LINKS = [
- { href: '/movies', label: 'Movies' },
+ // Shows before Movies, the same order as the dashboard and everywhere else
  { href: '/shows', label: 'Shows' },
+ { href: '/movies', label: 'Movies' },
  { href: '/lists', label: 'Lists' },
  { href: '/recap', label: 'Recap' },
 ];

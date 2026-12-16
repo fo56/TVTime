@@ -8,12 +8,13 @@ import json
 import traceback
 from datetime import datetime, date
 from uuid import UUID
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, UploadFile, File, Form, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.db.database import get_db
 from app.db import models
+from app.services.library_service import background_sync_all
 from decimal import Decimal
 
 router = APIRouter(tags=["export"])
@@ -73,6 +74,7 @@ def export_data(db: Session = Depends(get_db)):
 # Accepts a JSON backup or GDPR ZIP file and ingests it into the database
 @router.post("/import")
 async def import_data(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     reset_db: bool = Form(False),
     db: Session = Depends(get_db)
@@ -80,6 +82,8 @@ async def import_data(
     """
     Imports a JSON backup file or a ZIP file containing JSONs/CSVs.
     If reset_db is true, it deletes all existing data before importing.
+    A successful import queues a full TMDB sync (exports carry no posters,
+    overviews or runtimes), so the library fills in without a manual sync.
     """
     from app.services.import_service import handle_tvtime_zip_import, import_movies, import_shows, import_lists
 
@@ -96,7 +100,8 @@ async def import_data(
         
         if file.filename.endswith('.zip'):
             handle_tvtime_zip_import(db, content)
-            return {"status": "success", "message": "ZIP Import completed"}
+            background_tasks.add_task(background_sync_all)
+            return {"status": "success", "message": "ZIP Import completed", "sync_started": True}
 
         # Otherwise it's a JSON file
         data = json.loads(content)
@@ -113,7 +118,8 @@ async def import_data(
                 import_lists(db, data)
             else:
                 raise HTTPException(status_code=400, detail="Could not determine the type of TVTime JSON from filename. Name should include 'movies', 'series', or 'lists'.")
-            return {"status": "success", "message": "Legacy JSON Import completed"}
+            background_tasks.add_task(background_sync_all)
+            return {"status": "success", "message": "Legacy JSON Import completed", "sync_started": True}
 
         # Standard custom JSON format
         if "movies" in data:
@@ -177,7 +183,12 @@ async def import_data(
 
         print("Committing all data to the database (this may take a moment)...")
         db.commit()
-        return {"status": "success", "message": "Import completed"}
+        background_tasks.add_task(background_sync_all)
+        return {"status": "success", "message": "Import completed", "sync_started": True}
+    except HTTPException:
+        # Our own 400s (wrong file type) must reach the user as they are, not as a 500
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
         traceback.print_exc()

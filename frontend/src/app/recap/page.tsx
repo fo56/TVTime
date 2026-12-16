@@ -85,7 +85,7 @@ export default function RecapPage() {
             {monthName ? `${monthName} ${selectedYear}` : `${selectedYear} highlights`}
            </h2>
            {monthName && (
-            <button className="pricing-tab" style={{ minHeight: '1.75rem', fontSize: 'var(--typography-caption)' }} onClick={() => setSelectedMonth(null)}>back to all of {selectedYear}</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedMonth(null)}>Back to all of {selectedYear}</button>
            )}
           </div>
 

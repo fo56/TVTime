@@ -1,75 +1,72 @@
+/**
+ * One season: a header that opens and closes the episode list (a real
+ * button with aria-expanded, so it works from the keyboard) and, beside it,
+ * the toggle that marks the whole season.
+ * Controlled: the parent owns which seasons are open and does every save.
+ */
 import React from 'react';
-import { Season } from '@/types/media';
+import { ChevronDown } from 'lucide-react';
+import { Episode, Season } from '@/types/media';
 import { EpisodeRow } from './EpisodeRow';
+import { WatchToggle } from './WatchToggle';
+import { yearOf } from '@/utils/dates';
 
 interface SeasonAccordionProps {
  season: Season;
  isExpanded: boolean;
+ nextEpisodeId: number | null;
+ /** Episodes before this one in watch order that are still unwatched exist, so "up to here" helps. */
+ canWatchUpTo: (ep: Episode) => boolean;
  onToggleExpand: (seasonId: number) => void;
- onToggleSeasonWatched: (seasonId: number, e: React.MouseEvent, allWatched: boolean) => void;
- onToggleEpisodeWatched: (episodeId: number, e: React.MouseEvent, isWatched: boolean) => void;
+ onToggleSeasonWatched: (season: Season, allWatched: boolean) => void;
+ onToggleEpisodeWatched: (ep: Episode) => void;
+ onRateEpisode: (ep: Episode, rating: number) => void;
+ onWatchUpTo: (ep: Episode) => void;
 }
 
-export function SeasonAccordion({ 
- season, 
- isExpanded, 
- onToggleExpand, 
- onToggleSeasonWatched, 
- onToggleEpisodeWatched 
-}: SeasonAccordionProps) {
- const seasonEps = season.episodes || [];
- const allWatched = seasonEps.length > 0 && seasonEps.every(ep => ep.is_watched);
- const minWatchCount = allWatched ? Math.min(...seasonEps.map(ep => ep.watched_count || 1)) : 0;
- const seasonNumber = season.season_number;
+export function seasonName(season: Season): string {
+ return season.season_number === 0 ? 'Specials' : season.name || `Season ${season.season_number}`;
+}
+
+export function SeasonAccordion({ season, isExpanded, nextEpisodeId, canWatchUpTo, onToggleExpand, onToggleSeasonWatched, onToggleEpisodeWatched, onRateEpisode, onWatchUpTo }: SeasonAccordionProps) {
+ const eps = season.episodes || [];
+ const allWatched = eps.length > 0 && eps.every(ep => ep.is_watched);
+ const minWatchCount = allWatched ? Math.min(...eps.map(ep => ep.watched_count || 1)) : 0;
+ const watched = eps.filter(e => e.is_watched).length;
+ const year = yearOf(eps[0]?.air_date);
+ const name = seasonName(season);
+ const panelId = `season-panel-${season.id}`;
 
  return (
   <div className="panel">
-    <div 
-     className="panel-row panel-row-button"
+   <div className="panel-row season-header">
+    <button
+     type="button"
+     className="season-header-button"
      onClick={() => onToggleExpand(season.id)}
-     style={{ justifyContent: 'space-between' }}
+     aria-expanded={isExpanded}
+     aria-controls={panelId}
     >
-     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-       <div style={{ fontWeight: 500, fontSize: 'var(--typography-body-sm)', color: 'var(--colors-ink)' }}>
-        {seasonNumber === 0 ? "Specials" : season.name || `Season ${seasonNumber}`}
-        {seasonEps[0]?.air_date ? ` (${new Date(seasonEps[0].air_date).getFullYear()})` : ''}
-       </div>
-      </div>
-      <span style={{ color: 'var(--colors-text-muted)', fontSize: 'var(--typography-caption)' }}>
-       {seasonEps.filter(e => e.is_watched).length}/{seasonEps.length} episodes watched
-      </span>
-     </div>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
-     <button 
-      className="check-toggle"
-      onClick={(e) => onToggleSeasonWatched(season.id, e, allWatched)}
-      title={allWatched ? "Mark Season Unwatched" : "Mark Season Watched"}
-      style={{
-       width: '28px', height: '28px', borderRadius: '50%', border: '2px solid',
-       borderColor: allWatched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
-       backgroundColor: allWatched ? 'var(--colors-semantic-success)' : 'transparent',
-       display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent-green-ink)', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)', flexShrink: 0
-      }}
-     >
-       {allWatched && (
-        minWatchCount > 1 ? (
-         <span style={{ fontSize: '11px', fontWeight: 'bold' }}>x{minWatchCount}</span>
-        ) : (
-         <svg className="check-pop" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-        )
-       )}
-     </button>
-     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--colors-text-muted)', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform var(--duration-base) var(--ease-out)' }}>
-      <polyline points="6 9 12 15 18 9"></polyline>
-     </svg>
-    </div>
+     <span className="season-header-text">
+      <span className="season-header-title">{name}{year ? ` (${year})` : ''}</span>
+      <span className="season-header-meta">{watched}/{eps.length} episodes watched</span>
+     </span>
+     <ChevronDown size={18} className="season-chevron" data-open={isExpanded || undefined} aria-hidden="true" />
+    </button>
+    <WatchToggle watched={allWatched} count={minWatchCount} what={name} onToggle={() => onToggleSeasonWatched(season, allWatched)} />
    </div>
-   
+
    {isExpanded && (
-    <div className="rise-in panel-divided">
-     {seasonEps.map(ep => (
-      <EpisodeRow key={ep.id} episode={ep} onToggleWatched={onToggleEpisodeWatched} />
+    <div className="rise-in panel-divided" id={panelId}>
+     {eps.map(ep => (
+      <EpisodeRow
+       key={ep.id}
+       episode={ep}
+       isNext={ep.id === nextEpisodeId}
+       onToggleWatched={onToggleEpisodeWatched}
+       onRate={onRateEpisode}
+       onWatchUpTo={canWatchUpTo(ep) ? onWatchUpTo : undefined}
+      />
      ))}
     </div>
    )}

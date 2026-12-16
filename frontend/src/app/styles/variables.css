@@ -32,6 +32,7 @@
   --accent-yellow: #fbe39a;
   --accent-yellow-ink: #6b520b;
   --accent-lilac: #cdbdf0;
+  --accent-lilac-ink: #2e2350;
   --accent-star: #f5c842;
   --rating-empty: color-mix(in srgb, var(--colors-ink) 12%, transparent);
 
@@ -40,6 +41,7 @@
   --colors-semantic-error: #c24d4d; /* danger text on the canvas */
   --colors-background: var(--colors-canvas); /* alias, used by a few inline styles */
   --colors-overlay-scrim: rgba(0, 0, 0, 0.45);
+  --colors-overlay-scrim-strong: rgba(0, 0, 0, 0.6); /* a dialog on top of a dialog */
 
   /* Typography Sizes (using rem for scaling) */
   --typography-display-xl: 3rem; /* page titles */
@@ -92,7 +94,6 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
-  --focus-ring: 0 0 0 2px var(--colors-canvas), 0 0 0 4px var(--colors-primary);
 
   /* Control sizes */
   --control-height: 2.25rem; /* 36px buttons, tabs, icon buttons */
@@ -131,6 +132,7 @@
   --colors-inverse-ink: #000000;
   --colors-on-inverse-soft: rgba(0, 0, 0, 0.16);
   --colors-overlay-scrim: rgba(0, 0, 0, 0.75);
+  --colors-overlay-scrim-strong: rgba(0, 0, 0, 0.85);
   --colors-semantic-error: #f6b8b8;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);

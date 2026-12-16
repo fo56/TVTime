@@ -95,3 +95,52 @@ The TVTime self-hosted clone uses a highly functional, monochromatic UI that def
 - **Do** use outline icons with transparent backgrounds for standard statuses (e.g., `<Circle />` and `<CheckCircle2 />` for unwatched/watched).
 - **Don't** use hardcoded colors in React components; always use `var(--colors-...)`.
 - **Don't** use solid colored backgrounds for library badges, stick to stroke outlines matching the text.
+## Consistency rules
+
+The app should look, read and behave the same everywhere. Before adding a new
+pattern, check whether one of these already covers it.
+
+### One name per thing
+- Every state and action name lives in `frontend/src/utils/labels.ts`. Use those
+  constants; don't retype the words. Shows: **Watching**, **Up to date**,
+  **Not started**, **Stopped**. Movies: **Watched**, **Watchlist**. The full
+  TMDB refresh is always **Sync library**.
+- Buttons, tabs, menu items and headings use sentence case ("Browse shows",
+  "Recently watched"). The playful lowercase voice is for the dashboard greeting,
+  empty states and the README only.
+- Status colours are the same everywhere: Watching = blue, Up to date / Watched
+  = green, Stopped = red, Not started = lilac, Watchlist = blue, favourite = pink.
+
+### Shared building blocks (use these, don't hand-roll)
+| Need | Use |
+|---|---|
+| Any modal or popup panel | `components/ui/Dialog.tsx` (Escape, focus trap, scroll lock, return focus) |
+| "Are you sure?" or pick-one questions | `confirmAction` / `chooseAction` from `components/ui/ConfirmDialog.tsx`, never `window.confirm` |
+| Undo after a destructive action | `undoToast` from `components/ui/undoToast.tsx`; prefer undo over a confirm for small, reversible things |
+| Dropdowns and action menus | `components/ui/MenuButton.tsx` (`Dropdown` for value pickers) |
+| Posters | `components/media/Poster.tsx` (right TMDB size, srcSet, fallback tile) |
+| Status icons on cards | `components/media/StatusBadge.tsx` |
+| API calls from the browser | `api()` in `utils/api.ts`, then `notifyLibraryUpdated()` after a mutation |
+| Dates that are only a day (air dates, release dates) | `utils/dates.ts` (avoids the off-by-one day from UTC parsing) |
+
+### Look
+- Style with classes in `components.css` / `typography.css`, not inline
+  `style={{}}`. Inline style is only for values computed at runtime (a bar's
+  width, a chart colour passed in, a skeleton's placeholder size).
+- Sizes, gaps and radii come from the spacing / rounded tokens; colours from
+  `--colors-*` and `--accent-*`. No raw hex, rgba or px in components.
+- Buttons: `btn btn-primary` for the one main action, `btn-secondary` /
+  `btn-outline` for others, `btn-ghost` for quiet inline actions (Rename, Back),
+  `btn-danger` only for the destructive choice inside a confirm. Filter tabs use
+  `pricing-tab`; small actions in the title modal use `chip`.
+- Focus: every interactive element shows the global 2px `:focus-visible`
+  outline. Don't remove it without a replacement.
+
+### Behaviour
+- Escape closes the top-most thing (menu, then dialog). Clicking the scrim
+  closes a dialog; a confirm dialog's first focus is Cancel.
+- Errors from the API show as a toast with the server's message; a form stays
+  open on failure so nothing typed is lost.
+- Empty states say what goes there and how to fill it; a filtered empty state
+  offers "Clear filters".
+- Check light mode, dark mode and a ~390px phone width for every UI change.

@@ -28,7 +28,7 @@ export function FadeImage({ className = '', onLoad, onError, src, alt, ...rest }
    alt={alt ?? ''}
    className={`${className} ${loaded ? 'is-loaded' : ''}`}
    onLoad={e => { setLoadedSrc(src); onLoad?.(e); }}
-   // Show whatever the browser shows for a broken image rather than an empty box
+   // Callers swap in a fallback tile on error (see Poster.tsx)
    onError={e => { setLoadedSrc(src); onError?.(e); }}
    {...rest}
   />

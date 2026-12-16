@@ -5,8 +5,8 @@
 #              imports / syntax without needing a running server)
 #   db       - `alembic check`: fails if models.py changed without a migration.
 #              Only runs when the db in DATABASE_URL answers; skipped otherwise.
-#   frontend - typecheck, lint (against a known baseline, see below) and a
-#              production build
+#   frontend - typecheck, lint (must be clean: zero errors, zero warnings) and
+#              a production build
 #
 # There is no unit test suite yet, so this is the closest thing to "the tests".
 #
@@ -18,11 +18,6 @@
 # and `npm install` already run in frontend/. On windows run it from git bash.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-
-# NOTE: main still has 53 eslint errors (mostly `any` types, see docs/notes.md).
-# Lint passes as long as a change doesn't ADD errors. Lower this number whenever
-# you fix some, never raise it.
-LINT_ERROR_BASELINE=52
 
 PART="${1:-all}"
 FAILED=()
@@ -66,16 +61,9 @@ run_frontend() {
   step "frontend: typecheck"
   (cd frontend && npm run --silent typecheck) || fail "typecheck"
 
-  step "frontend: lint (baseline $LINT_ERROR_BASELINE errors)"
-  local out errors
-  out="$(cd frontend && npx eslint . 2>&1)"
-  errors="$(printf '%s\n' "$out" | grep -Eo '[0-9]+ errors?' | tail -1 | grep -Eo '[0-9]+')"
-  errors="${errors:-0}"
-  echo "eslint errors: $errors"
-  if (( errors > LINT_ERROR_BASELINE )); then
-    printf '%s\n' "$out" | tail -40
-    fail "lint: $errors errors, baseline is $LINT_ERROR_BASELINE (a change added new ones)"
-  fi
+  # Lint is kept at zero. A warning fails too, so nothing piles up again.
+  step "frontend: lint (zero errors, zero warnings)"
+  (cd frontend && npm run --silent lint -- --max-warnings 0) || fail "lint"
 
   step "frontend: production build"
   (cd frontend && NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-http://localhost:8000/api}" npm run --silent build >/tmp/tvtime-build.log 2>&1) \

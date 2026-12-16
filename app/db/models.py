@@ -63,7 +63,6 @@ class Show(Base):
 
     genres = relationship("Genre", secondary=show_genres, backref="shows")
     seasons = relationship("Season", back_populates="show", cascade="all, delete-orphan")
-    reactions = relationship("ShowReaction", back_populates="show", cascade="all, delete-orphan")
     
     __table_args__ = (
         Index('ix_shows_active_id', 'id', postgresql_where=sa.text('is_removed = false')),
@@ -149,7 +148,6 @@ class Movie(Base):
     genres = relationship("Genre", secondary=movie_genres, backref="movies")
     watch_logs = relationship("MovieWatchLog", back_populates="movie", cascade="all, delete-orphan")
     ratings = relationship("MovieRating", back_populates="movie", cascade="all, delete-orphan")
-    reactions = relationship("MovieReaction", back_populates="movie", cascade="all, delete-orphan")
     
     __table_args__ = (
         Index('ix_movies_active_id', 'id', postgresql_where=sa.text('is_removed = false')),
@@ -227,32 +225,6 @@ class Comment(Base):
     __table_args__ = (
         CheckConstraint("num_nonnulls(show_id, movie_id) = 1", name="chk_comment_target"),
     )
-
-class ShowReaction(Base):
-    __tablename__ = "show_reactions"
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
-    show_id = Column(BigInteger, ForeignKey("shows.id", ondelete="CASCADE"), nullable=False, index=True)
-    emotion_id = Column(sa.SmallInteger, nullable=False)
-    count = Column(Integer, nullable=False, default=0)
-
-    __table_args__ = (
-        UniqueConstraint('show_id', 'emotion_id', name='uq_show_reaction'),
-    )
-
-    show = relationship("Show", back_populates="reactions")
-
-class MovieReaction(Base):
-    __tablename__ = "movie_reactions"
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
-    movie_id = Column(BigInteger, ForeignKey("movies.id", ondelete="CASCADE"), nullable=False, index=True)
-    emotion_id = Column(sa.SmallInteger, nullable=False)
-    count = Column(Integer, nullable=False, default=0)
-
-    __table_args__ = (
-        UniqueConstraint('movie_id', 'emotion_id', name='uq_movie_reaction'),
-    )
-
-    movie = relationship("Movie", back_populates="reactions")
 
 class List(Base):
     __tablename__ = "lists"

@@ -22,7 +22,7 @@ export default function RecapStatTiles({ totals }: { totals: RecapTotals }) {
    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
     <span className="t-body-sm" style={{ color: 'var(--colors-text-muted)' }}>Time watched</span>
     {/* Hero figure: the one number this view leads with */}
-    <span style={{ fontSize: '3.25rem', fontWeight: 300, lineHeight: 1, letterSpacing: '-0.04em' }}>{formatHours(totals.minutes)}</span>
+    <span className="t-display-xl recap-hero-figure">{formatHours(totals.minutes)}</span>
    </div>
    <Tile label="Episodes" value={totals.episodes.toLocaleString()} />
    <Tile label="Shows" value={totals.shows.toLocaleString()} />
@@ -31,7 +31,7 @@ export default function RecapStatTiles({ totals }: { totals: RecapTotals }) {
    {totals.missing_runtime > 0 && (
     <p className="t-caption" style={{ color: 'var(--colors-text-muted)', flexBasis: '100%', margin: 0 }}>
      {totals.missing_runtime.toLocaleString()} {totals.missing_runtime === 1 ? 'watch has' : 'watches have'} no runtime yet, so time watched is
-     undercounted. run &quot;sync library&quot; in settings to fill it in.
+     undercounted. run Sync library in settings to fill it in.
     </p>
    )}
   </div>
