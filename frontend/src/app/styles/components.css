@@ -1055,10 +1055,6 @@
   width: 100%;
 }
 
-.carousel-card-title {
-  -webkit-line-clamp: 1;
-}
-
 .carousel-toggle {
   position: absolute;
   top: var(--spacing-md);
@@ -1096,8 +1092,8 @@
   overflow: hidden;
   column-gap: var(--spacing-md);
   row-gap: var(--spacing-md);
-  /* two rows of a small poster (2:3) plus its two caption lines */
-  height: calc(2 * (var(--reel-card-width) * 1.5 + 44px) + var(--spacing-md) + var(--spacing-xs));
+  /* two rows of a small poster (2:3), posters only */
+  height: calc(2 * var(--reel-card-width) * 1.5 + var(--spacing-md) + var(--spacing-xs));
   mask-image: linear-gradient(to right, transparent, #000 var(--spacing-xl), #000 calc(100% - var(--spacing-xl)), transparent);
   opacity: 0;
   transition: opacity var(--duration-slow) var(--ease-out);
@@ -1111,12 +1107,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.reel .template-card-title {
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .reel-item {

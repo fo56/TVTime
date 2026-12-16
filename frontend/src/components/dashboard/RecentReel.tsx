@@ -112,13 +112,9 @@ export default function RecentReel({ items, onOpen }: { items: RecentItem[]; onO
     <ul className="reel-list" aria-label="Recently watched">
      {items.map((item, i) => (
       <li key={`${item.type}-${item.id}`} ref={el => { itemRefs.current[i] = el; }} className="reel-item">
-       <button type="button" className="template-card carousel-card" onClick={() => onOpen(item)} title={item.title}>
+       <button type="button" className="template-card carousel-card" onClick={() => onOpen(item)} title={item.title} aria-label={item.title}>
         <div className="poster-frame">
          <Poster path={item.poster_path} title={item.title} eager />
-        </div>
-        <div className="template-card-body">
-         <div className="template-card-title carousel-card-title">{item.title}</div>
-         <div className="template-card-meta" suppressHydrationWarning>{caption(item)}</div>
         </div>
        </button>
       </li>

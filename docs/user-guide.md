@@ -28,7 +28,7 @@ two ways:
 
 ## dashboard
 - **left:** two flip cards, one for shows and one for movies. they wobble now and then to say they can be clicked. the front has the count and how many are in each status (watching, up to date, stopped, not started; watched and watchlist for movies). click the card (or its round flip button) to turn it over to **time spent**, in days and hours, and how it splits into first watches and rewatches.
-- **right:** a greeting and a two-row reel of what you watched recently: posters run left along the top, drop down, and run back along the bottom. hover to pause it, or use the pause button in its corner.
+- **right:** a greeting and a two-row reel of what you watched recently: posters only (click one to open it) run left along the top, drop down, and run back along the bottom. hover to pause it, or use the pause button in its corner.
 - if your device is set to reduce motion, nothing moves: the cards flip instantly and recently watched is a plain grid.
 - if watch time says there's nothing yet but you've marked things watched, the library hasn't been synced, so there are no runtimes to add up. run **sync library**.
 
