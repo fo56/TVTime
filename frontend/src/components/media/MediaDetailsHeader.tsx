@@ -242,9 +242,10 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
       <div className="details-heading-text">
        <div className="t-eyebrow details-eyebrow">{type === 'show' ? `Show · ${statusLabel}` : `Movie${movie?.is_watched ? ' · Watched' : ''}`}</div>
        <h2 id={titleId} className="t-display-lg details-title">{details.title}</h2>
-       <FitRow className="details-facts">
+       {/* Wraps rather than shrinking: the heading column is narrow on phones */}
+       <div className="details-facts">
         {factChips(details, type).map(f => <span key={f} className="pricing-tab chip">{f}</span>)}
-       </FitRow>
+       </div>
       </div>
      </div>
 

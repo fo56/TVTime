@@ -40,7 +40,12 @@ export function SeasonList({ showId, seasons, nextEpisodeId, setDetails }: Seaso
  useEffect(() => {
   if (nextEpisodeId === null) return;
   const el = document.getElementById(`episode-${nextEpisodeId}`);
-  el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  // Only where the seasons scroll in their own column (wide screens). On
+  // phones the whole card scrolls, and jumping would hide the title and actions.
+  const column = el?.closest('.modal-column-seasons');
+  if (!el || !column || getComputedStyle(column).overflowY === 'visible') return;
+  const top = el.offsetTop - column.clientHeight / 2 + el.clientHeight / 2;
+  column.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   // Only on first render: later changes to "next up" shouldn't yank the scroll
   // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);

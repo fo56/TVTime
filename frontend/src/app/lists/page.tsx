@@ -145,10 +145,10 @@ export default function ListsPage() {
           <ChevronRight size={18} className="list-name-chevron" aria-hidden="true" />
          </button>
          <button type="button" className="btn btn-ghost btn-sm" onClick={() => form.show(list)} aria-label={`Rename ${list.name}`}>
-          <Pencil size={14} aria-hidden="true" /> Rename
+          <Pencil size={14} aria-hidden="true" /><span className="hide-narrow">Rename</span>
          </button>
          <button type="button" className="btn btn-ghost btn-sm" onClick={() => confirmDelete(list)} aria-label={`Delete ${list.name}`}>
-          <Trash2 size={14} aria-hidden="true" /> Delete
+          <Trash2 size={14} aria-hidden="true" /><span className="hide-narrow">Delete</span>
          </button>
         </div>
         {list.description && <p className="t-body-sm list-description">{list.description}</p>}

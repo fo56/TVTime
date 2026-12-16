@@ -440,6 +440,7 @@
 }
 
 .modal-column-seasons {
+  position: relative; /* offsetParent for scrolling to the next episode */
   min-width: 0;
   flex: 1 1 auto;
   overflow-y: auto;
@@ -486,7 +487,7 @@
   padding-right: var(--spacing-xxl); /* clear of the close button */
 }
 
-.detail-poster-mini {
+.details-heading .detail-poster-mini {
   width: 88px;
   flex-shrink: 0;
   border-radius: var(--rounded-sm);
@@ -507,6 +508,12 @@
 .details-title {
   margin: 0 0 var(--spacing-xs);
   overflow-wrap: anywhere;
+}
+
+.details-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
 }
 
 .details-actions,
@@ -601,6 +608,9 @@
   }
   .media-modal .modal-column-seasons {
     order: 2;
+    /* The whole card scrolls as one here, so seasons take their full height */
+    flex: none;
+    overflow: visible;
   }
   .media-modal .modal-details-body {
     order: 3;
@@ -622,8 +632,9 @@
     border-radius: var(--rounded-md);
     box-shadow: var(--shadow-md);
   }
-  .detail-poster-mini,
-  .rating-card-inline {
+  /* Scoped so it outranks the base .rating-card / mini-poster rules */
+  .media-modal .detail-poster-mini,
+  .media-modal .rating-card-inline {
     display: none;
   }
   .modal-details-body {
@@ -635,6 +646,8 @@
   }
   .modal-column-seasons {
     flex: 45 1 0%;
+    /* first season header starts below the close button */
+    padding-top: calc(var(--spacing-md) + 32px + var(--spacing-sm));
     border-top: none;
     border-left: 1px solid var(--glass-border);
   }
@@ -728,8 +741,12 @@
   gap: var(--spacing-lg);
 }
 
-.shelf-tabs {
+.filter-bar.shelf-tabs {
   margin-bottom: 0;
+  /* One row on phones too; scrolls sideways if it ever runs out of room */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .shelf-count {
@@ -1564,6 +1581,7 @@ button.template-card {
 
 .modal-close {
   position: absolute;
+  z-index: 2;
   top: var(--spacing-md);
   right: var(--spacing-md);
   background: var(--colors-surface-soft);
@@ -1881,10 +1899,13 @@ textarea.panel:focus {
   }
 }
 
+/* Icon-only in the narrow seasons column and on phones; the title and
+   aria-label still say what it does */
+.episode-upto-label {
+  display: none;
+}
+
 @media (max-width: 599px) {
-  .episode-upto-label {
-    display: none;
-  }
   .episode-row-actions {
     gap: var(--spacing-sm);
   }
@@ -2727,4 +2748,11 @@ button.rating-star:active {
 /* Recap: the one big number the view leads with */
 .recap-hero-figure {
   line-height: 1;
+}
+
+/* Button words that drop on phones, leaving the icon (the button keeps its aria-label) */
+@media (max-width: 599px) {
+  .hide-narrow {
+    display: none;
+  }
 }
