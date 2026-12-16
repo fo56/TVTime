@@ -26,14 +26,16 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 - imports shows/episodes/movies from a tvtime gdpr export (zip) or json backup, matches to tmdb for posters/overview/genres
 - watch history is an append-only log — rewatch something 6 times, all 6 timestamps exist, nothing gets collapsed into a boolean
 - rate episodes and movies (1-5), write reviews, both saved separately from watch status
-- show status (up to date / continuing / stopped / not started) auto-updates as you watch, or set it manually
-- custom lists carried over from tvtime, including things you added to a list but never tracked in your library
-- search + add new titles straight from tmdb going forward, no export needed for new stuff
-- dashboard with real stats — watch time, rewatch time, time to catch up, broken down by status — plus posters of whatever you watched last
+- show status (watching / up to date / stopped / not started) auto-updates as you watch, or stop / resume a show yourself
+- "next up" on every show: jumps to the next episode, and "up to here" marks everything before an episode watched in one go. unaired episodes show their air date instead
+- custom lists carried over from tvtime, including things you added to a list but never tracked in your library (match them to a real title from the list, one click). rename, delete, reorder, remove with undo
+- search shows your own library first (instantly), then tmdb results underneath. arrow keys + enter work, esc closes it
+- dashboard with real stats — watch time, rewatch time, time to catch up, broken down by status — plus tabs of posters: recently watched, watching, upcoming
 - recap page — how much you watched each year and month, top shows/movies/genres, all from the watch log (so rewatches count) and bucketed in your own time zone
 - export your whole library back out as json whenever you want, it's yours
 - infinite-scroll grid, handles thousands of cards without the frontend choking
-- dark/light theme, because obviously
+- shows / movies pages remember their filters in the url, so back and refresh keep your place
+- dark / light / system theme, because obviously
 
 ## stack
 - fastapi + postgresql + sqlalchemy + alembic on the backend
@@ -47,7 +49,7 @@ strictly decoupled, on purpose:
 - **next.js** is a pure client. no business logic — it consumes the api, handles rendering and state, nothing else.
 - **postgres**, the api and the frontend each run in their own docker container. the dashboard is server-rendered, so it reaches the api over the docker network (`API_INTERNAL_URL`) while the browser uses `localhost:8000` — see `frontend/src/utils/serverApiUrl.ts`. postgres schema changes go through alembic, never manual `alter table`.
 
-frontend hooks (`useShows`, `useMovies`, `useLists`) all listen for a `library-updated` window event and re-fetch whenever anything changes anywhere — watch a show, add something, import a backup, doesn't matter, everything stays in sync without prop-drilling.
+frontend hooks (`useLibrary`, `useLists`) all listen for a `library-updated` window event and re-fetch whenever anything changes anywhere — watch a show, add something, import a backup, doesn't matter, everything stays in sync without prop-drilling.
 
 ## structure
 ```text
@@ -104,7 +106,7 @@ npm run dev                     # http://localhost:3000
 ## importing your own data
 open settings (gear icon, top right) and upload either your tvtime gdpr export (`.zip`) or a `.json` backup. the backend figures out which one it is, unzips if needed, maps legacy statuses, loads everything. you'll get a choice between merging into what's already there or wiping the db first.
 
-run "sync library" from settings afterward to pull posters/overviews/episode data from tmdb — this is rate-limited on purpose and runs in the background, so it'll take a few minutes depending on library size. skip it and you'll just have a pile of untitled "loading..." cards.
+a sync with tmdb starts on its own right after the import to pull posters/overviews/episode data. it's rate-limited on purpose and runs in the background, so it takes a few minutes depending on library size; settings shows how far along it is (x / y synced). you can run "sync library" from settings any time to do it again.
 
 no export, no problem — search and add directly from tmdb using the search bar up top.
 
@@ -124,14 +126,13 @@ everything's in `.env` (the launcher creates it on first run). `TMDB_API_KEY` is
 1. fork it
 2. branch off `main` (`feat/whatever`)
 3. commits follow `feat:` / `fix:` / `chore:` — keep them small and actually descriptive
-4. run `scripts/check.sh` (typecheck, lint, build, migration check — there's no test suite yet)
+4. run `scripts/check.sh` (typecheck, lint, build, migration check — there's no test suite yet). lint is at zero errors and zero warnings and ci keeps it there, so fix what you add
 5. open a pr
 
 using an ai agent? it reads `AGENTS.md` (claude code gets it through `CLAUDE.md`) — setup, checks and the rules that are easy to break are all in there.
 
 ## what's not here yet
 - server-side pagination — everything's fetched at once and filtered client-side, fine at personal scale, won't scale past a few thousand titles
-- pgvector-based recommendations
 - structured logging (currently just `print()`, no judgment)
 - anything social — that data exists in the export but wasn't the point of rebuilding this
 

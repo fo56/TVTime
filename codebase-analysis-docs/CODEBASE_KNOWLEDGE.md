@@ -48,7 +48,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 
 - **Not a social platform** — single-user, localhost only, no auth, no RBAC
 - **Not a streaming service** — metadata only, no video playback
-- **Not a recommendation engine** — pgvector-based recommendations are planned but unbuilt
+- **Not a recommendation engine** — and none is planned
 - **Not a mobile app** — web-only, responsive but not a PWA
 
 ### Tech Stack
@@ -62,7 +62,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 | **Styling** | Vanilla CSS with design tokens (CSS custom properties) |
 | **Icons** | lucide-react |
 | **Notifications** | react-hot-toast |
-| **Dialogs** | react-confirm-alert |
+| **Dialogs** | own `Dialog` / `ConfirmDialog` (`components/ui/`), no dialog library |
 | **HTTP Client (backend)** | `httpx` only — async client for sync/add, sync client for search; transport retries on connection errors |
 | **Infrastructure** | Docker Compose runs db + api + web (`Dockerfile`, `frontend/Dockerfile`); `start.*` launchers wrap it. Manual uvicorn / `npm run dev` for development |
 
@@ -84,7 +84,7 @@ TVTime is a **self-hosted, single-user TV show and movie tracking application**.
 graph LR
     subgraph "Frontend (Next.js)"
         UI["React Components"]
-        Hooks["Custom Hooks<br/>(useShows, useMovies, useLists)"]
+        Hooks["Custom Hooks<br/>(useLibrary, useLists)"]
         UI --> Hooks
     end
 
@@ -143,7 +143,7 @@ tvtime/
 │   │   ├── shows.py              # /api/shows endpoints + /api/episodes endpoints
 │   │   ├── movies.py             # /api/movies endpoints
 │   │   ├── dashboard.py          # /api/dashboard/stats
-│   │   ├── library.py            # /api/library (search, add, sync-all, refresh-failed)
+│   │   ├── library.py            # /api/library (search/local, search/tmdb, add, sync-all, sync-status, refresh-failed)
 │   │   ├── export.py             # /api/export + /api/import
 │   │   ├── stats.py              # /api/stats (detailed statistics)
 │   │   └── lists.py              # /api/lists endpoints
@@ -168,8 +168,8 @@ tvtime/
 │   │   │   ├── layout.tsx        # Root layout: nav bar, search, theme toggle, settings
 │   │   │   ├── page.tsx          # Dashboard (server component, fetches /api/stats)
 │   │   │   ├── globals.css       # Base CSS reset and global imports
-│   │   │   ├── shows/page.tsx    # Shows library grid (client component)
-│   │   │   ├── movies/page.tsx   # Movies library grid (client component)
+│   │   │   ├── shows/page.tsx    # Shows library (server shell around LibraryPage)
+│   │   │   ├── movies/page.tsx   # Movies library (server shell around LibraryPage)
 │   │   │   ├── lists/page.tsx    # Lists view (client component)
 │   │   │   └── styles/
 │   │   │       ├── variables.css         # Design tokens (colors, spacing, typography, radii)
@@ -179,38 +179,58 @@ tvtime/
 │   │   ├── components/
 │   │   │   ├── media/
 │   │   │   │   ├── MediaCard.tsx          # Poster card for grid views
+│   │   │   │   ├── Poster.tsx             # TMDB poster with srcSet and a fallback tile
+│   │   │   │   ├── PosterTile.tsx         # Compact poster + caption (dashboard, recap)
+│   │   │   │   ├── StatusBadge.tsx        # Status icon on cards + BadgeLegend
+│   │   │   │   ├── TmdbLink.tsx           # "View on TMDB" line
 │   │   │   │   ├── MediaModal.tsx         # Detail modal (fetches full show/movie data)
 │   │   │   │   ├── MediaDetailsHeader.tsx # Left panel: poster, rating, actions, overview, review
 │   │   │   │   └── RatingStars.tsx        # Interactive 5-star rating component
 │   │   │   ├── seasons/
 │   │   │   │   ├── SeasonList.tsx         # Season accordion container with watch toggling
 │   │   │   │   ├── SeasonAccordion.tsx    # Single season header with toggle
-│   │   │   │   └── EpisodeRow.tsx         # Single episode row with watch/rate actions
+│   │   │   │   ├── EpisodeRow.tsx         # Single episode row with watch/rate/"up to here" actions
+│   │   │   │   └── WatchToggle.tsx        # Round watched check used by seasons and episodes
+│   │   │   ├── library/
+│   │   │   │   └── LibraryPage.tsx        # Shared Shows/Movies page: filters, tabs, grid, paging
 │   │   │   ├── search/
 │   │   │   │   ├── SearchBar.tsx          # Global TMDB search with debounce
 │   │   │   │   ├── SearchResultsDropdown.tsx  # Dropdown list of search results
 │   │   │   │   └── SearchPreviewModal.tsx     # Preview modal for items not yet in library
 │   │   │   ├── dashboard/
+│   │   │   │   ├── WatchShelf.tsx             # Recently watched / Watching / Upcoming tabs
+│   │   │   │   ├── TimeSpent.tsx              # Watch time block (hint to sync when runtimes are missing)
+│   │   │   │   ├── FitHeight.tsx              # Scales the stats column so the page never scrolls
 │   │   │   │   ├── DashboardShowsStats.tsx    # Shows statistics card
 │   │   │   │   ├── DashboardMoviesStats.tsx   # Movies statistics card
 │   │   │   │   └── HoverStackedBar.tsx        # Interactive stacked bar chart
 │   │   │   ├── lists/
 │   │   │   │   ├── ListRow.tsx               # Horizontal list preview row
-│   │   │   │   └── ListModal.tsx             # Full list detail modal
+│   │   │   │   ├── ListModal.tsx             # Full list modal: browse / reorder / edit
+│   │   │   │   ├── ListFormDialog.tsx        # Create / rename form
+│   │   │   │   ├── MatchPicker.tsx           # Match an unmatched entry to a TMDB title
+│   │   │   │   └── AddToListMenu.tsx         # "Add to list" menu (title modal, search preview)
 │   │   │   ├── settings/
 │   │   │   │   ├── SettingsDropdown.tsx       # Settings gear menu (import/export/sync)
 │   │   │   │   └── SettingsMenuItem.tsx       # Reusable menu item component
 │   │   │   └── ui/
-│   │   │       ├── Dropdown.tsx              # Generic dropdown filter component
-│   │   │       ├── ThemeToggle.tsx            # Dark/light mode toggle
-│   │   │       └── RefreshButton.tsx          # Refresh button with animation
+│   │   │       ├── Dialog.tsx                # Every modal: portal, Escape stack, focus trap, scroll lock
+│   │   │       ├── ConfirmDialog.tsx         # confirmAction / chooseAction promises + ConfirmHost
+│   │   │       ├── undoToast.tsx             # Toast with an Undo button
+│   │   │       ├── MenuButton.tsx            # Popover menu with keyboard support
+│   │   │       ├── Dropdown.tsx              # Value picker built on MenuButton
+│   │   │       └── ThemeToggle.tsx            # Light / Dark / System menu
 │   │   ├── hooks/
-│   │   │   ├── useShows.ts       # Show data fetching, filtering (status/genre/language/country), sorting
-│   │   │   ├── useMovies.ts      # Movie data fetching, filtering (watched/favorites/genre), sorting
-│   │   │   └── useLists.ts       # List data fetching
+│   │   │   ├── useLibrary.ts     # Shows/movies fetch, filters + sort kept in the URL
+│   │   │   ├── useEpisodeActions.ts # Watch / unwatch / rewatch / up-to-here / rate for an open show
+│   │   │   ├── useSyncStatus.ts  # Polls /library/sync-status while a sync runs
+│   │   │   └── useLists.ts       # List data fetching and mutations (with undo restore)
 │   │   ├── types/
 │   │   │   └── media.ts          # TypeScript interfaces (Show, Movie, Episode, Season, etc.)
 │   │   └── utils/
+│   │       ├── api.ts            # api() fetch helper, ApiError, notifyLibraryUpdated()
+│   │       ├── labels.ts         # The one name for every status, filter and action
+│   │       ├── dates.ts          # Date-only parsing (no off-by-one day)
 │   │       └── formatTime.ts     # Converts minutes → human-readable duration strings
 │   ├── package.json
 │   └── next.config.ts
@@ -244,12 +264,10 @@ erDiagram
     seasons ||--o{ episodes : "contains"
     episodes ||--o{ episode_watch_log : "logged in"
     episodes ||--o{ episode_ratings : "rated in"
-    shows ||--o{ show_reactions : "reacted to"
     shows }o--o{ genres : "tagged via show_genres"
     
     movies ||--o{ movie_watch_log : "logged in"
     movies ||--o{ movie_ratings : "rated in"
-    movies ||--o{ movie_reactions : "reacted to"
     movies }o--o{ genres : "tagged via movie_genres"
     
     comments }o--o| shows : "about"
@@ -291,7 +309,6 @@ erDiagram
 | `episode_ratings` | Episode ratings (1–5, Decimal(3,1)) | `episode_id` FK, `rating_value`, `voted_at`, `source_vote_key` UNIQUE |
 | `movie_ratings` | Movie ratings (same schema) | `movie_id` FK, same columns |
 | `comments` | User reviews/comments (polymorphic) | `comment_type` CHECK: `like`/`comment`/`report`, `show_id`/`movie_id` (exactly one must be non-null via `num_nonnulls=1` check) |
-| `show_reactions` / `movie_reactions` | Aggregated emotion counts from TVTime | `show_id`/`movie_id` FK, `emotion_id`, `count` |
 
 #### Lists Tables
 
@@ -319,6 +336,7 @@ erDiagram
 | `19a5b443eadb` | Adds `updated_at` to `shows`/`movies` and the named CHECK constraints on comments, watch logs and list items |
 | `a3d9e1f40b7c` | Adds `lists.custom_order` (backfilled by id) and the missing FK indexes declared with `index=True` in models. Idempotent — skips anything that already exists |
 | `e4b7c2a9d1f3` | Merge point joining `19a5b443eadb` and `a3d9e1f40b7c` (written in parallel off `c79c14d48efb`). No schema changes |
+| `aeb8fc61a669` | Drops the unused `show_reactions` / `movie_reactions` tables (downgrade recreates them empty) |
 
 ---
 
@@ -335,7 +353,8 @@ erDiagram
 |---|---|---|---|
 | GET | `/api/shows` | `get_shows` | Lists all non-removed shows with computed stats (watched/total eps, rewatch status, avg rating) |
 | GET | `/api/shows/dashboard` | `get_dashboard_shows` | Dashboard split. **currently_watching**: continuing shows with aired unwatched episodes, most recently watched first. **upcoming**: continuing/up-to-date shows with every aired episode watched but future or undated-announced episodes left. Specials and stopped shows ignored; shows with no air dates at all (never synced) are judged on status alone and are never "upcoming" |
-| GET | `/api/shows/{id}` | `get_show_detail` | Returns full show with nested seasons → episodes, user comment, ratings |
+| GET | `/api/shows/{id}` | `get_show_detail` | Returns full show with nested seasons → episodes, user comment, ratings. Each episode has `is_aired` (no air date counts as aired); the show has `next_episode_id`: the first aired, unwatched, non-special episode, or null |
+| POST | `/api/shows/{id}/episodes/{episode_id}/watch-up-to` | `watch_up_to_episode` | Marks that episode and every aired, unwatched, non-special episode before it watched (one log row each), updates the show status. Returns `{status, show_status, episode_ids}`; 404 if the episode isn't in the show |
 | POST | `/api/shows/{id}/comment` | `add_show_comment` | Saves a text review as a `Comment` row |
 | POST | `/api/shows/{id}/status` | `set_show_status` | Manually sets show status (`continuing`, `stopped`, etc.) |
 | POST | `/api/shows/{id}/favorite` | `toggle_show_favorite` | Toggles `is_favorite` boolean |
@@ -397,9 +416,11 @@ erDiagram
 
 | Method | Path | Function | Description |
 |---|---|---|---|
-| GET | `/api/library/search` | `search_tmdb_logic` | Searches TMDB multi-search, annotates results with `in_library` flag |
+| GET | `/api/library/search/local?q=` | `search_local_logic` | Searches your own (non-removed) library by title, prefix matches first, 8 max. No TMDB call, so it's instant |
+| GET | `/api/library/search/tmdb?q=` | `search_tmdb_logic` | TMDB multi-search, results annotated with `in_library`. Returns `{results, tmdb_available}`; `tmdb_available` is false when TMDB can't be reached |
 | POST | `/api/library/add` | `add_to_library_logic` | Creates a stub record (`title="Loading..."`) and triggers background TMDB sync |
 | POST | `/api/library/sync-all` | `background_sync_all` | Triggers background sync for ALL active shows and movies |
+| GET | `/api/library/sync-status` | `get_sync_status` | Progress of the running sync: `{running, done, total, failed, started_at, finished_at}`. Kept in memory, so it resets when the api restarts |
 | POST | `/api/library/refresh-failed` | `refresh_failed_logic` | Retries sync for items stuck in "Loading..." state |
 
 #### How "Add to Library" Works
@@ -512,7 +533,10 @@ All times are in **minutes** (raw runtime values from TMDB). The dashboard shows
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/lists` | Returns all lists with items, eager-loaded show/movie relations |
-| PATCH | `/api/lists/{id}` | Updates list name/description |
+| POST | `/api/lists` | Creates a list. A blank name is rejected with 400 "Give the list a name" |
+| PATCH | `/api/lists/{id}` | Updates list name/description (same blank-name rule) |
+| POST | `/api/lists/{id}/items` | Adds an entry: `{item_type, local_id}` for a library title, or `{item_type, external_title, custom_order}` to put back an unmatched entry (used by Undo) |
+| PATCH | `/api/lists/{id}/items/{item_id}/match` | Links an unmatched entry to a library title `{item_type, local_id}`. If the list already holds that title, the entry is dropped as a duplicate |
 | DELETE | `/api/lists/{id}/items?item_type&local_id` | Removes an entry by its library show/movie id (used from the media detail view) |
 | DELETE | `/api/lists/{id}/items/{item_id}` | Removes an entry by list item id. Also works for entries that were never matched to a library title (`external_title` only) |
 
@@ -539,19 +563,23 @@ This is a **Next.js Server Component** — it fetches `/api/stats` server-side w
 
 Layout: Two-column grid:
 - **Left column:** `DashboardShowsStats` and `DashboardMoviesStats` components with interactive `HoverStackedBar` charts and a shared `TimeSpent` block. On screens 960px and wider the dashboard fits the viewport: the page and this column never scroll (`FitHeight` scales the column slightly on short screens), and only the Recently Watched grid scrolls inside its panel
-- **Right column:** Hero section with total watch time, then `RecentlyWatched`: a poster grid of the last 12 watched shows/movies (`/api/dashboard/recent`, logic in `app/services/dashboard_service.py`). It calls `router.refresh()` on `library-updated` so the server-rendered data stays current. The currently watching / upcoming lists (`DashboardShowsList`, fed by `/api/shows/dashboard`) are not rendered right now
+- **Right column:** Hero section with total watch time (if watches exist but no runtimes yet, it says to sync instead of "0 minutes"), then `WatchShelf`: tabs **Recently watched** (last 12 titles, `/api/dashboard/recent`, logic in `app/services/dashboard_service.py`), **Watching** and **Upcoming** (`/api/shows/dashboard`). All three are fetched on the server in parallel. It calls `router.refresh()` on `library-updated` so the server-rendered data stays current
 
 ### 6.3 Shows Page
 
-**File:** `frontend/src/app/shows/page.tsx` (Client Component, `"use client"`)
+**Files:** `frontend/src/app/shows/page.tsx` (server shell with metadata + Suspense) → `components/library/LibraryPage.tsx` (client, shared with Movies)
 
-Uses `useShows()` hook which:
+Uses `useLibrary('show')` which:
 1. Fetches all shows from `/api/shows?limit=5000` on mount
 2. Listens for `library-updated` window events to refresh
 3. Provides memoized filter/sort pipelines:
-   - **Status filters:** All, Watching (`continuing`), Up to Date, Haven't Started, Stopped, Favorites, Rewatched
+   - **Title filter:** text box that filters your own library by title
+   - **Status filters:** All, Watching (`continuing`), Up to date, Not started, Stopped, Favorites, Rewatched (names from `utils/labels.ts`)
    - **Facet filters:** Genre, Language, Country (dynamically derived from current dataset)
-   - **Sort options:** Recent Activity (default: `last_activity_at` desc, the later of date added and last watch, computed by the list endpoints from the watch logs via `app/services/activity.py`; deliberately *not* `updated_at`, which a TMDB sync also bumps), A-Z, Year Newest/Oldest
+   - **Sort options:** Recent Activity (default: `last_activity_at` desc, the later of date added and last watch, computed by the list endpoints from the watch logs via `app/services/activity.py`; deliberately *not* `updated_at`, which a TMDB sync also bumps), A–Z, Newest first, Oldest first
+4. Keeps every filter and the sort in the URL (`?q=&status=&genre=&lang=&country=&sort=`, via `history.replaceState`) so refresh and Back keep your place. The open title is `?open=<id>` (pushState), so Back closes the modal
+
+An empty result shows what's filtered with a **Clear filters** button; the header shows "x of y".
 
 **Virtualization:** Uses `IntersectionObserver` to progressively render 50 items at a time (infinite scroll).
 
@@ -561,15 +589,15 @@ Grid: CSS Grid with `repeat(auto-fill, minmax(200px, 1fr))` — typically 5-6 co
 
 **File:** `frontend/src/app/movies/page.tsx` (Client Component)
 
-Mirrors the shows page pattern using `useMovies()` hook. Filter options differ:
-- **Status filters:** All, Watched, Not Watched, Favorites, Rewatched
+Same `LibraryPage`, with `useLibrary('movie')`. Filter options differ:
+- **Status filters:** All, Watched, Watchlist, Favorites, Rewatched
 - Same facet filters and sort options
 
 ### 6.5 Lists Page
 
 **File:** `frontend/src/app/lists/page.tsx` (Client Component)
 
-Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. Clicking a list opens `ListModal` (full grid view). Clicking an item opens `MediaModal`.
+Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`; Rename and Delete sit next to it (Delete asks with `confirmAction`). `ListModal` has three modes: browse, reorder (drag) and edit (× removes an entry, with an Undo toast that restores it). Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
 
 ### 6.6 Media Detail Modal
 
@@ -579,7 +607,8 @@ The universal detail view. When opened:
 1. Fetches `/api/shows/{id}` or `/api/movies/{id}`
 2. If the response has `title === "Loading..."` (newly added, sync in progress), it retries every 1s up to 15 times
 3. Layout: Horizontal split
-   - **Left panel** (`MediaDetailsHeader`): Poster, rating stars, action buttons (Favorite, Stop/Resume, Remove), metadata pills (watched count, runtime, year, language, country, genres), overview text, editable review box
+   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), rating stars, actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status menu with Stop / Resume watching, Remove with Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
+   - A removed title opens a short view with **Add back to library**
    - **Right panel** (shows only): `SeasonList` accordion with episode rows
 
 ### 6.7 Season/Episode Hierarchy
@@ -590,13 +619,18 @@ The universal detail view. When opened:
 - Each season header shows watched/total count and a bulk toggle button
 - Episode rows show: number, name, air date, runtime, watch status circle, rating stars
 - **Optimistic updates:** When toggling watch status, the local state is updated immediately, then the API call fires. If the API returns success with a `show_status`, the show's status badge updates without a full re-fetch.
-- **Confirmation dialogs:** Unwatching a watched episode/season prompts a confirm dialog (using `react-confirm-alert`)
+- **Unwatch or rewatch:** clicking a watched episode/season asks with `chooseAction` (Unwatch / Rewatch / Cancel)
+- **Next up and "up to here":** the season holding `next_episode_id` opens first and scrolls to it. "Up to here" (after the first unwatched episode) calls `watch-up-to`
+- **Unaired episodes** are dimmed and read "Airs Jan 7"; they can't be marked watched
+- Season headers are real buttons (`aria-expanded`), so the keyboard works
+- Logic lives in `hooks/useEpisodeActions.ts`
 
 ### 6.8 Search
 
 **Files:** `SearchBar.tsx` → `SearchResultsDropdown.tsx` → `SearchPreviewModal.tsx`
 
-- **Debounced search** — 300ms debounce before calling `/api/library/search`
+- **Debounced search** — 300ms debounce, then `/api/library/search/local` and `/api/library/search/tmdb` run in parallel (older requests are aborted). Library matches show first under "In your library", TMDB results under "From TMDB" when they land; if TMDB is down a note says so
+- ARIA combobox: arrow keys move, Enter opens, Escape closes the list (or clears the box when it's already closed)
 - Results show poster, title, year, media type, and `in_library` badge
 - **Click behavior:**
   - Item already in library → opens `MediaModal` with `local_id`
@@ -611,14 +645,14 @@ The universal detail view. When opened:
 
 Gear icon dropdown with three actions:
 - **Export** — `GET /api/export`, downloads JSON file via programmatic `<a>` click
-- **Import** — Opens native file picker (`.json` or `.zip`), then prompts "Merge Data" vs "Reset DB"
-- **Sync TMDB** — `POST /api/library/sync-all`, shows toast confirmation
+- **Import** — Opens native file picker (`.json` or `.zip`), then asks Merge or "Replace library…" (`chooseAction`); replacing asks a second time. The import queues a full TMDB sync on its own (`sync_started: true` in the response)
+- **Sync library** — `POST /api/library/sync-all`; the menu then shows "x / y synced" from `useSyncStatus` (polls `/library/sync-status` every 2s) and a "Library synced" toast at the end
 
 ### 6.10 Theme System
 
 **File:** `ThemeToggle.tsx` + `variables.css`
 
-Toggles between `data-theme="light"` and `data-theme="dark"` on `<html>`. Persists in `localStorage`. All colors are CSS custom properties that swap values based on the `data-theme` attribute.
+A Light / Dark / System menu. Sets `data-theme` on `<html>`; Light and Dark persist in `localStorage`, System removes the key and follows `prefers-color-scheme`. All colors are CSS custom properties that swap values based on the `data-theme` attribute.
 
 ### 6.11 Custom Event Bus
 
@@ -626,7 +660,7 @@ The frontend uses `window.dispatchEvent` / `window.addEventListener` for cross-c
 
 | Event Name | Dispatched By | Listened By | Purpose |
 |---|---|---|---|
-| `library-updated` | Any mutation (watch, favorite, add, import, delete) | `useShows`, `useMovies`, `useLists` hooks | Triggers full data re-fetch |
+| `library-updated` | Any mutation (watch, favorite, add, import, delete) | `useLibrary`, `useLists` hooks, the list modal, the dashboard (`router.refresh()`) | Triggers full data re-fetch. Send it with `notifyLibraryUpdated()` from `utils/api.ts` |
 | `show-rating-updated` | `SeasonList` (after episode rating) | `MediaDetailsHeader` | Updates show-level aggregate rating |
 | `open-search` | (Not currently dispatched) | `SearchBar` | Programmatically opens search with a query |
 
@@ -856,7 +890,7 @@ The frontend fetches ALL shows/movies in a single request (`?limit=5000`). Filte
 
 ### 9.12 Custom Event Bus Coupling
 
-All data hooks (`useShows`, `useMovies`, `useLists`) listen for the `library-updated` window event and do a **full re-fetch** when it fires. Any mutation that dispatches this event causes three separate API calls. This is simple but not efficient.
+All data hooks (`useLibrary`, `useLists`) listen for the `library-updated` window event and do a **full re-fetch** when it fires. Any mutation that dispatches this event causes a separate API call per mounted hook. This is simple but not efficient.
 
 ---
 
@@ -893,7 +927,6 @@ All data hooks (`useShows`, `useMovies`, `useLists`) listen for the `library-upd
 | `EpisodeRating` | `episode_ratings` | 196-204 | Numeric(3,1) precision |
 | `MovieRating` | `movie_ratings` | 206-214 | Same schema as episode ratings |
 | `Comment` | `comments` | 216-227 | Polymorphic (exactly one of show_id/movie_id) |
-| `ShowReaction` / `MovieReaction` | `show_reactions` / `movie_reactions` | 229-253 | Aggregated emotion counts (legacy TVTime data) |
 | `List` | `lists` | 255-264 | Custom curated lists |
 | `ListItem` | `list_items` | 266-286 | Items within lists, optionally linked to show/movie |
 
@@ -932,7 +965,7 @@ All data hooks (`useShows`, `useMovies`, `useLists`) listen for the `library-upd
 | `SeasonList` | `components/seasons/SeasonList.tsx` | Season accordion container with optimistic updates |
 | `SeasonAccordion` | `components/seasons/SeasonAccordion.tsx` | Individual season header with watch toggle |
 | `EpisodeRow` | `components/seasons/EpisodeRow.tsx` | Episode row with watch/rate interactions |
-| `SearchBar` | `components/search/SearchBar.tsx` | Global TMDB search with 300ms debounce |
+| `SearchBar` | `components/search/SearchBar.tsx` | Global search: own library first, then TMDB; ARIA combobox |
 | `SearchResultsDropdown` | `components/search/SearchResultsDropdown.tsx` | Dropdown results list |
 | `SearchPreviewModal` | `components/search/SearchPreviewModal.tsx` | Preview for items not in library |
 | `DashboardShowsStats` | `components/dashboard/DashboardShowsStats.tsx` | Shows statistics card |
@@ -941,16 +974,27 @@ All data hooks (`useShows`, `useMovies`, `useLists`) listen for the `library-upd
 | `ListRow` | `components/lists/ListRow.tsx` | Horizontal list preview |
 | `ListModal` | `components/lists/ListModal.tsx` | Full list detail modal |
 | `SettingsDropdown` | `components/settings/SettingsDropdown.tsx` | Settings menu (import/export/sync) |
-| `ThemeToggle` | `components/ui/ThemeToggle.tsx` | Dark/light mode switch |
-| `Dropdown` | `components/ui/Dropdown.tsx` | Generic filter dropdown |
+| `ThemeToggle` | `components/ui/ThemeToggle.tsx` | Light / Dark / System menu |
+| `Dropdown` | `components/ui/Dropdown.tsx` | Value picker (role listbox) built on `MenuButton` |
+| `MenuButton` | `components/ui/MenuButton.tsx` | Popover menu: arrow keys, Escape, click outside |
+| `Dialog` | `components/ui/Dialog.tsx` | Base for every modal (portal, Escape stack, focus trap, scroll lock, return focus) |
+| `ConfirmHost` / `confirmAction` / `chooseAction` | `components/ui/ConfirmDialog.tsx` | Promise-based confirm and pick-one dialogs |
+| `undoToast` | `components/ui/undoToast.tsx` | Toast with an Undo button (6s) |
+| `Poster` | `components/media/Poster.tsx` | TMDB poster at the right size, fallback tile when missing |
+| `StatusBadge` / `BadgeLegend` | `components/media/StatusBadge.tsx` | Card status icons and their legend |
+| `LibraryPage` | `components/library/LibraryPage.tsx` | Shared Shows / Movies page |
+| `WatchShelf` | `components/dashboard/WatchShelf.tsx` | Dashboard tabs: Recently watched / Watching / Upcoming |
+| `MatchPicker` | `components/lists/MatchPicker.tsx` | Link an unmatched list entry to a TMDB title |
+| `ListFormDialog` | `components/lists/ListFormDialog.tsx` | Create / rename a list |
 
 #### Frontend — Hooks
 
 | Hook | File | Returns |
 |---|---|---|
-| `useShows()` | `hooks/useShows.ts` | `{loading, filteredShows, filter, setFilter, sort, setSort, genreFilter, ...}` |
-| `useMovies()` | `hooks/useMovies.ts` | `{loading, filteredMovies, filter, setFilter, sort, setSort, genreFilter, ...}` |
-| `useLists()` | `hooks/useLists.ts` | `{lists, loading, error, refreshLists}` |
+| `useLibrary(kind)` | `hooks/useLibrary.ts` | `{items, visible, loading, error, filters, setFilter, clearFilters, isFiltered, genres, languages, countries, ...}`; filters live in the URL |
+| `useLists()` | `hooks/useLists.ts` | `{lists, loading, error, createList, updateList, deleteList, removeListItem, restoreListItem, matchListItem, ...}` |
+| `useEpisodeActions(showId, setDetails)` | `hooks/useEpisodeActions.ts` | `{toggleEpisode, toggleSeason, watchUpTo, rateEpisode}` |
+| `useSyncStatus()` | `hooks/useSyncStatus.ts` | `{status, running, start, watch}` |
 
 ---
 
@@ -974,6 +1018,7 @@ POST   /api/shows/{id}/status              ← ShowStatusRequest → {status, sh
 POST   /api/shows/{id}/favorite            → {status, is_favorite}
 DELETE /api/shows/{id}                     → {status, message}
 POST   /api/shows/{id}/seasons/{sid}/watched → {status, is_watched, show_status}
+POST   /api/shows/{id}/episodes/{eid}/watch-up-to → {status, show_status, episode_ids}
 ```
 
 #### Episodes
@@ -998,9 +1043,11 @@ DELETE /api/movies/{id}                    → {status, message}
 #### Library
 
 ```
-GET    /api/library/search?q={query}       → {results: [...]}
+GET    /api/library/search/local?q={query} → [...]  (own library, no TMDB)
+GET    /api/library/search/tmdb?q={query}  → {results: [...], tmdb_available}
 POST   /api/library/add                    ← SearchAddRequest → {status, local_id}
 POST   /api/library/sync-all              → {status, message}
+GET    /api/library/sync-status           → {running, done, total, failed, started_at, finished_at}
 POST   /api/library/refresh-failed        → {status, movies_synced, shows_synced, errors}
 ```
 
@@ -1008,7 +1055,7 @@ POST   /api/library/refresh-failed        → {status, movies_synced, shows_sync
 
 ```
 GET    /api/export                         → JSON file download
-POST   /api/import                         ← multipart (file + reset_db) → {status, message}
+POST   /api/import                         ← multipart (file + reset_db) → {status, message, sync_started}  (queues a full TMDB sync)
 ```
 
 #### Statistics
@@ -1027,7 +1074,12 @@ GET    /api/stats                          → {shows: {...}, episodes: {...}, m
 
 ```
 GET    /api/lists                          → List[ListResponse]
+POST   /api/lists                          ← {name, description?} → list  (blank name → 400)
 PATCH  /api/lists/{id}                     ← ListUpdateRequest → {status}
+DELETE /api/lists/{id}                     → {status}
+POST   /api/lists/{id}/items               ← AddListItemRequest → {status}
+DELETE /api/lists/{id}/items/{item_id}     → {status}
+PATCH  /api/lists/{id}/items/{item_id}/match ← MatchListItemRequest → {status}
 ```
 
 #### System
@@ -1044,7 +1096,9 @@ GET    /health                             → {status, database}
 **`RatingRequest`:** `{rating: float}`  *(1-5, or 0 to delete)*  
 **`CommentRequest`:** `{comment: str}`  
 **`ShowStatusRequest`:** `{status: str}`  *(continuing, stopped, up_to_date, not_started_yet)*  
-**`ListUpdateRequest`:** `{name?: str, description?: str}`
+**`ListUpdateRequest`:** `{name?: str, description?: str}`  
+**`AddListItemRequest`:** `{item_type, local_id?}` or `{item_type, external_title, custom_order?}`  
+**`MatchListItemRequest`:** `{item_type, local_id}`
 
 ### Environment Variables
 
