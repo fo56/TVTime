@@ -1,13 +1,14 @@
 /**
  * Lists page: every custom list with a preview row of its titles, plus
- * create, rename, delete and reorder. Opening a list shows ListModal; an
+ * create and reorder. Opening a list shows ListModal, which is where a list
+ * is renamed or deleted (this page owns those dialogs); an
  * entry that was never matched to a library title opens the match picker.
  * Data and saves live in useLists; this page wires the dialogs together.
  */
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowUpDown, Check, ChevronRight, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Check, ChevronRight, GripVertical, Plus } from 'lucide-react';
 import {
  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent,
 } from '@dnd-kit/core';
@@ -143,12 +144,6 @@ export default function ListsPage() {
           <span className="t-headline">{list.name}</span>
           <span className="list-name-count">({list.total_items})</span>
           <ChevronRight size={18} className="list-name-chevron" aria-hidden="true" />
-         </button>
-         <button type="button" className="btn btn-ghost btn-sm" onClick={() => form.show(list)} aria-label={`Rename ${list.name}`}>
-          <Pencil size={14} aria-hidden="true" /><span className="hide-narrow">Rename</span>
-         </button>
-         <button type="button" className="btn btn-ghost btn-sm" onClick={() => confirmDelete(list)} aria-label={`Delete ${list.name}`}>
-          <Trash2 size={14} aria-hidden="true" /><span className="hide-narrow">Delete</span>
          </button>
         </div>
         {list.description && <p className="t-body-sm list-description">{list.description}</p>}

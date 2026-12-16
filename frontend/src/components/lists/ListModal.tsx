@@ -2,7 +2,9 @@
  * One list, all of its entries, in a Dialog. Two modes beside normal
  * browsing: Reorder (drag posters) and Edit (remove buttons on each poster,
  * with Undo), so the grid isn't covered in red buttons the rest of the time.
- * Renaming opens the page's rename dialog on top (onRename).
+ * Rename and Delete list live here (in the ⋯ menu), not on the Lists page,
+ * so the overview stays a place to browse. Renaming opens the page's rename
+ * dialog on top (onRename); deleting asks first (the page's onDelete).
  *
  * Loads the entries itself; the list's name and description come from the
  * page, so a rename shows here straight away.
@@ -10,7 +12,7 @@
 'use client';
 
 import React, { useEffect, useId, useState } from 'react';
-import { Check, GripVertical, Pencil, Trash2, ArrowUpDown, X } from 'lucide-react';
+import { ArrowUpDown, Check, GripVertical, ListX, MoreHorizontal, Pencil, Trash2, X } from 'lucide-react';
 import {
  DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent,
 } from '@dnd-kit/core';
@@ -20,6 +22,7 @@ import { ListDetail, ListItem, itemMedia, useLists } from '@/hooks/useLists';
 import { MediaCard } from '@/components/media/MediaCard';
 import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
 import { Dialog } from '@/components/ui/Dialog';
+import { MenuButton } from '@/components/ui/MenuButton';
 import { undoToast } from '@/components/ui/undoToast';
 import { listItemCardProps } from './ListRow';
 
@@ -146,10 +149,24 @@ export function ListModal({ list, isOpen, onClose, onItemClick, onMatch, onRenam
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('reorder')}><ArrowUpDown size={14} aria-hidden="true" /> Reorder</button>
        )}
        {items && items.length > 0 && (
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('edit')}><Trash2 size={14} aria-hidden="true" /> Remove titles</button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode('edit')}><ListX size={14} aria-hidden="true" /> Remove titles</button>
        )}
-       <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRename(list)}><Pencil size={14} aria-hidden="true" /> Rename</button>
-       <button type="button" className="btn btn-ghost btn-sm" onClick={() => onDelete(list)}><Trash2 size={14} aria-hidden="true" /> Delete list</button>
+       <MenuButton
+        label={`More actions for ${list.name}`}
+        triggerClassName="btn btn-outline btn-sm btn-icon-only"
+        trigger={<MoreHorizontal size={16} aria-hidden="true" />}
+       >
+        {close => (
+         <>
+          <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); onRename(list); }}>
+           <span className="menu-item-icon"><Pencil size={16} aria-hidden="true" /></span>Rename list
+          </button>
+          <button type="button" role="menuitem" tabIndex={-1} className="menu-item menu-item-danger" onClick={() => { close(); onDelete(list); }}>
+           <span className="menu-item-icon"><Trash2 size={16} aria-hidden="true" /></span>Delete list
+          </button>
+         </>
+        )}
+       </MenuButton>
       </>
      ) : (
       <button type="button" className="btn btn-primary btn-sm" onClick={() => setMode('browse')}><Check size={14} aria-hidden="true" /> Done</button>
