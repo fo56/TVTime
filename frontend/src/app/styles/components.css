@@ -2044,7 +2044,35 @@ textarea.panel:focus {
 
 /* Season header: the open/close button fills the row, the watched toggle sits beside it */
 .season-header {
+  position: relative;
   padding: 0 var(--spacing-lg) 0 0;
+}
+
+/* Watched share of a season, a thin bar on the header's bottom edge */
+.season-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--progress-height);
+  pointer-events: none;
+}
+
+.season-progress > span {
+  display: block;
+  height: 100%;
+  background-color: var(--accent-blue);
+  border-radius: 0 var(--rounded-pill) var(--rounded-pill) 0;
+  transition: width var(--duration-slow) var(--ease-out), background-color var(--duration-base) var(--ease-out);
+}
+
+.season-progress[data-state='done'] > span {
+  background-color: var(--accent-green);
+  border-radius: 0;
+}
+
+.season-progress[data-state='stopped'] > span {
+  background-color: var(--accent-red);
 }
 
 .season-header-button {

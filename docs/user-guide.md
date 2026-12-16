@@ -63,6 +63,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 - the season holding your next episode opens by itself and scrolls into view.
 - the round button on each episode marks it watched: empty ring = not watched, green tick = watched, ×2, ×3… = rewatched that many times.
 - the button on a season header marks the whole season.
+- the thin bar under each season shows how much of it you've watched: blue while you're watching, green when it's done, red if you stopped the show.
 - **up to here** on an episode marks it and every earlier aired episode as watched, in one go.
 - rate an episode 1–5 from its row.
 - episodes that haven't aired yet are dimmed and show their air date. a season that hasn't aired says **not aired yet** (or when it airs) and has nothing to mark.

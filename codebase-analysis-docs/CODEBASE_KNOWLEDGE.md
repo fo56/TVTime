@@ -654,7 +654,7 @@ The universal detail view. When opened:
 **Files:** `SeasonList.tsx` → `SeasonAccordion.tsx` → `EpisodeRow.tsx`
 
 - Seasons are sorted with specials (season 0) pushed to the bottom
-- Each season header shows watched/total count and a bulk toggle button. A season with no episodes yet reads "Not aired yet" and doesn't open; one whose episodes all air later reads "8 episodes · airs Jan 7, 2027". Neither has the toggle until something in it is watched
+- Each season header shows watched/total count and a bulk toggle button. A season with no episodes yet reads "Not aired yet" and doesn't open; one whose episodes all air later reads "8 episodes · airs Jan 7, 2027". Neither has the toggle until something in it is watched. A thin bar on each header's bottom edge shows the watched share: blue while watching, green when the season is done, red while the show is stopped
 - Episode rows show: number, name, air date, runtime, watch status circle, rating stars
 - **Optimistic updates:** When toggling watch status, the local state is updated immediately, then the API call fires. If the API returns success with a `show_status`, the show's status badge updates without a full re-fetch.
 - **Unwatch or rewatch:** clicking a watched episode/season asks with `chooseAction` (Unwatch / Rewatch / Cancel)

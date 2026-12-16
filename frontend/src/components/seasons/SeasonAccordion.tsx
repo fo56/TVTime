@@ -20,6 +20,8 @@ interface SeasonAccordionProps {
  season: Season;
  isExpanded: boolean;
  nextEpisodeId: number | null;
+ /** The show is stopped: an unfinished season's bar turns red. */
+ stopped?: boolean;
  /** Episodes before this one in watch order that are still unwatched exist, so "up to here" helps. */
  canWatchUpTo: (ep: Episode) => boolean;
  onToggleExpand: (seasonId: number) => void;
@@ -42,7 +44,7 @@ function seasonMeta(eps: Episode[], watched: number, notAired: boolean): string 
  return premiere ? `${count} · airs ${premiere}` : `${count} · not aired yet`;
 }
 
-export function SeasonAccordion({ season, isExpanded, nextEpisodeId, canWatchUpTo, onToggleExpand, onToggleSeasonWatched, onToggleEpisodeWatched, onRateEpisode, onWatchUpTo }: SeasonAccordionProps) {
+export function SeasonAccordion({ season, isExpanded, nextEpisodeId, stopped = false, canWatchUpTo, onToggleExpand, onToggleSeasonWatched, onToggleEpisodeWatched, onRateEpisode, onWatchUpTo }: SeasonAccordionProps) {
  const eps = season.episodes || [];
  const allWatched = eps.length > 0 && eps.every(ep => ep.is_watched);
  const minWatchCount = allWatched ? Math.min(...eps.map(ep => ep.watched_count || 1)) : 0;
@@ -84,6 +86,15 @@ export function SeasonAccordion({ season, isExpanded, nextEpisodeId, canWatchUpT
     ) : (
      // Keeps the chevrons of every season lined up
      <span className="check-toggle check-toggle-sm season-toggle-spacer" aria-hidden="true" />
+    )}
+    {/* Share of the season watched, along the bottom of the header, in the
+        status colours: blue while watching, green when done, red when the
+        show is stopped. The meta line says the same in words, so screen
+        readers skip it. */}
+    {watched > 0 && (
+     <span className="season-progress" data-state={allWatched ? 'done' : stopped ? 'stopped' : 'watching'} aria-hidden="true">
+      <span style={{ width: `${(watched / eps.length) * 100}%` }} />
+     </span>
     )}
    </div>
 
