@@ -49,7 +49,7 @@ const SORTS: Record<SortOption, (a: Item, b: Item) => number> = {
 };
 
 /** URL keys for each filter, and their defaults (a default is left out of the URL). */
-const PARAMS = { q: '', status: 'All', genre: ALL_GENRES, lang: ALL_LANGUAGES, country: ALL_COUNTRIES, sort: SORT_OPTIONS[0] } as const;
+const PARAMS = { status: 'All', genre: ALL_GENRES, lang: ALL_LANGUAGES, country: ALL_COUNTRIES, sort: SORT_OPTIONS[0] } as const;
 export type LibraryParam = keyof typeof PARAMS;
 
 /** Distinct values of a comma-separated field, sorted, after an "All …" entry. */
@@ -75,7 +75,6 @@ export function useLibrary(kind: LibraryKind) {
 
  const read = (key: LibraryParam): string => searchParams.get(key) ?? PARAMS[key];
  const filters = {
-  q: read('q'),
   status: read('status'),
   genre: read('genre'),
   lang: read('lang'),
@@ -88,7 +87,7 @@ export function useLibrary(kind: LibraryKind) {
  }, []);
 
  const clearFilters = useCallback(() => {
-  replaceParams({ q: null, status: null, genre: null, lang: null, country: null });
+  replaceParams({ status: null, genre: null, lang: null, country: null });
  }, []);
 
  // Only sets state after the request, so it's safe to call from effects
@@ -126,22 +125,20 @@ export function useLibrary(kind: LibraryKind) {
  const allLanguages = useMemo(() => options(items, i => i.language?.split(', ').map(l => l.toUpperCase()), ALL_LANGUAGES), [items]);
  const allCountries = useMemo(() => options(items, i => i.country?.split(', '), ALL_COUNTRIES), [items]);
 
- const { q, status, genre, lang, country, sort } = filters;
+ const { status, genre, lang, country, sort } = filters;
  const filtered = useMemo(() => {
-  const needle = q.trim().toLowerCase();
   const rule = FILTER_RULES[status] ?? FILTER_RULES.All;
   const result = items.filter(i =>
    rule(i)
-   && (!needle || i.title.toLowerCase().includes(needle))
    && (genre === ALL_GENRES || i.genres?.includes(genre))
    && (lang === ALL_LANGUAGES || !!i.language?.toUpperCase().includes(lang))
    && (country === ALL_COUNTRIES || !!i.country?.includes(country)),
   );
   return [...result].sort(SORTS[sort]);
- }, [items, q, status, genre, lang, country, sort]);
+ }, [items, status, genre, lang, country, sort]);
 
  const statusTabs = kind === 'show' ? SHOW_FILTERS : MOVIE_FILTERS;
- const isFiltered = q.trim() !== '' || status !== 'All' || genre !== ALL_GENRES || lang !== ALL_LANGUAGES || country !== ALL_COUNTRIES;
+ const isFiltered = status !== 'All' || genre !== ALL_GENRES || lang !== ALL_LANGUAGES || country !== ALL_COUNTRIES;
 
  return {
   loading, error, total: items.length, filtered, filters, setFilter, clearFilters, isFiltered,

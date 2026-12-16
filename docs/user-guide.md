@@ -37,7 +37,7 @@ two ways:
 ## shows and movies
 both pages work the same way:
 - **status tabs** across the top. shows: all, watching, up to date, not started, stopped, favorites, rewatched. movies: all, watched, watchlist, favorites, rewatched.
-- **filter box** for titles, plus pickers for genre, language, country and sort (recent activity, a–z, newest first, oldest first).
+- **pickers** for genre, language, country and sort (recent activity, a–z, newest first, oldest first). to find one title, use the search in the top bar.
 - the **badge legend** explains the little round marks on posters.
 - the grid loads 50 at a time as you scroll.
 - your filters live in the url, so back, refresh and bookmarks keep your place. an open title is in the url too, so back closes it (handy on a phone).
