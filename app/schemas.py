@@ -102,6 +102,8 @@ class EpisodeResponse(BaseModel):
     last_watched_at: Optional[datetime] = None
     watched_count: int
     user_rating: Optional[float] = None
+    # Derived: air_date is today or earlier, or unknown
+    is_aired: bool = True
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -143,6 +145,8 @@ class MovieResponse(BaseModel):
 
 class ShowDetailResponse(ShowResponse):
     seasons: List[SeasonResponse] = []
+    # Derived: first aired, unwatched, non-special episode (None = caught up)
+    next_episode_id: Optional[int] = None
 
 class MovieDetailResponse(MovieResponse):
     # Could include watch history or ratings in the future
@@ -186,5 +190,14 @@ class ReorderRequest(BaseModel):
     items: List[ReorderItem]
 
 class AddListItemRequest(BaseModel):
+    item_type: str
+    # A library title. Leave out (with external_title set) to put back an
+    # entry that was never matched to the library (Undo after a remove).
+    local_id: Optional[int] = None
+    external_title: Optional[str] = None
+    # Position to put the entry at (Undo); default is the end of the list
+    custom_order: Optional[int] = None
+
+class MatchListItemRequest(BaseModel):
     item_type: str
     local_id: int

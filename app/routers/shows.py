@@ -93,6 +93,15 @@ def toggle_season_watched(id: int, season_id: int, payload: WatchActionRequest =
     return res
 
 # Toggles the favorite status of a show
+# Marks an episode and every aired, unwatched episode before it as watched ("watched up to here")
+@router.post("/{id}/episodes/{episode_id}/watch-up-to")
+def watch_up_to_episode(id: int, episode_id: int, db: Session = Depends(get_db)):
+    res = shows_service.watch_up_to_episode(db, id, episode_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail="Episode not found in this show")
+    return res
+
+
 @router.post("/{id}/favorite")
 def toggle_show_favorite(id: int, db: Session = Depends(get_db)):
     res = shows_service.toggle_show_favorite(db, id)

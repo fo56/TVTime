@@ -1,5 +1,5 @@
 import uuid
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from sqlalchemy.orm import Session
 from fastapi import BackgroundTasks, HTTPException
 from app.db import models
@@ -35,158 +35,173 @@ async def background_sync(media_type: str, item_id: int):
         await client.aclose()
 
 import threading
+import time
 
 _sync_lock = threading.Lock()
 
+# NOTE: progress lives in memory, not the database: it only matters while the
+# api process that runs the sync is up, and a restart ends the sync anyway.
+_sync_progress: Dict[str, Any] = {
+    "running": False,
+    "done": 0,
+    "total": 0,
+    "failed": 0,
+    "started_at": None,
+    "finished_at": None,
+}
+
+
+def get_sync_status() -> Dict[str, Any]:
+    """Snapshot of the current (or last) full sync: running, done, total, failed, timestamps."""
+    return dict(_sync_progress)
+
+
 async def background_sync_all():
     """
-    Syncs all active movies and shows in the background asynchronously.
-    Prevents concurrent executions to avoid duplicating work.
+    Syncs every movie and show from TMDB, one title at a time, and keeps
+    _sync_progress up to date for GET /library/sync-status.
+    Skips the run if one is already going. Commits per title (inside
+    sync_single_*); a failed title is counted and the run carries on.
     """
     if not _sync_lock.acquire(blocking=False):
         print("A background sync is already in progress. Skipping duplicate request.")
         return
-        
-    try:
-        db = SessionLocal()
-        client = get_async_client()
 
-        # Genre lists are static — fetch each once up front instead of letting
-        # sync_single_* re-fetch them for every title (~1 extra TMDB call per title).
+    db = SessionLocal()
+    client = get_async_client()
+    try:
+        movies = db.query(models.Movie).all()
+        shows = db.query(models.Show).all()
+        _sync_progress.update(running=True, done=0, failed=0, total=len(movies) + len(shows),
+                              started_at=time.time(), finished_at=None)
+
+        # Genre lists are static: fetch each once instead of once per title
         movie_genres = await fetch_genres_async(client, "movie")
         tv_genres = await fetch_genres_async(client, "tv")
 
-        movies = db.query(models.Movie).all()
-        print(f"Background Sync All: Found {len(movies)} movies to sync.")
-        for idx, movie in enumerate(movies):
+        for movie in movies:
             try:
                 await sync_single_movie(movie, client, db, movie_genres)
-                if (idx + 1) % 10 == 0:
-                    print(f"Background Sync All: Synced {idx + 1}/{len(movies)} movies...")
             except Exception as e:
+                _sync_progress["failed"] += 1
                 print(f"Failed to sync movie {movie.id}: {e}")
-                
-        shows = db.query(models.Show).all()
-        print(f"Background Sync All: Found {len(shows)} shows to sync.")
-        for idx, show in enumerate(shows):
+            _sync_progress["done"] += 1
+
+        for show in shows:
             try:
                 await sync_single_show(show, client, db, tv_genres)
-                if (idx + 1) % 5 == 0:
-                    print(f"Background Sync All: Synced {idx + 1}/{len(shows)} shows...")
             except Exception as e:
+                _sync_progress["failed"] += 1
                 print(f"Failed to sync show {show.id}: {e}")
-                
-        print("Background Sync All: Complete.")
+            _sync_progress["done"] += 1
+
+        print(f"Background Sync All: complete, {_sync_progress['failed']} failed.")
     except Exception as e:
         print(f"Background sync all failed: {e}")
     finally:
+        _sync_progress.update(running=False, finished_at=time.time())
         db.close()
         await client.aclose()
         _sync_lock.release()
 
+
+LOCAL_SEARCH_LIMIT = 8
+
+
+def search_local_logic(q: str, db: Session) -> Dict[str, Any]:
+    """
+    Finds titles in the library (not removed) whose title contains `q`.
+    A plain database query, so it answers in milliseconds and the search bar
+    can show "In your library" before TMDB replies. Returns {"results": [...]}
+    in the same shape as the TMDB search, every row with in_library=True.
+    """
+    q = q.strip()
+    if not q:
+        return {"results": []}
+    pattern = f"%{q}%"
+    movies = db.query(models.Movie).filter(models.Movie.title.ilike(pattern), models.Movie.is_removed == False) \
+        .order_by(models.Movie.title).limit(LOCAL_SEARCH_LIMIT).all()
+    shows = db.query(models.Show).filter(models.Show.title.ilike(pattern), models.Show.is_removed == False) \
+        .order_by(models.Show.title).limit(LOCAL_SEARCH_LIMIT).all()
+
+    def row(item, media_type: str) -> Dict[str, Any]:
+        return {
+            # Negative ids stand in for titles imported without a TMDB match
+            "tmdb_id": item.tmdb_id or -item.id,
+            "local_id": item.id,
+            "title": item.title,
+            "media_type": media_type,
+            "poster_path": item.poster_path,
+            "year": item.year,
+            "in_library": True,
+            "overview": item.overview,
+        }
+
+    results = [row(s_, "tv") for s_ in shows] + [row(m, "movie") for m in movies]
+    # Titles that start with the query first, then alphabetical
+    results.sort(key=lambda r: (not (r["title"] or "").lower().startswith(q.lower()), (r["title"] or "").lower()))
+    return {"results": results[:LOCAL_SEARCH_LIMIT]}
+
+
+def _year_from(date_str) -> Optional[int]:
+    if not date_str:
+        return None
+    try:
+        return int(str(date_str).split("-")[0])
+    except ValueError:
+        return None
+
+
 def search_tmdb_logic(q: str, db: Session) -> Dict[str, Any]:
+    """
+    Searches TMDB for movies and shows matching `q` and marks the ones already
+    in the library (in_library + local_id).
+    Returns {"results": [...], "tmdb_available": bool}; tmdb_available is
+    False when there's no API key or TMDB didn't answer, so the UI can say so
+    instead of showing an empty list.
+    """
+    if not TMDB_API_KEY:
+        return {"results": [], "tmdb_available": False}
+    try:
+        raw_results = search_multi(q)
+    except Exception as e:
+        print(f"TMDB search failed ({e!r})")
+        return {"results": [], "tmdb_available": False}
+
+    filtered = [r for r in raw_results if r.get("media_type") in ["movie", "tv"]]
+    movie_ids = [r.get("id") for r in filtered if r.get("media_type") == "movie"]
+    show_ids = [r.get("id") for r in filtered if r.get("media_type") == "tv"]
+
+    existing_movies = {}
+    if movie_ids:
+        rows = db.query(models.Movie.tmdb_id, models.Movie.id).filter(models.Movie.tmdb_id.in_(movie_ids), models.Movie.is_removed == False).all()
+        existing_movies = {m.tmdb_id: m.id for m in rows}
+    existing_shows = {}
+    if show_ids:
+        rows = db.query(models.Show.tmdb_id, models.Show.id).filter(models.Show.tmdb_id.in_(show_ids), models.Show.is_removed == False).all()
+        existing_shows = {s_.tmdb_id: s_.id for s_ in rows}
+
     results = []
-    
-    # 1. Search TMDB if API key is present
-    tmdb_failed = False
-    if TMDB_API_KEY:
-        try:
-            raw_results = search_multi(q)
-            filtered = [r for r in raw_results if r.get("media_type") in ["movie", "tv"]]
-            
-            movie_tmdb_ids = [r.get("id") for r in filtered if r.get("media_type") == "movie"]
-            show_tmdb_ids = [r.get("id") for r in filtered if r.get("media_type") == "tv"]
-            
-            existing_movies = {}
-            if movie_tmdb_ids:
-                movies = db.query(models.Movie.tmdb_id, models.Movie.id).filter(
-                    models.Movie.tmdb_id.in_(movie_tmdb_ids),
-                    models.Movie.is_removed == False
-                ).all()
-                existing_movies = {m.tmdb_id: m.id for m in movies}
-                
-            existing_shows = {}
-            if show_tmdb_ids:
-                shows = db.query(models.Show.tmdb_id, models.Show.id).filter(
-                    models.Show.tmdb_id.in_(show_tmdb_ids),
-                    models.Show.is_removed == False
-                ).all()
-                existing_shows = {s.tmdb_id: s.id for s in shows}
+    seen = set()
+    for r in filtered:
+        tmdb_id = r.get("id")
+        media_type = r.get("media_type")
+        if (media_type, tmdb_id) in seen:
+            continue
+        seen.add((media_type, tmdb_id))
+        local_id = existing_movies.get(tmdb_id) if media_type == "movie" else existing_shows.get(tmdb_id)
+        results.append({
+            "tmdb_id": tmdb_id,
+            "local_id": local_id,
+            "title": r.get("title") or r.get("name"),
+            "media_type": media_type,
+            "poster_path": r.get("poster_path"),
+            "year": _year_from(r.get("release_date") or r.get("first_air_date")),
+            "in_library": local_id is not None,
+            "overview": r.get("overview"),
+        })
+    return {"results": results, "tmdb_available": True}
 
-            seen_tmdb = set()
-            for r in filtered:
-                tmdb_id = r.get("id")
-                media_type = r.get("media_type")
-                
-                if tmdb_id in seen_tmdb:
-                    continue
-                seen_tmdb.add(tmdb_id)
-                    
-                in_library = False
-                local_id = None
-                
-                if media_type == "movie" and tmdb_id in existing_movies:
-                    in_library = True
-                    local_id = existing_movies[tmdb_id]
-                elif media_type == "tv" and tmdb_id in existing_shows:
-                    in_library = True
-                    local_id = existing_shows[tmdb_id]
-                    
-                year = None
-                if r.get("release_date"):
-                    try: year = int(r.get("release_date").split("-")[0])
-                    except: pass
-                elif r.get("first_air_date"):
-                    try: year = int(r.get("first_air_date").split("-")[0])
-                    except: pass
-
-                results.append({
-                    "tmdb_id": tmdb_id,
-                    "local_id": local_id,
-                    "title": r.get("title") or r.get("name"),
-                    "media_type": media_type,
-                    "poster_path": r.get("poster_path"),
-                    "year": year,
-                    "in_library": in_library,
-                    "overview": r.get("overview")
-                })
-        except Exception as e:
-            print(f"TMDB search failed ({e!r}) — returning local results only.")
-            tmdb_failed = True
-    else:
-        tmdb_failed = True
-            
-    # 2. Fallback to local search if TMDB failed
-    if tmdb_failed:
-        q_lower = f"%{q.lower()}%"
-        local_movies = db.query(models.Movie).filter(models.Movie.title.ilike(q_lower), models.Movie.is_removed == False).limit(10).all()
-        local_shows = db.query(models.Show).filter(models.Show.title.ilike(q_lower), models.Show.is_removed == False).limit(10).all()
-        
-        for m in local_movies:
-            results.append({
-                "tmdb_id": m.tmdb_id or -m.id,
-                "local_id": m.id,
-                "title": m.title,
-                "media_type": "movie",
-                "poster_path": m.poster_path,
-                "year": m.year,
-                "in_library": True,
-                "overview": m.overview
-            })
-            
-        for s in local_shows:
-            results.append({
-                "tmdb_id": s.tmdb_id or -s.id,
-                "local_id": s.id,
-                "title": s.title,
-                "media_type": "tv",
-                "poster_path": s.poster_path,
-                "year": s.year,
-                "in_library": True,
-                "overview": s.overview
-            })
-            
-    return {"results": results}
 
 def add_to_library_logic(req: SearchAddRequest, background_tasks: BackgroundTasks, db: Session) -> Dict[str, Any]:
     try:
