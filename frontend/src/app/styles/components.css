@@ -649,14 +649,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.rating-card-outof {
-  align-self: flex-end;
-  padding-bottom: var(--spacing-xxs);
-  margin-left: calc(-1 * var(--spacing-xs));
-  font-size: var(--typography-body-sm);
-  color: var(--colors-text-muted);
-}
-
 .rating-card-word {
   font-size: var(--typography-body-sm);
   font-weight: 500;
@@ -985,19 +977,6 @@
   gap: var(--spacing-lg);
 }
 
-.filter-bar.shelf-tabs {
-  margin-bottom: 0;
-  /* One row on phones too; scrolls sideways if it ever runs out of room */
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.shelf-count {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.7;
-}
-
 .shelf-panel {
   display: flex;
   flex-direction: column;
@@ -1071,104 +1050,13 @@
   }
 }
 
-/* Watching carousel (WatchingCarousel.tsx): posters drift left in an endless
-   loop. The track slides by one copy of the list (--carousel-distance, set
-   from JS) and starts over, which looks seamless because the copies match. */
-.carousel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1 1 auto;
-  --carousel-gap: var(--spacing-lg);
-  --carousel-card-width: 128px;
-}
-
-.carousel-viewport {
-  /* room above and below so hover lift and focus rings are not clipped */
-  padding: var(--spacing-xs) 0 var(--spacing-sm);
-  overflow: hidden;
-  /* posters fade out at both edges instead of being cut off */
-  mask-image: linear-gradient(to right, transparent, #000 var(--spacing-xxl), #000 calc(100% - var(--spacing-xxl)), transparent);
-}
-
-.carousel-track {
-  display: flex;
-  gap: var(--carousel-gap);
-  width: max-content;
-  animation: carousel-drift var(--carousel-duration, 0s) linear infinite;
-  will-change: transform;
-}
-
-.carousel-list {
-  display: flex;
-  gap: var(--carousel-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.carousel-item {
-  width: var(--carousel-card-width);
-  flex-shrink: 0;
-}
-
-/* Paused while the pointer or keyboard focus is on it, or by the button */
-.carousel-looping:hover .carousel-track,
-.carousel-looping:focus-within .carousel-track,
-.carousel.is-paused .carousel-track {
-  animation-play-state: paused;
-}
-
-/* Too few shows to loop, or reduced motion: a still row you scroll yourself */
-.carousel-still .carousel-viewport {
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  mask-image: none;
-}
-
-.carousel-still .carousel-track {
-  animation: none;
-}
-
-.carousel-still .carousel-item {
-  scroll-snap-align: start;
-}
-
-@keyframes carousel-drift {
-  from { transform: translateX(0); }
-  to { transform: translateX(calc(-1 * var(--carousel-distance, 0px))); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .carousel-track {
-    animation: none;
-  }
-}
-
+/* Poster buttons and the pause button shared by the Recently watched reel */
 .carousel-card {
   width: 100%;
 }
 
 .carousel-card-title {
   -webkit-line-clamp: 1;
-}
-
-/* Episode progress under each poster, in the Watching blue */
-.carousel-progress {
-  height: var(--spacing-xs);
-  margin: var(--spacing-xxs) 0;
-  border-radius: var(--rounded-pill);
-  background: var(--colors-surface-soft);
-  overflow: hidden;
-}
-
-.carousel-progress-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent-blue);
 }
 
 .carousel-toggle {
@@ -1194,18 +1082,6 @@
 .carousel-toggle:hover,
 .carousel-toggle:focus-visible {
   opacity: 1;
-}
-
-/* Wide screens: the panel has a fixed height, so the posters grow to fill it
-   (cqh = the panel's height; 76px leaves room for title, bar and caption) */
-@media (min-width: 960px) {
-  .shelf-panel {
-    container-type: size;
-  }
-  .carousel {
-    --carousel-gap: var(--spacing-xl);
-    --carousel-card-width: clamp(110px, calc((100cqh - 76px) * 2 / 3), 230px);
-  }
 }
 
 /* Recently watched reel (RecentReel.tsx): items are placed absolutely and

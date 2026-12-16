@@ -1,8 +1,7 @@
 /**
  * Dashboard (server-rendered): watch stats on the left, the greeting and the
- * Recently watched / Watching / Upcoming poster tabs on the right. Fetches
- * through SERVER_API_URL. Holds no business logic: which shows are watching
- * or upcoming is decided by the API.
+ * Recently watched reel on the right. Fetches through SERVER_API_URL. Holds
+ * no business logic.
  */
 import React from 'react';
 import Link from 'next/link';
@@ -11,7 +10,7 @@ import DashboardMoviesStats from '@/components/dashboard/DashboardMoviesStats';
 import { formatDaysHours } from '@/utils/formatTime';
 import { SERVER_API_URL } from '@/utils/serverApiUrl';
 import FitHeight from '@/components/dashboard/FitHeight';
-import WatchShelf, { DashboardShows, RecentItem } from '@/components/dashboard/WatchShelf';
+import WatchShelf, { RecentItem } from '@/components/dashboard/WatchShelf';
 
 // Interfaces mapping to /api/stats response
 export interface DashboardStats {
@@ -56,16 +55,9 @@ async function getRecentlyWatched(): Promise<RecentItem[]> {
  return res.json();
 }
 
-// Shows split into "watching" (aired episodes left) and "upcoming" (caught up, more coming)
-async function getDashboardShows(): Promise<DashboardShows> {
- const res = await fetch(`${SERVER_API_URL}/shows/dashboard`, { cache: 'no-store' });
- if (!res.ok) throw new Error('Failed to fetch dashboard shows');
- return res.json();
-}
-
 export default async function Home() {
  // Independent requests, so fetch them in parallel rather than one after the other
- const [stats, recentlyWatched, dashboardShows] = await Promise.all([getStats(), getRecentlyWatched(), getDashboardShows()]);
+ const [stats, recentlyWatched] = await Promise.all([getStats(), getRecentlyWatched()]);
 
  const totalMinutes = stats.episodes.watch_time + stats.episodes.rewatch_time + stats.movies.watch_time + stats.movies.rewatch_time;
  const hasWatches = stats.episodes.watched + stats.movies.watched > 0;
@@ -98,7 +90,7 @@ export default async function Home() {
      </div>
     </div>
 
-    <WatchShelf recent={recentlyWatched} shows={dashboardShows} />
+    <WatchShelf recent={recentlyWatched} />
    </div>
   </div>
  );

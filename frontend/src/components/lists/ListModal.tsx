@@ -34,9 +34,11 @@ interface SortableItemProps {
  mode: Mode;
  onOpen: (item: ListItem) => void;
  onRemove: (item: ListItem) => void;
+ /** 1-based place in the list, shown before the title */
+ position: number;
 }
 
-function SortableItem({ item, mode, onOpen, onRemove }: SortableItemProps) {
+function SortableItem({ item, mode, onOpen, onRemove, position }: SortableItemProps) {
  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: item.id.toString(), disabled: mode !== 'reorder' });
  const card = listItemCardProps(item);
  const media = itemMedia(item);
@@ -53,6 +55,7 @@ function SortableItem({ item, mode, onOpen, onRemove }: SortableItemProps) {
    <div className="list-grid-card">
     <MediaCard
      {...card}
+     title={`${position}. ${card.title}`}
      onClick={() => { if (mode === 'browse') onOpen(item); }}
      onAddClick={mode === 'browse' && unmatched ? () => onOpen(item) : undefined}
      addLabel={`Find ${card.title} on TMDB and add it to your library`}
@@ -201,8 +204,8 @@ export function ListModal({ list, isOpen, onClose, onItemClick, onMatch, onRenam
      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={items.map(i => i.id.toString())} strategy={rectSortingStrategy}>
        <div className="list-grid rise-in">
-        {items.map(item => (
-         <SortableItem key={item.id} item={item} mode={mode} onOpen={openItem} onRemove={removeItem} />
+        {items.map((item, index) => (
+         <SortableItem key={item.id} item={item} mode={mode} onOpen={openItem} onRemove={removeItem} position={index + 1} />
         ))}
        </div>
       </SortableContext>
