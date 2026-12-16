@@ -26,7 +26,7 @@ import { MenuButton } from '@/components/ui/MenuButton';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { undoToast } from '@/components/ui/undoToast';
 import { api, errorMessage, notifyLibraryUpdated } from '@/utils/api';
-import { showStatusLabel, timesWatchedLabel } from '@/utils/labels';
+import { SHOW_STATUS_HINT, showStatusLabel, timesWatchedLabel } from '@/utils/labels';
 
 interface MediaDetailsHeaderProps {
  details: MediaDetail;
@@ -46,7 +46,7 @@ function findEpisode(show: ShowDetail, episodeId: number | null): Episode | null
  return null;
 }
 
-/** "12 / 40 episodes", "45 min / ep", year, language, country: facts we actually have. */
+/** "12 / 40 episodes", "45 min / ep", year, "EN · US": facts we actually have. */
 function factChips(details: MediaDetail, type: 'show' | 'movie'): string[] {
  const facts: string[] = [];
  if (type === 'show') {
@@ -60,8 +60,10 @@ function factChips(details: MediaDetail, type: 'show' | 'movie'): string[] {
   facts.push(`${(details as MovieDetail).runtime} min`);
  }
  if (details.year) facts.push(String(details.year));
- if (details.language) facts.push(details.language.toUpperCase());
- if (details.country) facts.push(details.country);
+ // Language and country share a chip: two tiny chips made the row wrap and
+ // left one stranded on a line of its own
+ const origin = [details.language?.toUpperCase(), details.country].filter(Boolean).join(' · ');
+ if (origin) facts.push(origin);
  return facts;
 }
 
@@ -275,6 +277,7 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
         label={`Status: ${statusLabel}`}
         align="left"
         triggerClassName="pricing-tab chip-action"
+        menuClassName="menu-popover-narrow"
         trigger={<>
          <span className="status-dot" data-status={show.status} aria-hidden="true" />
          <span className="fit-label">{statusLabel}</span>
@@ -283,7 +286,11 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
        >
         {close => (
          <>
-          <div className="menu-note">Watching, Up to date and Not started follow what you&apos;ve watched.</div>
+          <div className="menu-note">
+           <span className="menu-note-title">{statusLabel}</span>
+           {SHOW_STATUS_HINT[show.status] ?? SHOW_STATUS_HINT.not_started_yet}
+          </div>
+          <div className="menu-separator" role="separator" />
           {show.status === 'stopped' ? (
            <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('continuing'); }}>Resume watching</button>
           ) : (

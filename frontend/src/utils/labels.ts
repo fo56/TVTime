@@ -14,6 +14,18 @@ export const SHOW_STATUS_LABEL: Record<string, string> = {
  stopped: 'Stopped',
 };
 
+/**
+ * One line on why a show has its status, for the status menu. Every status
+ * but Stopped follows your episodes; Stopped is the only one you set.
+ */
+export const SHOW_STATUS_HINT: Record<string, string> = {
+ continuing: 'You have aired episodes left to watch.',
+ up_to_date: "You've watched every aired episode.",
+ not_started_yet: "You haven't watched an episode yet.",
+ not_started: "You haven't watched an episode yet.",
+ stopped: "You stopped watching. It's off your dashboard.",
+};
+
 export function showStatusLabel(status: string | null | undefined): string {
  return (status && SHOW_STATUS_LABEL[status]) || 'Not started';
 }

@@ -10,6 +10,7 @@ from datetime import datetime
 import asyncio
 import httpx
 from .tmdb_client import fetch_genres_async, find_tmdb_id_async, search_by_title_async, TMDB_API_KEY
+from .shows_service import _get_show_stats, refresh_show_statuses
 from .tmdb_mapper import map_show_metadata, map_movie_metadata, get_or_create_season, map_episode_data
 
 async def sync_single_show(show, client: httpx.AsyncClient, db, tv_genres=None):
@@ -75,16 +76,9 @@ async def sync_single_show(show, client: httpx.AsyncClient, db, tv_genres=None):
                         print(f"Error fetching season {s_num} for {title_safe}: {ep_e}")
                     await asyncio.sleep(0.05)
                 
-                if show.status == "continuing":
-                    unwatched = db.query(models.Episode).join(models.Season).filter(
-                        models.Season.show_id == show.id,
-                        models.Episode.is_watched == False,
-                        models.Episode.is_special == False
-                    ).first()
-                    
-                    if not unwatched:
-                        show.status = "up_to_date"
-                        db.commit()
+                # New episodes may have changed what "caught up" means; same rule
+                # as everywhere else (specials and unaired episodes don't count)
+                refresh_show_statuses(db, [show], _get_show_stats(db, [show.id]))
         except Exception as e:
             db.rollback()
             print(f"Error fetching full details for {title_safe}: {e}")

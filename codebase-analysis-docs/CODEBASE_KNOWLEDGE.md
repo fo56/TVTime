@@ -399,12 +399,13 @@ erDiagram
 
 #### Key Business Logic
 
-**`_get_show_stats(db, show_ids)`** — Batch-computes episode statistics for a list of shows using a single grouped query. Excludes specials (`is_special=False`). Returns per-show: `total`, `watched`, `is_rewatched`, `max_watched`, `user_rating` (average of all episode ratings).
+**`_get_show_stats(db, show_ids)`** — Batch-computes episode statistics for a list of shows with grouped queries. Excludes specials (season 0, `is_specials` or `is_special`; the same rule as `_is_counted_season`). Returns per-show: `total`, `watched`, `aired_total`, `aired_watched` (aired = dated today or earlier, or undated), `is_rewatched`, `full_watches`, `user_rating` (average of episode ratings, from a separate query so an episode isn't counted once per rating row).
 
-**`_update_show_status(show_id, db)`** — Auto-transitions show status after watch events:
-- All episodes watched → `up_to_date`
-- Some episodes watched + was `up_to_date`/`not_started_yet`/`stopped` → `continuing`
-- Zero episodes watched → `not_started_yet`
+**`_derive_status(stats)`** — The status watch history implies: every *aired* regular episode watched → `up_to_date` (announced episodes don't hold it back); some watched → `continuing`; none → `not_started_yet`.
+
+**`_update_show_status(show_id, db)`** — Applies `_derive_status` after watch events and commits. Overrides `stopped` too: watching a stopped show resumes it.
+
+**`refresh_show_statuses(db, shows, stats_map)`** — Heals the cached `status` column on read (`get_shows`, `get_show_detail`, `get_dashboard_shows`) and after a TMDB sync, because "aired" moves with the calendar and older rows were saved under rules that counted specials. Leaves `stopped` alone; commits only when something changed.
 
 **`toggle_episode_watched()`** — The `action` parameter drives three paths:
 - `action="unwatch"`: Deletes ALL watch log entries, resets cached fields to zero
@@ -486,7 +487,7 @@ erDiagram
    - Fetch full season details from `GET /3/tv/{tmdb_id}/season/{number}`
    - For each episode: create or update `Episode` record (name, air_date, runtime)
    - Crucially: **preserves existing `is_watched` state** — only creates new episodes as `is_watched=False`
-5. If status is `continuing` and no unwatched non-special episodes remain → auto-update to `up_to_date`
+5. `refresh_show_statuses()` re-derives the status (stopped shows are left alone)
 6. Rate-limited with `asyncio.sleep(0.05)` between API calls
 
 #### Movie Sync Flow (`sync_single_movie`)
@@ -508,7 +509,10 @@ Same ID resolution strategy, then:
 | `.zip` (GDPR archive) | File extension | `handle_tvtime_zip_import()` |
 | `.json` (legacy TVTime array) | `isinstance(data, list)` + filename contains `movies`/`series`/`lists` | `import_movies()`, `import_shows()`, `import_lists()` |
 | `.json` (native backup) | `isinstance(data, dict)` with known keys | Direct `db.merge()` per table |
-| `.csv` (GDPR ratings) | Inside ZIP, filename `ratings-3-prod-episode_votes.csv` | `import_ratings_csv()` |
+| `.csv` (GDPR episode ratings) | Inside ZIP, filename `ratings-3-prod-episode_votes.csv`, matched by episode TVDB id | `import_ratings_csv()` |
+| `.csv` (GDPR movie ratings) | Inside ZIP, filename `ratings-live-votes.csv`, matched by movie `uuid` | `import_movie_ratings_csv()` |
+
+**GDPR rating scale:** `vote_key` ends in the id of one of TV Time's five rating wordings, not a score: `1` bad → 1★, `27` ok → 2★, `28` good → 3★, `29` great → 4★, `3` wow → 5★ (`TVTIME_VOTE_STARS`). Other ids are skipped. Ratings upsert by `source_vote_key`, so re-importing is safe. `emotions-*-votes.csv` look the same but hold emoji reactions: never import them as ratings. Migration `b8f2d6e41a07` re-derived stars for rows imported under the old reading (which took the id as the score).
 
 #### Import Shows Pipeline (`import_shows`)
 
@@ -641,7 +645,7 @@ The universal detail view. When opened:
 1. Fetches `/api/shows/{id}` or `/api/movies/{id}`
 2. If the response has `title === "Loading..."` (newly added, sync in progress), it retries every 1s up to 15 times
 3. Layout: Horizontal split
-   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), rating stars, actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status menu with Stop / Resume watching, Remove with Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
+   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), rating stars, actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status menu (the current status, one line on why, then Stop / Resume watching; hints in `SHOW_STATUS_HINT`), Remove with Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
    - A removed title opens a short view with **Add back to library**
    - **Right panel** (shows only): `SeasonList` accordion with episode rows
 
@@ -650,7 +654,7 @@ The universal detail view. When opened:
 **Files:** `SeasonList.tsx` → `SeasonAccordion.tsx` → `EpisodeRow.tsx`
 
 - Seasons are sorted with specials (season 0) pushed to the bottom
-- Each season header shows watched/total count and a bulk toggle button
+- Each season header shows watched/total count and a bulk toggle button. A season with no episodes yet reads "Not aired yet" and doesn't open; one whose episodes all air later reads "8 episodes · airs Jan 7, 2027". Neither has the toggle until something in it is watched
 - Episode rows show: number, name, air date, runtime, watch status circle, rating stars
 - **Optimistic updates:** When toggling watch status, the local state is updated immediately, then the API call fires. If the API returns success with a `show_status`, the show's status badge updates without a full re-fetch.
 - **Unwatch or rewatch:** clicking a watched episode/season asks with `chooseAction` (Unwatch / Rewatch / Cancel)
@@ -871,11 +875,11 @@ The fields `is_watched`, `watched_count`, and `last_watched_at` on `episodes` an
 The function `_update_show_status()` in `shows_service.py` automatically changes show status based on watch progress. This runs after:
 - Toggling an episode watched
 - Toggling a season watched
-- TMDB sync (if new episodes are added to a "continuing" show)
+- TMDB sync and reads of the show (via `refresh_show_statuses`, which skips `stopped`)
 
-**The transition rules:**
-- All non-special episodes watched → `up_to_date`
-- Some watched + was `up_to_date`/`not_started_yet`/`stopped` → `continuing`
+**The transition rules (`_derive_status`):**
+- Every aired, non-special episode watched → `up_to_date`
+- Some watched → `continuing`
 - Zero watched → `not_started_yet`
 
 **Gotcha:** If a user manually sets status to `stopped`, watching any episode will auto-transition it to `continuing`. This is intentional but may surprise users.

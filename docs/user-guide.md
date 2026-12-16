@@ -65,7 +65,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 - the button on a season header marks the whole season.
 - **up to here** on an episode marks it and every earlier aired episode as watched, in one go.
 - rate an episode 1–5 from its row.
-- episodes that haven't aired yet are dimmed and show their air date.
+- episodes that haven't aired yet are dimmed and show their air date. a season that hasn't aired says **not aired yet** (or when it airs) and has nothing to mark.
 - specials (season 0) sit at the bottom and never count towards stats.
 
 ## lists
@@ -85,7 +85,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 
 ## settings: import, export, sync
 - **export** downloads your whole library (shows, episodes, movies, watch history, ratings, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back.
-- **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. you choose:
+- **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. episode and movie ratings from the gdpr zip come in as stars: bad 1, ok 2, good 3, great 4, wow 5. you choose:
     - **merge** (the safe default) adds what's in the file and keeps everything you have
     - **replace library** deletes everything first. it asks twice. there's no undo, so export first.
   a sync starts by itself after an import.
