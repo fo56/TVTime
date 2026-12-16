@@ -98,9 +98,10 @@ scripts/check.sh db         # alembic upgrade + alembic check (skipped if no db)
 ```
 
 - `alembic check` fails if `models.py` changed without a migration.
-- Lint has a **baseline of 52 existing errors** on main (mostly `any`). A change
-  passes if it doesn't add errors. If you fix some, lower
-  `LINT_ERROR_BASELINE` in the script. Never raise it.
+- Lint is at **zero errors and zero warnings**, and it stays there:
+  `check.sh` runs eslint with `--max-warnings 0`, and CI
+  (`.github/workflows/checks.yml`) runs `check.sh` on every push. Fix what you
+  add; don't silence a rule without an `eslint-disable-next-line` and a reason.
 - Individual commands: `npm run typecheck`, `npm run lint`, `npm run build`
   in `frontend/`.
 
