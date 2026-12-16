@@ -51,7 +51,7 @@ click any poster. you get:
     - **next up** (shows) jumps to the next episode to watch; **mark watched** (movies) logs a watch. press it again on something watched to log a rewatch.
     - **favorite**
     - **add to list** — tick or untick any of your lists
-    - **stop watching / resume watching** (shows)
+    - **status pill** (shows): one click stops watching, another resumes
     - **remove** from the library
 - **overview** from tmdb, with a link to the tmdb page
 - **review** — write whatever you want. it's saved separately from your rating.
@@ -99,9 +99,9 @@ shows set their own status as you watch:
 | **not started** | nothing watched yet |
 | **watching** | some episodes watched, more aired ones left |
 | **up to date** | every aired episode watched |
-| **stopped** | you gave up on it. set by you with **stop watching** |
+| **stopped** | you gave up on it. click the status pill in the details view to stop; click it again to resume |
 
-watching an episode of a stopped show moves it back to watching. **resume watching** does the same without watching anything.
+watching an episode of a stopped show moves it back to watching. clicking the pill again does the same without watching anything.
 
 movies are **watched** once you've logged a watch, otherwise **watchlist**.
 

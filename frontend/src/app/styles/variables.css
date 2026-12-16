@@ -99,7 +99,6 @@
   /* Control sizes */
   --control-height: 2.25rem; /* 36px buttons, tabs, icon buttons */
   --nav-height: 56px;
-  --menu-max-width: 16rem; /* menus that carry a sentence of help text wrap at this */
 
   /* Glass: translucent surfaces with a soft light edge and sheen */
   --glass-bg: rgba(255, 255, 255, 0.84);

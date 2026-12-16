@@ -2417,21 +2417,6 @@ button.rating-star:active {
   color: var(--colors-text-muted);
 }
 
-/* Bold first line of a note: the state the note explains (status menu) */
-.menu-note-title {
-  display: block;
-  margin-bottom: var(--spacing-xxs);
-  color: var(--colors-ink);
-  font-weight: 500;
-}
-
-/* Menus with a sentence of help text: wrap it instead of growing wide */
-.menu-popover-narrow {
-  width: max-content;
-  max-width: var(--menu-max-width);
-  white-space: normal;
-}
-
 .menu-separator {
   height: 1px;
   margin: var(--spacing-xs) 0;

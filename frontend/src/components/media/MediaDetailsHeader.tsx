@@ -13,7 +13,7 @@
 
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check, ChevronDown, Edit2, Heart, Trash2 } from 'lucide-react';
+import { Check, Edit2, Heart, Trash2 } from 'lucide-react';
 import { Episode, MediaDetail, MovieDetail, ShowDetail } from '@/types/media';
 import { Poster } from './Poster';
 import { TmdbLink } from './TmdbLink';
@@ -22,7 +22,6 @@ import FitRow from '@/components/ui/FitRow';
 import AddToListMenu, { ListSummary } from '@/components/lists/AddToListMenu';
 import { addTitleToList, removeTitleFromList } from '@/hooks/useLists';
 import { askUnwatchOrRewatch, useEpisodeActions } from '@/hooks/useEpisodeActions';
-import { MenuButton } from '@/components/ui/MenuButton';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { undoToast } from '@/components/ui/undoToast';
 import { api, errorMessage, notifyLibraryUpdated } from '@/utils/api';
@@ -273,32 +272,18 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
       </button>
       <AddToListMenu checked={(details.lists || []).map(l => l.id)} onPick={toggleList} />
       {show && (
-       <MenuButton
-        label={`Status: ${statusLabel}`}
-        align="left"
-        triggerClassName="pricing-tab chip-action"
-        menuClassName="menu-popover-narrow"
-        trigger={<>
-         <span className="status-dot" data-status={show.status} aria-hidden="true" />
-         <span className="fit-label">{statusLabel}</span>
-         <ChevronDown size={14} className="menu-chevron" aria-hidden="true" />
-        </>}
+       // One click stops a show, another resumes it: the other statuses follow
+       // your episodes, so there's nothing else to pick
+       <button
+        type="button"
+        className="pricing-tab chip-action"
+        aria-pressed={show.status === 'stopped'}
+        onClick={() => void setStatus(show.status === 'stopped' ? 'continuing' : 'stopped')}
+        title={`${statusLabel}: ${SHOW_STATUS_HINT[show.status] ?? SHOW_STATUS_HINT.not_started_yet} Click to ${show.status === 'stopped' ? 'resume' : 'stop'} watching.`}
        >
-        {close => (
-         <>
-          <div className="menu-note">
-           <span className="menu-note-title">{statusLabel}</span>
-           {SHOW_STATUS_HINT[show.status] ?? SHOW_STATUS_HINT.not_started_yet}
-          </div>
-          <div className="menu-separator" role="separator" />
-          {show.status === 'stopped' ? (
-           <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('continuing'); }}>Resume watching</button>
-          ) : (
-           <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('stopped'); }}>Stop watching</button>
-          )}
-         </>
-        )}
-       </MenuButton>
+        <span className="status-dot" data-status={show.status} aria-hidden="true" />
+        <span className="fit-label">{statusLabel}</span>
+       </button>
       )}
       <button type="button" onClick={remove} title="Remove from library" className="pricing-tab chip-action chip-danger">
        <Trash2 size={14} aria-hidden="true" /><span className="fit-label">Remove</span>
