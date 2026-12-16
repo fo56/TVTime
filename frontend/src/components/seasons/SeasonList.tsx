@@ -1,218 +1,99 @@
 /**
- * Renders the accordion list of seasons and episodes for a TV show.
- * Handles the optimistic UI updates and API calls for marking episodes/seasons as watched.
+ * The seasons of a show in the details view. Opens on the season holding the
+ * next episode to watch and scrolls to it, so catching up is one click.
+ * Saves go through useEpisodeActions; this only decides what's open.
  */
-import toast from 'react-hot-toast';
-import React, { useState, useMemo } from 'react';
-import { Season, ShowDetail } from '@/types/media';
-import { SeasonAccordion } from './SeasonAccordion';
-import { confirmAlert } from 'react-confirm-alert';
-import 'react-confirm-alert/src/react-confirm-alert.css';
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { Episode, MediaDetail, Season } from '@/types/media';
+import { SeasonAccordion, seasonName } from './SeasonAccordion';
+import { useEpisodeActions } from '@/hooks/useEpisodeActions';
 
 interface SeasonListProps {
  showId: number;
  seasons: Season[];
- setDetails: React.Dispatch<React.SetStateAction<any>>;
+ nextEpisodeId: number | null;
+ setDetails: React.Dispatch<React.SetStateAction<MediaDetail | null>>;
 }
 
-export function SeasonList({ showId, seasons, setDetails }: SeasonListProps) {
- const [expandedSeasons, setExpandedSeasons] = useState<number[]>([]);
+/** Regular seasons in order, specials last. */
+function sortSeasons(seasons: Season[]): Season[] {
+ return [...seasons].sort((a, b) => {
+  if (a.season_number === 0) return 1;
+  if (b.season_number === 0) return -1;
+  return a.season_number - b.season_number;
+ });
+}
 
- const sortedSeasons = useMemo(() => {
-  return [...seasons].sort((a, b) => {
-   const aNum = a.season_number ?? 0;
-   const bNum = b.season_number ?? 0;
-   if (aNum === 0) return 1;
-   if (bNum === 0) return -1;
-   return aNum - bNum;
-  });
- }, [seasons]);
+export function SeasonList({ showId, seasons, nextEpisodeId, setDetails }: SeasonListProps) {
+ const sorted = useMemo(() => sortSeasons(seasons), [seasons]);
+ const actions = useEpisodeActions(showId, setDetails);
 
+ // Open the season with the next episode when the show first opens
+ const [expanded, setExpanded] = useState<number[]>(() => {
+  const s = seasons.find(season => season.episodes.some(e => e.id === nextEpisodeId));
+  return s ? [s.id] : [];
+ });
 
- const toggleSeasonAccordion = (sId: number) => {
-  if (expandedSeasons.includes(sId)) {
-   setExpandedSeasons(expandedSeasons.filter(x => x !== sId));
-  } else {
-   setExpandedSeasons([...expandedSeasons, sId]);
+ // Bring the next episode into view once, on open
+ useEffect(() => {
+  if (nextEpisodeId === null) return;
+  const el = document.getElementById(`episode-${nextEpisodeId}`);
+  el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  // Only on first render: later changes to "next up" shouldn't yank the scroll
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, []);
+
+ // Unwatched, aired, regular episodes in watch order: "up to here" is only
+ // offered past the first of them (on the first it would equal the toggle)
+ const firstOpenKey = useMemo(() => {
+  for (const s of sorted) {
+   if (s.is_specials || s.season_number === 0) continue;
+   for (const e of s.episodes) if (!e.is_watched && !e.is_special && e.is_aired) return e.id;
   }
+  return null;
+ }, [sorted]);
+
+ const canWatchUpTo = (ep: Episode) => {
+  const season = sorted.find(s => s.episodes.some(e => e.id === ep.id));
+  if (!season || season.is_specials || season.season_number === 0 || ep.is_special) return false;
+  return firstOpenKey !== null && ep.id !== firstOpenKey && !ep.is_watched && isAfterFirstOpen(ep);
  };
 
- /**
-  * Toggles the watched status of a single episode.
-  * Optimistically updates the deep nested state (Show -> Seasons -> Episodes) 
-  * to avoid requiring a full re-fetch of the show details.
-  */
- const toggleEpisodeWatched = async (episodeId: number, e: React.MouseEvent, isCurrentlyWatched: boolean) => {
-  e.stopPropagation();
-  
-  const executeToggleEpisode = async (action?: 'watch' | 'unwatch' | 'rewatch') => {
-   try {
-    const payload = action ? { action } : {};
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/episodes/${episodeId}/watched`, { 
-     method: 'POST',
-     headers: { 'Content-Type': 'application/json' },
-     body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.status === 'success') {
-     setDetails((prev: any) => {
-      if (!prev) return prev;
-      const showPrev = prev as ShowDetail;
-      
-      let watchedDelta = 0;
-      const updatedSeasons = showPrev.seasons.map(season => {
-       const updatedEps = season.episodes.map(ep => {
-        if (ep.id === episodeId) {
-         if (ep.is_watched !== data.is_watched) {
-          if (!ep.is_special && !season.is_specials && season.season_number !== 0) {
-           watchedDelta = data.is_watched ? 1 : -1;
-          }
-         }
-         return { ...ep, is_watched: data.is_watched, watched_count: action === 'unwatch' ? 0 : (action === 'rewatch' ? ep.watched_count + 1 : (ep.watched_count === 0 ? 1 : ep.watched_count)) };
-        }
-        return ep;
-       });
-       return { ...season, episodes: updatedEps };
-      });
-      
-      return { 
-       ...showPrev, 
-       seasons: updatedSeasons, 
-       watched_episode_count: showPrev.watched_episode_count + watchedDelta, 
-       status: data.show_status || showPrev.status 
-      };
-     });
-     window.dispatchEvent(new Event('library-updated'));
-    }
-   } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-  };
-
-  if (isCurrentlyWatched) {
-   confirmAlert({
-    customUI: ({ onClose }) => {
-     return (
-      <div className="modal-card" style={{ maxWidth: '380px' }}>
-       <h2 className="t-headline" style={{ margin: 0 }}>Already Watched</h2>
-       <p className="t-body" style={{ margin: '16px 0' }}>You've already watched this episode. Are you unwatching it or adding a rewatch?</p>
-       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-        <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
-        <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={() => {
-         executeToggleEpisode('unwatch');
-         onClose();
-        }}>Unwatch</button>
-        <button className="btn" style={{ background: 'var(--colors-primary)', color: 'var(--colors-on-primary)', border: 'none' }} onClick={() => {
-         executeToggleEpisode('rewatch');
-         onClose();
-        }}>Rewatch</button>
-       </div>
-      </div>
-     );
-    }
-   });
-   return;
+ // True when ep comes after the first unwatched episode in watch order
+ function isAfterFirstOpen(ep: Episode): boolean {
+  let seenFirst = false;
+  for (const s of sorted) {
+   for (const e of s.episodes) {
+    if (e.id === firstOpenKey) seenFirst = true;
+    if (e.id === ep.id) return seenFirst;
+   }
   }
-  
-  executeToggleEpisode('watch');
+  return false;
  }
 
- /**
-  * Toggles the watched status of an entire season (batch update).
-  * Like toggleEpisodeWatched, it performs deep state updates optimistically.
-  */
- const toggleSeasonWatched = async (seasonId: number, e: React.MouseEvent, allWatched: boolean) => {
-  e.stopPropagation();
-  
-  const executeToggleSeason = async (action?: string) => {
-   try {
-    const payload = action ? { action } : {};
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows/${showId}/seasons/${seasonId}/watched`, { 
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (data.status === 'success') {
-     setDetails((prev: any) => {
-      if (!prev) return prev;
-      const showPrev = prev as ShowDetail;
-      
-      let newWatchedCount = showPrev.watched_episode_count;
-      const updatedSeasons = showPrev.seasons.map(season => {
-       if (season.id === seasonId) {
-        const updatedEps = season.episodes.map(ep => {
-         if (ep.is_watched !== data.is_watched) {
-          if (!ep.is_special && !season.is_specials && season.season_number !== 0) {
-           newWatchedCount += data.is_watched ? 1 : -1;
-          }
-         }
-         return { ...ep, is_watched: data.is_watched, watched_count: action === 'unwatch' ? 0 : (action === 'rewatch' ? ep.watched_count + 1 : (ep.watched_count === 0 ? 1 : ep.watched_count)) };
-        });
-        return { ...season, episodes: updatedEps };
-       }
-       return season;
-      });
-      
-      return { 
-       ...showPrev, 
-       seasons: updatedSeasons, 
-       watched_episode_count: newWatchedCount, 
-       status: data.show_status || showPrev.status 
-      };
-     });
-     window.dispatchEvent(new Event('library-updated'));
-    }
-   } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-  };
-
-  if (allWatched) {
-   confirmAlert({
-    customUI: ({ onClose }) => {
-     return (
-      <div className="modal-card" style={{ maxWidth: '380px' }}>
-       <h2 className="t-headline" style={{ margin: 0 }}>Already Watched</h2>
-       <p className="t-body" style={{ margin: '16px 0' }}>You've already watched this season. Are you unwatching it or adding a rewatch?</p>
-       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-        <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
-        <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={() => {
-         executeToggleSeason('unwatch');
-         onClose();
-        }}>Unwatch</button>
-        <button className="btn" style={{ background: 'var(--colors-primary)', color: 'var(--colors-on-primary)', border: 'none' }} onClick={() => {
-         executeToggleSeason('rewatch');
-         onClose();
-        }}>Rewatch</button>
-       </div>
-      </div>
-     );
-    }
-   });
-   return;
-  }
-  
-  executeToggleSeason('watch');
- }
-
- if (sortedSeasons.length === 0) return null;
+ if (sorted.length === 0) return null;
 
  return (
-  <div>
-   <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: 'var(--spacing-sm)', lineHeight: '28px' }}>SEASONS</h3>
-   
-   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
-    {sortedSeasons.map(season => {
-     const seasonEps = season.episodes || [];
-     return (
-      <SeasonAccordion 
-       key={season.id} 
-       season={season} 
-       isExpanded={expandedSeasons.includes(season.id)} 
-       onToggleExpand={toggleSeasonAccordion} 
-       onToggleSeasonWatched={toggleSeasonWatched} 
-       onToggleEpisodeWatched={toggleEpisodeWatched} 
-      />
-     )
-    })}
+  <section aria-labelledby={`seasons-${showId}`}>
+   <h3 id={`seasons-${showId}`} className="t-eyebrow section-label">Seasons</h3>
+   <div className="season-stack">
+    {sorted.map(season => (
+     <SeasonAccordion
+      key={season.id}
+      season={season}
+      isExpanded={expanded.includes(season.id)}
+      nextEpisodeId={nextEpisodeId}
+      canWatchUpTo={canWatchUpTo}
+      onToggleExpand={id => setExpanded(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
+      onToggleSeasonWatched={(s, allWatched) => actions.toggleSeason(s.id, seasonName(s), allWatched)}
+      onToggleEpisodeWatched={actions.toggleEpisode}
+      onRateEpisode={actions.rateEpisode}
+      onWatchUpTo={actions.watchUpTo}
+     />
+    ))}
    </div>
-  </div>
+  </section>
  );
 }

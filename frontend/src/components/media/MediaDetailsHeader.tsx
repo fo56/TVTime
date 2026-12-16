@@ -1,421 +1,359 @@
+/**
+ * Everything in the details view except the seasons: poster, rating, title,
+ * actions (next up / mark watched, favorite, lists, status, remove), facts,
+ * overview and review. Every action saves through the API and patches the
+ * open title in place; a failed save shows a toast and puts the screen back.
+ *
+ * Layout: on wide screens a poster column sits left of the details; below
+ * 1024px the poster shrinks into the heading and the parts reorder so the
+ * seasons come before the overview (see .media-modal in components.css).
+ * Doesn't handle seasons or episodes (SeasonList) or loading (MediaModal).
+ */
+'use client';
+
+import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import React from 'react';
-import { Heart, CheckCircle2, Trash2, ExternalLink, Circle, Edit2 } from 'lucide-react';
-import { confirmAlert } from 'react-confirm-alert';
-import 'react-confirm-alert/src/react-confirm-alert.css';
-import { ShowDetail, MovieDetail } from '@/types/media';
-import { FadeImage } from './FadeImage';
+import { Check, ChevronDown, Edit2, Heart, Trash2 } from 'lucide-react';
+import { Episode, MediaDetail, MovieDetail, ShowDetail } from '@/types/media';
+import { Poster } from './Poster';
+import { TmdbLink } from './TmdbLink';
 import RatingStars from './RatingStars';
 import FitRow from '@/components/ui/FitRow';
-import AddToListMenu from '@/components/lists/AddToListMenu';
-import { useLists } from '@/hooks/useLists';
+import AddToListMenu, { ListSummary } from '@/components/lists/AddToListMenu';
+import { addTitleToList, removeTitleFromList } from '@/hooks/useLists';
+import { askUnwatchOrRewatch, useEpisodeActions } from '@/hooks/useEpisodeActions';
+import { MenuButton } from '@/components/ui/MenuButton';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { undoToast } from '@/components/ui/undoToast';
+import { api, errorMessage, notifyLibraryUpdated } from '@/utils/api';
+import { showStatusLabel, timesWatchedLabel } from '@/utils/labels';
 
 interface MediaDetailsHeaderProps {
-  details: ShowDetail | MovieDetail;
-  type: 'show' | 'movie';
-  id: number;
-  setDetails: React.Dispatch<React.SetStateAction<ShowDetail | MovieDetail | null>>;
-  onClose: () => void;
+ details: MediaDetail;
+ type: 'show' | 'movie';
+ id: number;
+ /** id for the title heading, which names the dialog */
+ titleId: string;
+ setDetails: React.Dispatch<React.SetStateAction<MediaDetail | null>>;
+ onClose: () => void;
 }
 
-export function MediaDetailsHeader({ details, type, id, setDetails, onClose }: MediaDetailsHeaderProps) {
-  const [isEditingReview, setIsEditingReview] = React.useState(false);
-  const [reviewDraft, setReviewDraft] = React.useState(details.user_comment || '');
-  
-  const { lists, addToList, removeFromList } = useLists();
-  const toggleList = (listId: number) => {
-    const isInList = details.lists?.some(l => l.id === listId);
-    if (isInList) {
-      removeFromList(listId, type, id);
-      setDetails(prev => prev ? { ...prev as any, lists: prev.lists?.filter(l => l.id !== listId) || [] } : prev);
-    } else {
-      addToList(listId, type, id);
-      const listObj = lists.find(l => l.id === listId);
-      if (listObj) {
-        setDetails(prev => prev ? { ...prev as any, lists: [...(prev.lists || []), { id: listId, name: listObj.name }] } : prev);
-      }
-    }
-  };
+type WatchAction = 'watch' | 'unwatch' | 'rewatch';
 
-  React.useEffect(() => {
-    if (!isEditingReview) {
-      setReviewDraft(details.user_comment || '');
-    }
-  }, [details.user_comment, isEditingReview]);
+function findEpisode(show: ShowDetail, episodeId: number | null): Episode | null {
+ if (episodeId === null) return null;
+ for (const s of show.seasons) for (const e of s.episodes) if (e.id === episodeId) return e;
+ return null;
+}
 
-  React.useEffect(() => {
-    const handleRatingUpdate = (e: any) => {
-      if (e.detail && e.detail.show_rating !== undefined) {
-        setDetails(prev => prev ? { ...prev as any, user_rating: e.detail.show_rating } : prev);
-      }
-    };
-    window.addEventListener('show-rating-updated', handleRatingUpdate);
-    return () => window.removeEventListener('show-rating-updated', handleRatingUpdate);
-  }, [setDetails]);
+/** "12 / 40 episodes", "45 min / ep", year, language, country: facts we actually have. */
+function factChips(details: MediaDetail, type: 'show' | 'movie'): string[] {
+ const facts: string[] = [];
+ if (type === 'show') {
+  const show = details as ShowDetail;
+  facts.push(`${show.watched_episode_count} / ${show.total_episode_count || '?'} episodes`);
+  let total = 0;
+  let count = 0;
+  show.seasons?.forEach(s => s.episodes?.forEach(e => { if (e.runtime) { total += e.runtime; count++; } }));
+  if (count > 0) facts.push(`${Math.round(total / count)} min / ep`);
+ } else if ((details as MovieDetail).runtime) {
+  facts.push(`${(details as MovieDetail).runtime} min`);
+ }
+ if (details.year) facts.push(String(details.year));
+ if (details.language) facts.push(details.language.toUpperCase());
+ if (details.country) facts.push(details.country);
+ return facts;
+}
 
-  const toggleMovieWatched = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (type !== 'movie') return;
+export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onClose }: MediaDetailsHeaderProps) {
+ const [isEditingReview, setIsEditingReview] = useState(false);
+ const [reviewDraft, setReviewDraft] = useState('');
+ const [savingReview, setSavingReview] = useState(false);
+ const episodeActions = useEpisodeActions(id, setDetails);
 
-    const isCurrentlyWatched = (details as MovieDetail).is_watched;
-    const executeToggle = async (action?: 'watch' | 'unwatch' | 'rewatch') => {
-      try {
-        const payload = action ? { action } : {};
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/movies/${id}/watched`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (data.status === 'success') {
-          setDetails(prev => {
-            if (!prev || type !== 'movie') return prev;
-            const moviePrev = prev as MovieDetail;
-            if (action === 'unwatch') {
-              return { ...moviePrev, is_watched: false, watched_count: 0 };
-            }
-            return { ...moviePrev, is_watched: true, watched_count: action === 'rewatch' ? moviePrev.watched_count + 1 : (moviePrev.watched_count === 0 ? 1 : moviePrev.watched_count) };
-          });
-          window.dispatchEvent(new Event('library-updated'));
-        }
-      } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-    };
+ const show = type === 'show' ? (details as ShowDetail) : null;
+ const movie = type === 'movie' ? (details as MovieDetail) : null;
+ const nextEpisode = show ? findEpisode(show, show.next_episode_id) : null;
 
-    if (isCurrentlyWatched) {
-      confirmAlert({
-        customUI: ({ onClose }) => {
-          return (
-            <div className="modal-card" style={{ maxWidth: '400px' }}>
-              <h2 className="t-headline" style={{ margin: 0 }}>Already Watched</h2>
-              <p className="t-body" style={{ margin: '16px 0' }}>You've already watched this movie. Are you unwatching it or adding a rewatch?</p>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onClose}>Cancel</button>
-                <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={() => {
-                  executeToggle('unwatch');
-                  onClose();
-                }}>Unwatch</button>
-                <button className="btn" style={{ background: 'var(--colors-primary)', color: 'var(--colors-on-primary)', border: 'none' }} onClick={() => {
-                  executeToggle('rewatch');
-                  onClose();
-                }}>Rewatch</button>
-              </div>
-            </div>
-          );
-        }
-      });
-      return;
-    }
+ /** Patches the open title; returns a function that puts the old values back. */
+ const patch = (changes: Partial<ShowDetail & MovieDetail>) => {
+  const before: Partial<ShowDetail & MovieDetail> = {};
+  (Object.keys(changes) as (keyof typeof changes)[]).forEach(k => { (before as Record<string, unknown>)[k] = (details as unknown as Record<string, unknown>)[k]; });
+  setDetails(prev => (prev ? { ...prev, ...changes } as MediaDetail : prev));
+  return () => setDetails(prev => (prev ? { ...prev, ...before } as MediaDetail : prev));
+ };
 
-    executeToggle('watch');
+ const toggleList = async (list: ListSummary) => {
+  const inList = details.lists?.some(l => l.id === list.id);
+  const undo = patch({ lists: inList ? details.lists.filter(l => l.id !== list.id) : [...(details.lists || []), list] });
+  try {
+   if (inList) await removeTitleFromList(list.id, type, id);
+   else await addTitleToList(list.id, type, id);
+  } catch {
+   undo();
   }
+ };
 
-  const toggleFavorite = async (e: React.MouseEvent) => {
-    e.stopPropagation();
+ const toggleFavorite = async () => {
+  const undo = patch({ is_favorite: !details.is_favorite });
+  try {
+   const data = await api<{ is_favorite: boolean }>(`/${type}s/${id}/favorite`, { method: 'POST' });
+   setDetails(prev => (prev ? { ...prev, is_favorite: data.is_favorite } : prev));
+   notifyLibraryUpdated();
+  } catch (err) {
+   undo();
+   toast.error(errorMessage(err, "Couldn't update favorite"));
+  }
+ };
+
+ const setStatus = async (status: 'stopped' | 'continuing') => {
+  try {
+   const data = await api<{ show_status: string }>(`/shows/${id}/status`, { json: { status } });
+   setDetails(prev => (prev ? { ...prev, status: data.show_status } as MediaDetail : prev));
+   notifyLibraryUpdated();
+  } catch (err) {
+   toast.error(errorMessage(err, "Couldn't change the status"));
+  }
+ };
+
+ const setMovieWatched = async (action: WatchAction) => {
+  if (!movie) return;
+  try {
+   const data = await api<{ is_watched: boolean }>(`/movies/${id}/watched`, { json: { action } });
+   const count = action === 'unwatch' ? 0 : action === 'rewatch' ? movie.watched_count + 1 : Math.max(1, movie.watched_count);
+   setDetails(prev => (prev ? { ...prev, is_watched: data.is_watched, watched_count: count } : prev));
+   notifyLibraryUpdated();
+  } catch (err) {
+   toast.error(errorMessage(err, "Couldn't update the movie"));
+  }
+ };
+
+ const toggleMovieWatched = async () => {
+  if (!movie) return;
+  if (!movie.is_watched) return setMovieWatched('watch');
+  const action = await askUnwatchOrRewatch('this movie');
+  if (action) await setMovieWatched(action);
+ };
+
+ // Removing is a soft delete that can be undone, so no confirm: Undo instead
+ const remove = async () => {
+  try {
+   await api(`/${type}s/${id}`, { method: 'DELETE' });
+   notifyLibraryUpdated();
+   onClose();
+   undoToast(`Removed "${details.title}"`, async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/favorite`, { method: 'POST' });
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDetails(prev => prev ? { ...prev as any, is_favorite: data.is_favorite } : prev);
-        window.dispatchEvent(new Event('library-updated'));
-      }
-    } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-  };
-
-  const toggleStatus = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (type !== 'show') return;
-    const currentStatus = (details as ShowDetail).status;
-    const newStatus = currentStatus === 'stopped' ? 'continuing' : 'stopped';
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/shows/${id}/status`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDetails(prev => prev ? { ...prev as any, status: newStatus } : prev);
-        window.dispatchEvent(new Event('library-updated'));
-      }
-    } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-  };
-
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    confirmAlert({
-      customUI: ({ onClose: onConfirmClose }) => {
-        return (
-          <div className="modal-card" style={{ maxWidth: '400px' }}>
-            <h2 className="t-headline" style={{ margin: 0, color: 'var(--colors-semantic-error)' }}>Confirm Delete</h2>
-            <p className="t-body" style={{ margin: '16px 0' }}>Remove this {type} from your library? Your watch history is kept, and you can restore it anytime.</p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-              <button className="btn" style={{ border: '1px solid var(--colors-hairline)', background: 'transparent', color: 'var(--colors-ink)' }} onClick={onConfirmClose}>Cancel</button>
-              <button className="btn" style={{ background: 'var(--accent-red)', color: 'var(--accent-red-ink)', border: 'none' }} onClick={async () => {
-                onConfirmClose();
-                try {
-                  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}`, { method: 'DELETE' });
-                  if (res.ok) {
-                    window.dispatchEvent(new Event('library-updated'));
-                    onClose();
-                  }
-                } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-              }}>Yes, Remove</button>
-            </div>
-          </div>
-        );
-      }
-    });
-  };
-
-  const handleRate = async (rating: number) => {
-    const previousRating = (details as any).user_rating;
-    const previousWatched = type === 'movie' ? (details as MovieDetail).is_watched : undefined;
-    const previousWatchedCount = type === 'movie' ? (details as MovieDetail).watched_count : undefined;
-
-    setDetails(prev => prev ? {
-      ...prev as any,
-      user_rating: rating === 0 ? null : rating,
-      ...(type === 'movie' && rating > 0 ? {
-        is_watched: true,
-        watched_count: !previousWatched ? (previousWatchedCount || 1) : previousWatchedCount
-      } : {})
-    } : prev);
-
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/rating`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rating: rating })
-      });
-      const data = await res.json();
-      if (data.status !== 'success') {
-        setDetails(prev => prev ? {
-          ...prev as any,
-          user_rating: previousRating,
-          ...(type === 'movie' ? { is_watched: previousWatched, watched_count: previousWatchedCount } : {})
-        } : prev);
-      } else {
-        window.dispatchEvent(new Event('library-updated'));
-      }
+     await api(`/${type}s/${id}/restore`, { method: 'POST' });
+     notifyLibraryUpdated();
     } catch (err) {
-      setDetails(prev => prev ? {
-        ...prev as any,
-        user_rating: previousRating,
-        ...(type === 'movie' ? { is_watched: previousWatched, watched_count: previousWatchedCount } : {})
-      } : prev);
-      console.error(err);
-      toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred");
+     toast.error(errorMessage(err, "Couldn't add it back"));
     }
-  };
+   });
+  } catch (err) {
+   toast.error(errorMessage(err, "Couldn't remove it"));
+  }
+ };
 
-  const saveComment = async (comment: string) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/${type}s/${id}/comment`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comment })
-      });
-      const data = await res.json();
-      if (data.status === 'success') {
-        setDetails(prev => prev ? { ...prev as any, user_comment: comment } : prev);
-        setIsEditingReview(false);
-      }
-    } catch (err) { console.error(err); toast.error(err instanceof Error ? err.message : typeof err === "string" ? err : "An error occurred"); }
-  };
+ /** Movie rating. Rating an unwatched movie also marks it watched (API rule): that gets Undo. */
+ const rateMovie = async (rating: number) => {
+  if (!movie) return;
+  const marksWatched = rating > 0 && !movie.is_watched;
+  const before = { user_rating: movie.user_rating, is_watched: movie.is_watched, watched_count: movie.watched_count };
+  const undoLocal = patch({ user_rating: rating === 0 ? null : rating, ...(marksWatched ? { is_watched: true, watched_count: Math.max(1, movie.watched_count) } : {}) });
+  try {
+   await api(`/movies/${id}/rating`, { json: { rating } });
+   notifyLibraryUpdated();
+   if (marksWatched) {
+    undoToast('Rated and marked watched', async () => {
+     try {
+      await api(`/movies/${id}/rating`, { json: { rating: before.user_rating ?? 0 } });
+      await api(`/movies/${id}/watched`, { json: { action: 'unwatch' } });
+      setDetails(prev => (prev ? { ...prev, ...before } : prev));
+      notifyLibraryUpdated();
+     } catch (err) {
+      toast.error(errorMessage(err, "Couldn't undo"));
+     }
+    });
+   }
+  } catch (err) {
+   undoLocal();
+   toast.error(errorMessage(err, "Couldn't save the rating"));
+  }
+ };
 
-  return (
-    <>
-      <div className="hide-scrollbar modal-poster-col" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)', flex: '0 0 auto', width: '100%', maxWidth: '300px', margin: '0 auto', padding: 'var(--spacing-xl)', overflowY: 'auto' }}>
-        {details.poster_path ? (
-          <FadeImage
-            src={`https://image.tmdb.org/t/p/w500${details.poster_path}`}
-            alt={details.title}
-            className="template-card-img"
-            style={{ borderRadius: 'var(--rounded-md)', boxShadow: 'var(--shadow-md)' }}
-          />
-        ) : (
-          <div style={{ width: '100%', aspectRatio: '2 / 3', borderRadius: 'var(--rounded-md)', backgroundColor: 'var(--colors-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span className="t-caption">No Image</span>
-          </div>
-        )}
-        <div className="panel rating-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>
-              {type === 'show' ? 'Your average' : 'Your rating'}
-            </span>
-            <span style={{ fontSize: 'var(--typography-headline)', fontWeight: 300, lineHeight: 1 }}>
-              {details.user_rating ? details.user_rating.toFixed(1) : '–'}
-              <span style={{ fontSize: 'var(--typography-body-sm)', color: 'var(--colors-text-muted)' }}> / 5</span>
-            </span>
-          </div>
-          <RatingStars rating={details.user_rating ? details.user_rating : null} onRate={handleRate} size={26} readonly={type === 'show'} hideValue={true} gap={6} />
-          {type === 'show' && (
-            <span className="t-micro" style={{ color: 'var(--colors-text-muted)' }}>From your episode ratings</span>
+ const startReview = () => {
+  setReviewDraft(details.user_comment || '');
+  setIsEditingReview(true);
+ };
+
+ const saveReview = async () => {
+  setSavingReview(true);
+  try {
+   await api(`/${type}s/${id}/comment`, { json: { comment: reviewDraft } });
+   setDetails(prev => (prev ? { ...prev, user_comment: reviewDraft } : prev));
+   setIsEditingReview(false);
+  } catch (err) {
+   toast.error(errorMessage(err, "Couldn't save the review"));
+  } finally {
+   setSavingReview(false);
+  }
+ };
+
+ // Escape in the review box ends the edit instead of closing the whole view;
+ // unsaved text asks first
+ const onReviewKeyDown = async (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  if (e.key !== 'Escape') return;
+  e.preventDefault();
+  if (reviewDraft === (details.user_comment || '')) {
+   setIsEditingReview(false);
+   return;
+  }
+  if (await confirmAction({ title: 'Discard your review changes?', confirmLabel: 'Discard', tone: 'danger', cancelLabel: 'Keep editing' })) {
+   setIsEditingReview(false);
+  }
+ };
+
+ const ratingCard = (className: string) => (
+  <div className={`panel rating-card ${className}`}>
+   <div className="rating-card-head">
+    <span className="t-eyebrow">{type === 'show' ? 'Your average' : 'Your rating'}</span>
+    <span className="rating-card-value">
+     {details.user_rating ? details.user_rating.toFixed(1) : '–'}<span> / 5</span>
+    </span>
+   </div>
+   <RatingStars rating={details.user_rating ?? null} onRate={rateMovie} size={26} readonly={type === 'show'} hideValue gap={6} />
+   {type === 'show' && <span className="t-micro rating-card-note">From your episode ratings</span>}
+  </div>
+ );
+
+ const statusLabel = show ? showStatusLabel(show.status) : null;
+
+ return (
+  <>
+   <div className="modal-poster-col hide-scrollbar">
+    <Poster path={details.poster_path} title={details.title} size="detail" className="template-card-img detail-poster" eager />
+    {ratingCard('rating-card-wide')}
+   </div>
+
+   <div className="modal-column-details">
+    <div className="modal-details-top">
+     <div className="details-heading">
+      <Poster path={details.poster_path} title={details.title} size="card" className="template-card-img detail-poster-mini" eager />
+      <div className="details-heading-text">
+       <div className="t-eyebrow details-eyebrow">{type === 'show' ? `Show · ${statusLabel}` : `Movie${movie?.is_watched ? ' · Watched' : ''}`}</div>
+       <h2 id={titleId} className="t-display-lg details-title">{details.title}</h2>
+       <FitRow className="details-facts">
+        {factChips(details, type).map(f => <span key={f} className="pricing-tab chip">{f}</span>)}
+       </FitRow>
+      </div>
+     </div>
+
+     <FitRow className="details-actions">
+      {nextEpisode && (
+       <button type="button" className="pricing-tab chip-action chip-primary" onClick={() => episodeActions.toggleEpisode(nextEpisode)} title={`Mark S${nextEpisode.season_number} E${nextEpisode.episode_number} watched`}>
+        <Check size={14} aria-hidden="true" /><span className="fit-label">Next up: S{nextEpisode.season_number} E{nextEpisode.episode_number}</span>
+       </button>
+      )}
+      {movie && (
+       <button
+        type="button"
+        className={`pricing-tab chip-action ${movie.is_watched ? 'chip-done' : 'chip-primary'}`}
+        onClick={toggleMovieWatched}
+        title={movie.is_watched ? `${timesWatchedLabel(movie.watched_count)}. Unwatch or log a rewatch` : 'Mark watched'}
+       >
+        <Check size={14} aria-hidden="true" />
+        <span className="fit-label">{movie.is_watched ? (movie.watched_count > 1 ? `Watched ×${movie.watched_count}` : 'Watched') : 'Mark watched'}</span>
+       </button>
+      )}
+      <button type="button" onClick={toggleFavorite} aria-pressed={details.is_favorite} title={details.is_favorite ? 'Remove from favorites' : 'Add to favorites'} className={`pricing-tab chip-action ${details.is_favorite ? 'pricing-tab-selected' : ''}`}>
+       <Heart size={14} fill={details.is_favorite ? 'var(--accent-pink)' : 'none'} color={details.is_favorite ? 'var(--accent-pink)' : 'currentColor'} aria-hidden="true" /><span className="fit-label">Favorite</span>
+      </button>
+      <AddToListMenu checked={(details.lists || []).map(l => l.id)} onPick={toggleList} />
+      {show && (
+       <MenuButton
+        label={`Status: ${statusLabel}`}
+        align="left"
+        triggerClassName="pricing-tab chip-action"
+        trigger={<>
+         <span className="status-dot" data-status={show.status} aria-hidden="true" />
+         <span className="fit-label">{statusLabel}</span>
+         <ChevronDown size={14} className="menu-chevron" aria-hidden="true" />
+        </>}
+       >
+        {close => (
+         <>
+          <div className="menu-note">Watching, Up to date and Not started follow what you&apos;ve watched.</div>
+          {show.status === 'stopped' ? (
+           <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('continuing'); }}>Resume watching</button>
+          ) : (
+           <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('stopped'); }}>Stop watching</button>
           )}
-        </div>
+         </>
+        )}
+       </MenuButton>
+      )}
+      <button type="button" onClick={remove} title="Remove from library" className="pricing-tab chip-action chip-danger">
+       <Trash2 size={14} aria-hidden="true" /><span className="fit-label">Remove</span>
+      </button>
+     </FitRow>
+
+     {(details.genres?.length > 0 || details.lists?.length > 0) && (
+      <FitRow className="details-tags">
+       {details.genres?.map(g => <span key={g} className="pricing-tab chip">{g}</span>)}
+       {details.lists?.map(l => <span key={`list-${l.id}`} className="pricing-tab chip chip-list">#{l.name}</span>)}
+      </FitRow>
+     )}
+
+     {ratingCard('rating-card-inline')}
+    </div>
+
+    <div className="modal-details-body hide-scrollbar">
+     <h3 className="t-eyebrow section-label">Overview</h3>
+     <p className="t-body details-overview">{details.overview || 'No overview yet. Sync your library to fetch it from TMDB.'}</p>
+     <TmdbLink type={type} tmdbId={details.tmdb_id} />
+
+     <div className="details-review">
+      <div className="details-review-head">
+       <h3 className="t-eyebrow section-label">Review</h3>
+       {!isEditingReview && (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={startReview}>
+         <Edit2 size={12} aria-hidden="true" /> {details.user_comment ? 'Edit' : 'Write'}
+        </button>
+       )}
       </div>
 
-      {/* Right Column (Details) */}
-      <div className="modal-column-details">
-        <div style={{ padding: 'var(--modal-pad) var(--modal-pad) 0', flexShrink: 0 }}>
-          {/* Type */}
-          <div style={{ marginBottom: 'var(--spacing-sm)' }}>
-            <span className="t-eyebrow" style={{ color: 'var(--colors-text-muted)' }}>{type.toUpperCase()}</span>
-          </div>
-          {/* Actions */}
-          <FitRow style={{ marginBottom: 'var(--spacing-lg)', paddingRight: '40px' }}>
-            <button onClick={toggleFavorite} title="Favorite" className={`pricing-tab chip-action ${details.is_favorite ? 'pricing-tab-selected' : ''}`}>
-              <Heart size={14} fill={details.is_favorite ? 'var(--accent-pink)' : 'none'} color={details.is_favorite ? 'var(--accent-pink)' : 'currentColor'} /><span className="fit-label">Favorite</span>
-            </button>
-            <AddToListMenu lists={lists} checked={(details.lists || []).map(l => l.id)} onPick={toggleList} />
-            {type === 'show' && ['continuing', 'stopped', 'up_to_date'].includes((details as ShowDetail).status || '') && (
-              <button onClick={toggleStatus} title={(details as ShowDetail).status === 'stopped' ? 'Resume' : 'Stop'} className="pricing-tab chip-action">
-                {(details as ShowDetail).status === 'stopped' ? (
-                  <><Circle size={10} fill="var(--accent-red)" color="var(--accent-red-ink)" /><span className="fit-label">Resume</span></>
-                ) : (
-                  <><Circle size={10} fill="var(--accent-green)" color="var(--accent-green-ink)" /><span className="fit-label">Stop</span></>
-                )}
-              </button>
-            )}
-            <button onClick={handleDelete} title="Remove" className="pricing-tab chip-action" style={{ color: 'var(--colors-semantic-error)' }}>
-              <Trash2 size={14} /><span className="fit-label">Remove</span>
-            </button>
-          </FitRow>
-
-          {/* Title */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--spacing-md)', gap: 'var(--spacing-md)' }}>
-            <h2 className="t-display-lg" style={{ margin: 0 }}>{details.title}</h2>
-            {type === 'movie' && (
-              <button
-                onClick={toggleMovieWatched}
-                style={{
-                  width: '34px', height: '34px', borderRadius: '50%', border: '2px solid', flexShrink: 0, marginTop: '2px',
-                  borderColor: (details as MovieDetail).is_watched ? 'var(--colors-semantic-success)' : 'var(--colors-hairline)',
-                  backgroundColor: (details as MovieDetail).is_watched ? 'var(--colors-semantic-success)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent-green-ink)', transition: 'background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out)'
-                }}
-                aria-label={(details as MovieDetail).is_watched ? 'Watched' : 'Mark as watched'}
-              >
-                {(details as MovieDetail).is_watched && (
-                  (details as MovieDetail).watched_count > 1 ? (
-                    <span style={{ fontSize: '12px', fontWeight: 'bold' }}>x{(details as MovieDetail).watched_count}</span>
-                  ) : (
-                    <svg className="check-pop" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                  )
-                )}
-              </button>
-            )}
-          </div>
-
-          {/* Metadata: facts on one line, genres and lists on the next; each stays one line */}
-          <FitRow style={{ marginBottom: '6px' }}>
-            <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--accent-green)', color: 'var(--accent-green-ink)', borderColor: 'transparent' }}>
-              {type === 'show' ? `Watched: ${(details as ShowDetail).watched_episode_count} / ${(details as ShowDetail).total_episode_count || '?'}` : `Watches: ${(details as MovieDetail).watched_count}`}
-            </span>
-            {type === 'movie' && (details as MovieDetail).runtime && (
-              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
-                {(details as MovieDetail).runtime} min
-              </span>
-            )}
-            {type === 'show' && (() => {
-              let total = 0;
-              let count = 0;
-              (details as ShowDetail).seasons?.forEach(s => s.episodes?.forEach(e => {
-                if (e.runtime) { total += e.runtime; count++; }
-              }));
-              const avg = count > 0 ? Math.round(total / count) : 0;
-              return avg > 0 ? (
-                <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
-                  {avg} min / ep
-                </span>
-              ) : null;
-            })()}
-            {details.year && (
-              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
-                {details.year}
-              </span>
-            )}
-            {details.language && (
-              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)', textTransform: 'uppercase' }}>
-                {details.language}
-              </span>
-            )}
-
-            {details.country && (
-              <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
-                {details.country}
-              </span>
-            )}
-          </FitRow>
-          <FitRow style={{ marginBottom: 'var(--spacing-lg)' }}>
-            {details.genres?.map(g => (
-              <span key={g} className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>{g}</span>
-            ))}
-            {details.lists?.map(l => (
-              <span key={`list-${l.id}`} className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--accent-lilac)', color: '#2e2350', borderColor: 'transparent', fontWeight: 500 }}>#{l.name}</span>
-            ))}
-          </FitRow>
+      {isEditingReview ? (
+       <div className="details-review-edit">
+        <textarea
+         ref={el => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }}
+         aria-label="Your review"
+         placeholder="What did you think?"
+         value={reviewDraft}
+         onChange={e => {
+          setReviewDraft(e.target.value);
+          e.target.style.height = 'auto';
+          e.target.style.height = `${e.target.scrollHeight}px`;
+         }}
+         onKeyDown={onReviewKeyDown}
+         className="panel panel-body"
+         data-autofocus
+         autoFocus
+        />
+        <div className="details-review-actions">
+         <button type="button" className="btn btn-outline btn-sm" onClick={() => setIsEditingReview(false)}>Cancel</button>
+         <button type="button" className="btn btn-primary btn-sm" onClick={saveReview} disabled={savingReview}>{savingReview ? 'Saving…' : 'Save'}</button>
         </div>
-
-        <div className="hide-scrollbar" style={{ padding: '0 var(--modal-pad) var(--modal-pad)', overflowY: 'auto', flex: 1 }}>
-
-          {/* Overview */}
-          <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: '6px' }}>OVERVIEW</h3>
-          <p className="t-body" style={{ color: 'var(--colors-ink)', marginBottom: 'var(--spacing-xl)', lineHeight: '1.6' }}>
-            {details.overview || 'No overview available.'}
-            {details.tmdb_id && (
-              <a href={`https://www.themoviedb.org/${type === 'show' ? 'tv' : 'movie'}/${details.tmdb_id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: 'var(--typography-caption)' }}>
-                TMDB <ExternalLink size={12} />
-              </a>
-            )}
-          </p>
-
-          {/* Review Box */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--spacing-sm)', minHeight: '28px' }}>
-              <h3 className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>REVIEW</h3>
-              {!isEditingReview && (
-                <button onClick={() => setIsEditingReview(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--colors-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', fontSize: 'var(--typography-caption)', padding: '0 4px' }}>
-                  <Edit2 size={12} /> Edit
-                </button>
-              )}
-            </div>
-
-            {isEditingReview ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <textarea
-                  ref={(el) => {
-                    if (el) {
-                      el.style.height = 'auto';
-                      el.style.height = el.scrollHeight + 'px';
-                    }
-                  }}
-                  placeholder="Add a review..."
-                  value={reviewDraft}
-                  onChange={(e) => {
-                    setReviewDraft(e.target.value);
-                    e.target.style.height = 'auto';
-                    e.target.style.height = e.target.scrollHeight + 'px';
-                  }}
-                  className="panel panel-body"
-                  style={{ minHeight: '100px' }}
-                  autoFocus
-                />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
-                  <button className="pricing-tab" onClick={() => { setIsEditingReview(false); setReviewDraft(details.user_comment || ''); }}>Cancel</button>
-                  <button className="pricing-tab pricing-tab-selected" onClick={() => saveComment(reviewDraft)}>Save</button>
-                </div>
-              </div>
-            ) : (
-              <div className="panel panel-body">
-                <p className="t-body" style={{ color: details.user_comment ? 'var(--colors-ink)' : 'var(--colors-text-muted)', fontSize: 'var(--typography-body)', lineHeight: '1.6', whiteSpace: 'pre-wrap', margin: 0, fontStyle: details.user_comment ? 'normal' : 'italic' }}>
-                  {details.user_comment || 'No review added yet.'}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </>
-  );
+       </div>
+      ) : (
+       <div className="panel panel-body">
+        <p className="t-body details-review-text" data-empty={!details.user_comment || undefined}>
+         {details.user_comment || 'No review yet.'}
+        </p>
+       </div>
+      )}
+     </div>
+    </div>
+   </div>
+  </>
+ );
 }

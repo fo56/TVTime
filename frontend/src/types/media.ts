@@ -42,6 +42,8 @@ export interface Episode {
  last_watched_at: string | null;
  watched_count: number;
  user_rating: number | null;
+ /** Derived by the API: aired today or earlier, or has no date */
+ is_aired: boolean;
 }
 
 export interface Season {
@@ -54,6 +56,8 @@ export interface Season {
 
 export interface ShowDetail extends Show {
  seasons: Season[];
+ /** Derived by the API: first aired, unwatched, non-special episode; null when caught up */
+ next_episode_id: number | null;
 }
 
 export interface Movie {
@@ -82,5 +86,7 @@ export interface Movie {
  lists: { id: number; name: string }[];
 }
 
-export interface MovieDetail extends Movie {
-}
+export type MovieDetail = Movie;
+
+export type MediaType = 'show' | 'movie';
+export type MediaDetail = ShowDetail | MovieDetail;
