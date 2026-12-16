@@ -193,6 +193,7 @@ tvtime/
 │   │   │   │   ├── TmdbLink.tsx           # "View on TMDB" line
 │   │   │   │   ├── MediaModal.tsx         # Detail modal (fetches full show/movie data)
 │   │   │   │   ├── MediaDetailsHeader.tsx # Left panel: poster, rating, actions, overview, review
+│   │   │   │   ├── RatingCard.tsx         # "Your rating" card: movie stars with a word, show average + episode-rating histogram
 │   │   │   │   └── RatingStars.tsx        # Interactive 5-star rating component
 │   │   │   ├── seasons/
 │   │   │   │   ├── SeasonList.tsx         # Season accordion container with watch toggling
@@ -645,7 +646,7 @@ The universal detail view. When opened:
 1. Fetches `/api/shows/{id}` or `/api/movies/{id}`
 2. If the response has `title === "Loading..."` (newly added, sync in progress), it retries every 1s up to 15 times
 3. Layout: Horizontal split
-   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), rating stars, actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status pill that toggles Stopped on one click and resumes on the next (its tooltip explains the status, from `SHOW_STATUS_HINT`), Remove: asks with `confirmAction`, then offers Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
+   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), `RatingCard` (movies: stars plus the word for the rating, Bad/Okay/Good/Great/Wow from `RATING_WORDS`; shows: big average with its word and a 1–5 histogram of your episode ratings), actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status pill that toggles Stopped on one click and resumes on the next (its tooltip explains the status, from `SHOW_STATUS_HINT`), Remove: asks with `confirmAction`, then offers Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
    - A removed title opens a short view with **Add back to library**
    - **Right panel** (shows only): `SeasonList` accordion with episode rows
 

@@ -571,27 +571,96 @@
   margin-top: var(--spacing-sm);
 }
 
-.rating-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+.rating-card-eyebrow {
   color: var(--colors-text-muted);
 }
 
-.rating-card-value {
-  font-size: var(--typography-headline);
-  font-weight: 300;
+/* Big average: star, number, word on one baseline */
+.rating-card-score {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.rating-card-number {
+  font-size: var(--typography-display-md);
+  font-weight: 600;
   line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--colors-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-card-word {
+  font-size: var(--typography-body-sm);
+  font-weight: 500;
   color: var(--colors-ink);
 }
 
-.rating-card-value > span {
-  font-size: var(--typography-body-sm);
+.rating-card-score .rating-card-word {
+  align-self: flex-end;
+  padding-bottom: var(--spacing-xxs);
   color: var(--colors-text-muted);
 }
 
-.rating-card-note {
+.rating-card-caption {
+  font-size: var(--typography-body-sm);
   color: var(--colors-text-muted);
+  min-height: 1.25rem; /* no jump when the word appears */
+}
+
+.rating-card-hint {
+  font-size: var(--typography-caption);
+}
+
+.rating-card-empty {
+  font-size: var(--typography-body-sm);
+  font-weight: 500;
+  color: var(--colors-ink);
+}
+
+.rating-card-note {
+  font-size: var(--typography-caption);
+  color: var(--colors-text-muted);
+}
+
+/* How you rated the episodes: five slim columns, 1 to 5 stars */
+.rating-hist {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.rating-hist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xxs);
+}
+
+.rating-hist-track {
+  width: 100%;
+  height: var(--rating-hist-height);
+  display: flex;
+  align-items: flex-end;
+}
+
+.rating-hist-bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: var(--rounded-xs) var(--rounded-xs) 0 0;
+  background-color: var(--accent-star);
+  transition: height var(--duration-slow) var(--ease-out);
+}
+
+.rating-hist-bar[data-empty] {
+  background-color: var(--colors-hairline);
+}
+
+.rating-hist-label {
+  font-size: var(--typography-micro);
+  color: var(--colors-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .rating-card-inline {

@@ -46,7 +46,7 @@ both pages work the same way:
 ## a title's details
 click any poster. you get:
 - **poster, title and facts** (year, runtime, genres, network or country)
-- **your rating** card. for a movie it's your 1–5 stars. for a show it's the average of your episode ratings.
+- **your rating** card. for a movie it's your 1–5 stars, with a word for each (bad, okay, good, great, wow). for a show it's the average of your episode ratings, plus a small chart of how many episodes you gave each star.
 - **actions:**
     - **next up** (shows) jumps to the next episode to watch; **mark watched** (movies) logs a watch. press it again on something watched to log a rewatch.
     - **favorite**

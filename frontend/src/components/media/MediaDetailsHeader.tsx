@@ -17,7 +17,7 @@ import { Check, Edit2, Heart, Trash2 } from 'lucide-react';
 import { Episode, MediaDetail, MovieDetail, ShowDetail } from '@/types/media';
 import { Poster } from './Poster';
 import { TmdbLink } from './TmdbLink';
-import RatingStars from './RatingStars';
+import { RatingCard } from './RatingCard';
 import FitRow from '@/components/ui/FitRow';
 import AddToListMenu, { ListSummary } from '@/components/lists/AddToListMenu';
 import { addTitleToList, removeTitleFromList } from '@/hooks/useLists';
@@ -223,16 +223,7 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
  };
 
  const ratingCard = (className: string) => (
-  <div className={`panel rating-card ${className}`}>
-   <div className="rating-card-head">
-    <span className="t-eyebrow">{type === 'show' ? 'Your average' : 'Your rating'}</span>
-    <span className="rating-card-value">
-     {details.user_rating ? details.user_rating.toFixed(1) : '–'}<span> / 5</span>
-    </span>
-   </div>
-   <RatingStars rating={details.user_rating ?? null} onRate={rateMovie} size={26} readonly={type === 'show'} hideValue gap={6} />
-   {type === 'show' && <span className="t-micro rating-card-note">From your episode ratings</span>}
-  </div>
+  <RatingCard type={type} show={show} rating={details.user_rating ?? null} onRate={rateMovie} className={className} />
  );
 
  const statusLabel = show ? showStatusLabel(show.status) : null;
