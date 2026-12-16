@@ -825,6 +825,86 @@
   animation: barGrow 600ms var(--ease-out) backwards;
 }
 
+/* Dashboard stacked bar (HoverStackedBar) */
+.stacked-bar {
+  margin: var(--spacing-md) 0 var(--spacing-xs);
+}
+
+.stacked-bar-track {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: var(--spacing-xs);
+  gap: var(--spacing-xxs);
+  margin-bottom: var(--spacing-sm);
+  border-radius: var(--rounded-pill);
+}
+
+.stacked-bar-segment {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--rounded-pill);
+  cursor: default;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.stacked-bar-segment[data-hovered="true"] {
+  z-index: 2;
+  transform: scaleY(1.6);
+}
+
+.stacked-bar-tip {
+  position: absolute;
+  bottom: 100%;
+  z-index: 3;
+  color: var(--colors-ink);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateY(calc(-1 * var(--spacing-xs)));
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+.stacked-bar-tip[data-visible="true"] {
+  opacity: 1;
+  transform: translateX(-50%) translateY(calc(-1 * var(--spacing-md)));
+}
+
+.stacked-bar-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stacked-bar-legend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stacked-bar-legend-label {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--colors-ink);
+  opacity: 0.8;
+}
+
+.stacked-bar-legend-value {
+  font-weight: 500;
+}
+
+.stacked-bar-dot {
+  width: var(--spacing-sm);
+  height: var(--spacing-sm);
+  border-radius: var(--rounded-pill);
+  flex-shrink: 0;
+}
+
 /* Poster cards */
 .template-card {
   min-width: 0; /* long nowrap titles must not widen the card (and so its poster) */
@@ -2642,4 +2722,9 @@ button.rating-star:active {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-sm);
+}
+
+/* Recap: the one big number the view leads with */
+.recap-hero-figure {
+  line-height: 1;
 }
