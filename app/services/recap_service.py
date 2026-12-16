@@ -23,7 +23,6 @@ from sqlalchemy.orm import Session
 from app.db import models
 
 DEFAULT_TIMEZONE = "UTC"
-TOP_LIMIT = 6
 MONTHS_IN_YEAR = 12
 
 
@@ -144,55 +143,57 @@ def _totals(db: Session, tz: str, start: datetime, end: datetime) -> Dict[str, i
     }
 
 
-def _top_shows(db: Session, tz: str, start: datetime, end: datetime) -> List[Dict[str, Any]]:
-    """Shows with the most episodes watched in the period."""
-    episodes = func.count(models.EpisodeWatchLog.id).label("episodes")
-    rows = _episode_watches(
-        db, tz, start, end,
-        models.Show.id, models.Show.title, models.Show.poster_path,
-        episodes, func.coalesce(func.sum(models.Episode.runtime), 0),
-    ).group_by(models.Show.id).order_by(episodes.desc(), models.Show.title).limit(TOP_LIMIT).all()
-    return [{"id": r[0], "title": r[1], "poster_path": r[2], "episodes": r[3], "minutes": int(r[4])} for r in rows]
-
-
-def _top_movies(db: Session, tz: str, start: datetime, end: datetime) -> List[Dict[str, Any]]:
-    """Movies watched in the period, most-watched first, then most recent."""
-    watches = func.count(models.MovieWatchLog.id).label("watches")
-    last_watch = func.max(models.MovieWatchLog.watched_at)
-    rows = _movie_watches(
-        db, tz, start, end,
-        models.Movie.id, models.Movie.title, models.Movie.poster_path, watches, last_watch,
-    ).group_by(models.Movie.id).order_by(watches.desc(), last_watch.desc()).limit(TOP_LIMIT).all()
-    return [{"id": r[0], "title": r[1], "poster_path": r[2], "watches": r[3]} for r in rows]
-
-
-def _top_genres(db: Session, tz: str, start: datetime, end: datetime) -> List[Dict[str, Any]]:
+def _month_titles(db: Session, tz: str, start: datetime, end: datetime) -> List[Dict[str, Any]]:
     """
-    Genres ranked by number of sittings (each episode and each movie watch is
-    one). Titles without genres (not synced yet) simply don't contribute.
+    Everything watched in the period, as a poster wall grouped by month: one
+    entry per title per month it was watched in (a show watched across three
+    months appears in all three), ordered by its first watch that month.
+
+    Returns [{month, titles: [{type, id, title, poster_path, episodes,
+    watches, first_watched_at}]}] for months with any watches only, oldest
+    month first. `episodes` is the show's episode sittings that month (0 for
+    movies); `watches` is sittings of any kind, so a rewatched movie shows 2.
     """
-    show_counts = _episode_watches(db, tz, start, end, models.Genre.name, func.count(models.EpisodeWatchLog.id)) \
-        .join(models.show_genres, models.show_genres.c.show_id == models.Show.id) \
-        .join(models.Genre, models.Genre.id == models.show_genres.c.genre_id) \
-        .group_by(models.Genre.name).all()
-    movie_counts = _movie_watches(db, tz, start, end, models.Genre.name, func.count(models.MovieWatchLog.id)) \
-        .join(models.movie_genres, models.movie_genres.c.movie_id == models.Movie.id) \
-        .join(models.Genre, models.Genre.id == models.movie_genres.c.genre_id) \
-        .group_by(models.Genre.name).all()
-    merged: Dict[str, int] = {}
-    for name, count in list(show_counts) + list(movie_counts):
-        merged[name] = merged.get(name, 0) + count
-    ranked = sorted(merged.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_LIMIT]
-    return [{"name": name, "watches": count} for name, count in ranked]
+    ep_local = _local(models.EpisodeWatchLog.watched_at, tz)
+    ep_month = extract("month", ep_local).label("month")
+    show_rows = _episode_watches(
+        db, tz, start, end,
+        ep_month, models.Show.id, models.Show.title, models.Show.poster_path,
+        func.count(models.EpisodeWatchLog.id), func.min(ep_local),
+    ).group_by(ep_month, models.Show.id).all()
+
+    mv_local = _local(models.MovieWatchLog.watched_at, tz)
+    mv_month = extract("month", mv_local).label("month")
+    movie_rows = _movie_watches(
+        db, tz, start, end,
+        mv_month, models.Movie.id, models.Movie.title, models.Movie.poster_path,
+        func.count(models.MovieWatchLog.id), func.min(mv_local),
+    ).group_by(mv_month, models.Movie.id).all()
+
+    months: Dict[int, List[Dict[str, Any]]] = {}
+    for kind, rows in (("show", show_rows), ("movie", movie_rows)):
+        for month, item_id, title, poster_path, count, first in rows:
+            months.setdefault(int(month), []).append({
+                "type": kind,
+                "id": item_id,
+                "title": title,
+                "poster_path": poster_path,
+                "episodes": count if kind == "show" else 0,
+                "watches": count,
+                # Local wall-clock time, no offset: only used for ordering and display
+                "first_watched_at": first.isoformat() if first else None,
+            })
+    return [
+        {"month": month, "titles": sorted(titles, key=lambda t: (t["first_watched_at"] or "", t["title"]))}
+        for month, titles in sorted(months.items())
+    ]
 
 
 def _period_summary(db: Session, tz: str, start: datetime, end: datetime) -> Dict[str, Any]:
-    """Totals + top lists for any period; shared by the year and month views."""
+    """Totals + the month-by-month poster wall for any period; shared by the year and month views."""
     return {
         "totals": _totals(db, tz, start, end),
-        "top_shows": _top_shows(db, tz, start, end),
-        "top_movies": _top_movies(db, tz, start, end),
-        "top_genres": _top_genres(db, tz, start, end),
+        "poster_months": _month_titles(db, tz, start, end),
     }
 
 
@@ -231,7 +232,7 @@ def get_years(db: Session, tz: str) -> List[Dict[str, int]]:
 
 def get_year_recap(db: Session, tz: str, year: int) -> Dict[str, Any]:
     """
-    The year's totals and top lists, plus all 12 months (empty months included,
+    The year's totals and poster wall, plus all 12 months (empty months included,
     so the chart always has 12 columns) with their own counts and minutes.
     """
     start, end = _year_bounds(year)
@@ -256,6 +257,6 @@ def get_year_recap(db: Session, tz: str, year: int) -> Dict[str, Any]:
 
 
 def get_month_recap(db: Session, tz: str, year: int, month: int) -> Dict[str, Any]:
-    """One month's totals and top lists."""
+    """One month's totals and poster wall (a single entry in poster_months, or none)."""
     start, end = _month_bounds(year, month)
     return {"year": year, "month": month, "timezone": tz, **_period_summary(db, tz, start, end)}

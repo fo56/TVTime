@@ -32,7 +32,7 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 - custom lists carried over from tvtime, including things you added to a list but never tracked in your library (match them to a real title from the list, one click). rename, delete, reorder, remove with undo
 - search shows your own library first (instantly), then tmdb results underneath. arrow keys + enter work, esc closes it
 - dashboard with real stats on flip cards — counts by status on the front, watch time and rewatch time on the back — plus a drifting carousel of what you're watching and tabs for recently watched and upcoming
-- recap page — how much you watched each year and month, top shows/movies/genres, all from the watch log (so rewatches count) and bucketed in your own time zone
+- recap page — how much you watched each year and month, a wall of posters of everything you watched each month, all from the watch log (so rewatches count) and bucketed in your own time zone
 - export your whole library back out as json whenever you want, it's yours
 - infinite-scroll grid, handles thousands of cards without the frontend choking
 - shows / movies pages remember their filters in the url, so back and refresh keep your place
