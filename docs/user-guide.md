@@ -72,7 +72,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 ## lists
 - the lists page shows each list as a row of up to 10 posters, with **view all** when there are more. click the name or view all to open the whole list.
 - **new list**, **rename**, **delete** from the page. drag the rows to reorder your lists.
-- inside a list: **reorder** mode lets you drag posters, **edit** mode puts a remove button on each one (with undo).
+- inside a list: **reorder** mode lets you drag posters, **edit** mode puts a remove button on each one (it asks first, then offers undo).
 - lists imported from tvtime can hold titles you never tracked. those show a **+**. click it, pick the right match from tmdb, and it's added to your library and linked in the list. nothing is added until you pick.
 - add something to a list from its details (**add to list**) or straight from a search preview.
 
@@ -109,6 +109,6 @@ movies are **watched** once you've logged a watch, otherwise **watchlist**.
 ratings and watching are linked one way: rating something you haven't watched marks it watched (with undo). clearing a rating doesn't un-watch it.
 
 ## undo, remove and getting things back
-- small destructive things (removing a title, removing a list item, rating that marks something watched) show an **undo** toast for a few seconds.
+- removing a title or a list item asks first, then shows an **undo** toast for a few seconds. rating something unwatched (which marks it watched) just shows the undo toast.
 - **remove** never deletes your history. the title and every watch of it are kept, just hidden from the library and from library search. to get it back, search for it, pick it from the tmdb results and **add to library**: it comes back with all its history. (right after removing, the details view also offers **add back to library**.)
 - **replace library** on import is the one thing that really deletes. export first.

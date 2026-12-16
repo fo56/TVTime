@@ -136,8 +136,16 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
   if (action) await setMovieWatched(action);
  };
 
- // Removing is a soft delete that can be undone, so no confirm: Undo instead
+ // Asks first (the person wants a say before anything goes), then keeps
+ // Undo as a second safety net: removing is a soft delete
  const remove = async () => {
+  const ok = await confirmAction({
+   title: `Remove "${details.title}" from your library?`,
+   message: 'Your watch history and ratings are kept, so adding it back restores them.',
+   confirmLabel: 'Remove',
+   tone: 'danger',
+  });
+  if (!ok) return;
   try {
    await api(`/${type}s/${id}`, { method: 'DELETE' });
    notifyLibraryUpdated();

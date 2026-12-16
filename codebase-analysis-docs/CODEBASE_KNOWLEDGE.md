@@ -635,7 +635,7 @@ Same `LibraryPage`, with `useLibrary('movie')`. Filter options differ:
 
 **File:** `frontend/src/app/lists/page.tsx` (Client Component)
 
-Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`; Rename and Delete sit next to it (Delete asks with `confirmAction`). `ListModal` has three modes: browse, reorder (drag) and edit (× removes an entry, with an Undo toast that restores it). Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
+Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`; Rename and Delete sit next to it (Delete asks with `confirmAction`). `ListModal` has three modes: browse, reorder (drag) and edit (× asks with `confirmAction`, removes the entry, then offers an Undo toast that restores it). Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
 
 ### 6.6 Media Detail Modal
 
@@ -645,7 +645,7 @@ The universal detail view. When opened:
 1. Fetches `/api/shows/{id}` or `/api/movies/{id}`
 2. If the response has `title === "Loading..."` (newly added, sync in progress), it retries every 1s up to 15 times
 3. Layout: Horizontal split
-   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), rating stars, actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status pill that toggles Stopped on one click and resumes on the next (its tooltip explains the status, from `SHOW_STATUS_HINT`), Remove with Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
+   - **Left panel** (`MediaDetailsHeader`): Poster (from 1024px up; smaller screens get a mini poster in the heading and the panel stacks above the seasons), rating stars, actions (**Next up** for shows, **Mark watched** / **Watched ×N** for movies, Favorite, Add to list, a status pill that toggles Stopped on one click and resumes on the next (its tooltip explains the status, from `SHOW_STATUS_HINT`), Remove: asks with `confirmAction`, then offers Undo), fact chips, overview, "View on TMDB" on its own line, editable review box (Escape cancels)
    - A removed title opens a short view with **Add back to library**
    - **Right panel** (shows only): `SeasonList` accordion with episode rows
 

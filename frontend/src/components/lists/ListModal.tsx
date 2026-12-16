@@ -21,6 +21,7 @@ import { MediaCard } from '@/components/media/MediaCard';
 import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
 import { Dialog } from '@/components/ui/Dialog';
 import { undoToast } from '@/components/ui/undoToast';
+import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { listItemCardProps } from './ListRow';
 
 type Mode = 'browse' | 'reorder' | 'edit';
@@ -113,9 +114,16 @@ export function ListModal({ list, isOpen, onClose, onItemClick, onMatch, onRenam
   else onMatch(item, list);
  };
 
- // Removing an entry is easy to put back, so no confirm: Undo instead
+ // Asks first, then keeps Undo as a second safety net
  const removeItem = async (item: ListItem) => {
   if (!items) return;
+  const ok = await confirmAction({
+   title: `Remove "${listItemCardProps(item).title}" from ${list.name}?`,
+   message: 'It stays in your library.',
+   confirmLabel: 'Remove',
+   tone: 'danger',
+  });
+  if (!ok) return;
   const before = items;
   setItems(items.filter(i => i.id !== item.id));
   try {
