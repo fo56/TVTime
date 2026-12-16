@@ -1,6 +1,6 @@
 /**
  * The small round marks on posters (and the legend that explains them).
- * Each badge has a bright accent fill for sighted users and a text name (title +
+ * Each badge has a pastel fill for sighted users and a text name (title +
  * aria-label) so the colour is never the only signal.
  * Which badge a title gets is passed in; the status itself comes from the API.
  */

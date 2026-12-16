@@ -37,7 +37,7 @@ export default function TimeSpent({ watchTime, rewatchTime, since, hasWatches }:
     </>
    )}
    <HoverStackedBar items={[
-    { label: 'First watch', numericValue: watchTime, displayValue: formatDuration(watchTime), color: 'var(--accent-violet)' },
+    { label: 'First watch', numericValue: watchTime, displayValue: formatDuration(watchTime), color: 'var(--accent-lilac)' },
     { label: 'Rewatch', numericValue: rewatchTime, displayValue: formatDuration(rewatchTime), color: 'var(--accent-yellow)' }
    ]} />
   </div>

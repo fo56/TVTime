@@ -77,10 +77,9 @@ The TVTime self-hosted clone uses a highly functional, monochromatic UI that def
 
 ### Palette rule (non-negotiable)
 - **Black and white is the base palette and never changes.** Canvas, ink, surfaces, hairlines and primary buttons stay monochrome in both themes.
-- Any other colour is a **bright accent**: small highlights, chart marks, badges, dots, one chip. Never a page or card background, never body text. Bright colour works because there is so little of it: if a screen starts to look colourful, there's too much.
-- Accents are tokens in `frontend/src/app/styles/variables.css` with a light and a dark value, checked for contrast in both themes. Each accent has an `-ink` partner (black or white) for text or icon strokes on top of it. Dark mode uses a step-lighter value of each, all with black ink. Success is the green accent; error text uses `--colors-semantic-error`.
+- Any other colour is a **pastel accent**: small highlights, chart marks, badges, focus details. Never a page or card background, never body text.
+- Accents are tokens in `frontend/src/app/styles/variables.css` with a light and a dark value, checked for contrast in both themes. Semantic success/error colours are the only non-pastel exceptions.
 - `--colors-accent-magenta` is an unused leftover; don't build on it.
-- The accents: green (watched, up to date), blue (watching, watchlist, next up), red (stopped, danger), pink (favourite), violet (not started, lists), yellow (add, rewatch), orange (movies in recap charts), star (ratings).
 
 ## Typography
 
@@ -110,7 +109,7 @@ pattern, check whether one of these already covers it.
   "Recently watched"). The playful lowercase voice is for the dashboard greeting,
   empty states and the README only.
 - Status colours are the same everywhere: Watching = blue, Up to date / Watched
-  = green, Stopped = red, Not started = violet, Watchlist = blue, favourite = pink.
+  = green, Stopped = red, Not started = lilac, Watchlist = blue, favourite = pink.
 
 ### Shared building blocks (use these, don't hand-roll)
 | Need | Use |

@@ -3,7 +3,7 @@
 /**
  * Thin stacked bar with a legend underneath, used by the dashboard stats.
  * Hovering a segment shows its share as a percentage that follows the cursor.
- * Purely presentational: values and colours (accent tokens) come from
+ * Purely presentational: values and colours (pastel accent tokens) come from
  * the caller. The legend carries every number, so nothing depends on hover.
  */
 import React, { useRef, useState } from 'react';
@@ -12,7 +12,7 @@ export interface HoverStackedBarItem {
  label: string;
  numericValue: number;
  displayValue: string | number;
- /** A CSS colour, normally an accent token such as var(--accent-blue). */
+ /** A CSS colour, normally a pastel accent token such as var(--accent-blue). */
  color: string;
 }
 

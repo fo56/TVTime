@@ -14,7 +14,7 @@ interface RatingStarsProps {
 }
 
 /**
- * Five solid stars: rated ones in the star accent colour, the rest as soft
+ * Five solid stars: rated ones in the pastel star colour, the rest as soft
  * grey shapes (no outlines). Hovering previews a rating; clicking the current
  * rating again clears it. Each star is a button, so ratings work by keyboard.
  */

@@ -1249,8 +1249,8 @@ button.template-card {
 
 /* "#Big list" tags: which lists a title is in */
 .pricing-tab.chip-list {
-  background-color: var(--accent-violet);
-  color: var(--accent-violet-ink);
+  background-color: var(--accent-lilac);
+  color: var(--accent-lilac-ink);
   border-color: transparent;
 }
 
@@ -1264,15 +1264,15 @@ button.template-card {
 }
 
 .status-dot[data-status='continuing'] {
-  background-color: var(--accent-blue);
+  background-color: var(--accent-blue-ink);
 }
 
 .status-dot[data-status='up_to_date'] {
-  background-color: var(--accent-green);
+  background-color: var(--accent-green-ink);
 }
 
 .status-dot[data-status='stopped'] {
-  background-color: var(--accent-red);
+  background-color: var(--accent-red-ink);
 }
 
 /* A title that's been removed: what it is and a way to add it back */
@@ -1874,7 +1874,7 @@ textarea.panel:focus {
 }
 
 .episode-row[data-next] {
-  background-color: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+  background-color: color-mix(in srgb, var(--accent-blue) 18%, transparent);
 }
 
 .episode-next-tag {
@@ -2040,15 +2040,21 @@ textarea.panel:focus {
   background-color: var(--colors-surface-soft);
 }
 
-/* Recap charts (components/recap). Series colours are the blue and orange
-   accents, a pair that stays apart for colourblind viewers. Every number is
-   also in the month table under the chart and in the hover tooltip, so the
-   bars never carry a value on colour alone. */
+/* Recap charts (components/recap). Series colors are the pastel accents (soft
+   blue / soft peach), a blue-orange pair so they stay apart for colorblind
+   viewers. Pastels are low contrast on white (about 2:1), so the bars carry no
+   values on their own: every number is also in the month table under the
+   chart, and in the hover tooltip. */
 .recap-viz {
-  --viz-series-shows: var(--accent-blue);
-  --viz-series-movies: var(--accent-orange);
+  --viz-series-shows: #8fbaf0;
+  --viz-series-movies: #f6ae86;
   --viz-grid: var(--colors-hairline);
   --viz-surface: var(--colors-canvas);
+}
+
+[data-theme='dark'] .recap-viz {
+  --viz-series-shows: #a9cbf2;
+  --viz-series-movies: #f6b894;
 }
 
 /* Rating card under the poster in the details view */
