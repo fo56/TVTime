@@ -14,7 +14,7 @@ nothing open right now. everything from the old list and the ux audit was built 
 - code is modular and structured properly for scalability
 - `.env.example` is updated
 - `.gitignore` is updated
-- readme is updated
+- readme, `docs/user-guide.md` and `CODEBASE_KNOWLEDGE.md` are updated if the change shows up there
 - never delete or edit an alembic migration that's already been applied anywhere. add a new one instead (an old one can only go once no database is still on it).
 - small commits named properly: `feat:`, `fix:`, `chore:`, `docs:`
 - lint stays at zero errors and zero warnings (`scripts/check.sh` and ci fail otherwise)

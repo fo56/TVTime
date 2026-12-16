@@ -1,79 +1,32 @@
----
-version: 1.0
-name: TVTime-design-system
-description: "A clean, modern, monochromatic design system with support for both light and dark modes. Typography is driven by the Inter variable font for sans-serif UI elements, and JetBrains Mono for accents and data displays. The UI is built heavily on contrast, rounded edges, and minimalistic borders."
+# TVTime design system
 
-colors:
-  primary: "#000000"
-  on-primary: "#ffffff"
-  canvas: "#ffffff"
-  inverse-canvas: "#000000"
-  surface: "#f7f7f7"
-  surface-soft: "#f5f5f5"
-  hairline: "#eaeaea"
-  hairline-soft: "#f0f0f0"
-  ink: "#000000"
-  text-muted: "#555555"
-  inverse-ink: "#ffffff"
-  semantic-success: "#1ea64a"
-  semantic-error: "#ef4444"
+A black-and-white interface with light and dark themes, a little bright colour
+for state, and Inter for everything except dates and numbers.
 
-  dark_mode:
-    primary: "#ffffff"
-    on-primary: "#000000"
-    canvas: "#09090b"
-    surface: "#18181b"
-    hairline: "#3f3f46"
-    ink: "#f4f4f5"
-    text-muted: "#a1a1aa"
-
-typography:
-  font-sans: "Inter, system-ui, sans-serif"
-  font-mono: "JetBrains Mono, monospace"
-
-  display-xl: 5.375rem
-  display-lg: 4rem
-  headline: 1.625rem
-  subhead: 1.625rem
-  card-title: 1.5rem
-  body-lg: 1.25rem
-  body: 1.125rem
-  body-sm: 1rem
-  caption: 0.75rem
-
-rounded:
-  sm: 6px
-  md: 8px
-  lg: 24px
-  xl: 32px
-  pill: 50px
-  full: 9999px
-
-spacing:
-  xs: 8px
-  sm: 12px
-  md: 16px
-  lg: 24px
-  xl: 32px
-  xxl: 48px
----
-
-## Overview
-
-The TVTime self-hosted clone uses a highly functional, monochromatic UI that defaults to black-and-white (`{colors.canvas}` and `{colors.ink}`). Contrast is the primary tool for visual hierarchy. 
-
-**Key Characteristics:**
-- Both Light Mode and Dark Mode are supported via CSS variables `[data-theme='dark']`.
-- **Inter** is the primary typeface for maximum readability.
-- **JetBrains Mono** is used for taxonomy and data points (dates, taxonomy).
-- Components feature generous padding and heavily rounded buttons (pills).
-- Shadows are avoided in favor of 1px `{colors.hairline}` borders.
+- **Source of truth for values:** `frontend/src/app/styles/variables.css`. This
+  file explains them; if the two disagree, the CSS wins and this file gets fixed.
+- **Where styles live:** tokens in `variables.css`, shared classes in
+  `components.css`, type classes in `typography.css`, the search bar in
+  `SearchBar.module.css`.
+- **Theme switch:** `[data-theme='dark']` on `<html>`, set by
+  `components/ui/ThemeToggle.tsx` (light, dark or system; saved in localStorage).
 
 ## Colors
 
-- **Canvas & Ink:** The foundation. Light mode uses white canvas and black ink. Dark mode uses zinc-950 (`#09090b`) canvas and near-white ink (`#f4f4f5`).
-- **Surface:** A slightly offset background color (`#f7f7f7` in light, `#18181b` in dark) used for cards, rows, and input fields.
-- **Hairline:** Used for separating rows (e.g. watch history, seasons) and subtle card outlines.
+The base is monochrome and never changes. Values are light / dark.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--colors-canvas` | `#ffffff` | `#09090b` | page background |
+| `--colors-surface` | `#f7f7f7` | `#18181b` | cards, rows, inputs |
+| `--colors-surface-soft` | `#f5f5f5` | `#27272a` | hover fills, skeletons |
+| `--colors-hairline` | `#eaeaea` | `#3f3f46` | 1px borders and row dividers |
+| `--colors-hairline-soft` | `#f0f0f0` | `#27272a` | quieter dividers |
+| `--colors-ink` | `#000000` | `#f4f4f5` | text and icons |
+| `--colors-text-muted` | `#555555` | `#a1a1aa` | secondary text (air dates, runtimes) |
+| `--colors-primary` / `--colors-on-primary` | black / white | white / black | the main button and its label |
+| `--colors-overlay-scrim` | 45% black | 75% black | behind a dialog |
+| `--colors-overlay-scrim-strong` | 60% black | 85% black | a dialog on top of a dialog |
 
 ### Palette rule (non-negotiable)
 - **Black and white is the base palette and never changes.** Canvas, ink, surfaces, hairlines and primary buttons stay monochrome in both themes.
@@ -81,20 +34,82 @@ The TVTime self-hosted clone uses a highly functional, monochromatic UI that def
 - Accents are tokens in `frontend/src/app/styles/variables.css` with a light and a dark value, checked for contrast in both themes. Semantic success/error colours are the only non-pastel exceptions.
 - `--colors-accent-magenta` is an unused leftover; don't build on it.
 
+
+### Accent tokens
+
+Pastels, the same in light and dark. Each has an `-ink` partner dark enough to
+read on top of it (4.5:1 or better), for the text or icon inside a badge.
+
+| Token | Fill | Ink | Means |
+|---|---|---|---|
+| `--accent-green` | `#a8e0bf` | `#1f5c3a` | watched, up to date, success |
+| `--accent-blue` | `#b0d0f4` | `#244f82` | watching, watchlist, next up |
+| `--accent-red` | `#f6b8b8` | `#862c2c` | stopped, danger |
+| `--accent-pink` | `#f7b3cb` | `#8e2f55` | favourite |
+| `--accent-lilac` | `#cdbdf0` | `#2e2350` | not started, lists |
+| `--accent-yellow` | `#fbe39a` | `#6b520b` | add, rewatch |
+| `--accent-star` | `#f5c842` | none | rating stars |
+
+`--colors-semantic-success` is the green accent. `--colors-semantic-error` is
+the red for error text: `#c24d4d` in light, the red pastel `#f6b8b8` in dark.
+`--rating-empty` is the unfilled star.
+
 ## Typography
 
-- Use `var(--typography-body)` for standard text, `var(--typography-headline)` for section headers. 
-- Use the semantic muted color `var(--colors-text-muted)` for secondary info (e.g., episode air dates, runtimes).
+- **Inter** (`--font-sans`) for all UI text. **JetBrains Mono** (`--font-mono`)
+  only for eyebrow labels (`.t-eyebrow`). Both load from Google Fonts in `globals.css`.
+- Headings are large and light (weight 300 to 400) rather than bold.
+- Most sizes have a matching class in `typography.css` (`.t-hero`,
+  `.t-display-xl`, `.t-headline`, `.t-eyebrow` and so on). Use the class.
 
-## Components & Structure
-- **Buttons:** Most primary actions use the pill shape (`var(--rounded-pill)`). Icon buttons use `var(--rounded-full)`.
-- **Modals:** Overlays use a scrim `var(--colors-overlay-scrim)` (50% black in light mode, 85% black in dark mode).
-- **Icons:** We use `lucide-react` for standard UI iconography. SVG strokes should inherit color or use explicitly defined variables.
+| Token | Size | Use |
+|---|---|---|
+| `--typography-hero` | 40 to 68px, fluid | dashboard greeting only |
+| `--typography-display-xl` | 48px | page titles |
+| `--typography-display-lg` | 32px | large headings (`.t-display-lg`) |
+| `--typography-display-md` | 26px | medium headings (`.t-display-md`) |
+| `--typography-headline` | 20px | section headers, the rating card value |
+| `--typography-subhead` / `--typography-body-lg` | 17px | lead text |
+| `--typography-body` | 15px | default text |
+| `--typography-card-title` | 16px | titles on cards |
+| `--typography-body-sm` | 13px | secondary text |
+| `--typography-link` / `--typography-button` | 14px | links and buttons |
+| `--typography-eyebrow` / `--typography-caption` | 12px | labels above titles, captions |
+| `--typography-micro` | 11px | the smallest badges and counts |
 
-## Do's and Don'ts
-- **Do** use outline icons with transparent backgrounds for standard statuses (e.g., `<Circle />` and `<CheckCircle2 />` for unwatched/watched).
-- **Don't** use hardcoded colors in React components; always use `var(--colors-...)`.
-- **Don't** use solid colored backgrounds for library badges, stick to stroke outlines matching the text.
+## Spacing, radii and sizes
+
+- **Spacing:** `--spacing-xxs` 2px, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24,
+  `xxl` 32, `section` 32 (between page sections), `hair` 1px.
+- **Radii:** one 4px-step scale. `--rounded-xs` 4px (chart bars, tiny badges),
+  `sm` 8 (menu items, thumbnails, small controls), `md` 12 (cards, posters,
+  inputs, popovers), `lg` 16 (modals), `xl` 20, `pill` and `full` for pills and
+  circles. A nested shape uses the next step down from its container.
+- **Sizes:** `--control-height` 36px for buttons, tabs and icon buttons;
+  `--nav-height` 56px.
+
+## Surfaces, depth and motion
+
+- **Borders first.** Cards and rows sit on `--colors-surface` with a 1px hairline.
+- **Shadows are small and few:** `--shadow-sm` on posters and the primary
+  button, `--shadow-md` on hover lift, `--shadow-lg` only on floating layers
+  (popovers, menus, modals). Dark mode shadows are deeper with a faint light edge.
+- **Glass** (`--glass-bg`, `--glass-bg-strong`, `--glass-border`,
+  `--glass-highlight`, `--glass-blur`) is only for things that float over
+  content: the nav indicator, popovers and menus, the modal card. There is no
+  sheen or glint; `--glass-sheen` is a transparent placeholder.
+- **Motion:** every transition uses `--duration-fast` (120ms, hovers),
+  `--duration-base` (200ms, most things) or `--duration-slow` (320ms, page
+  transitions, poster fade-in, rise-in), with `--ease-out` or `--ease-in-out`.
+- **Loading:** skeletons shimmer between `--skeleton-base` and `--skeleton-shine`
+  (`components/skeletons/Skeletons.tsx` and `app/loading.tsx`), not spinners.
+
+## Icons
+
+`lucide-react` only, outline style, stroke inheriting the text colour. Status
+icons on cards come from `components/media/StatusBadge.tsx`; use outline icons
+on transparent backgrounds, not filled badges.
+
 ## Consistency rules
 
 The app should look, read and behave the same everywhere. Before adding a new

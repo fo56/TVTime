@@ -11,6 +11,9 @@ a Next.js frontend, and TMDB for metadata. It runs on localhost with no auth.
 | Need | File |
 |---|---|
 | What the app does, how users run it | `README.md` |
+| How to use each page (user guide) | `docs/user-guide.md` |
+| Dev setup, env vars, checks, recipes (new endpoint, migration, page) | `docs/development.md` |
+| Something's broken (CORS, TMDB key, db credentials, ports) | `docs/troubleshooting.md` |
 | Deep reference: schema, every endpoint, data flow, gotchas | `codebase-analysis-docs/CODEBASE_KNOWLEDGE.md` |
 | Design tokens and UI rules | `docs/design.md` + `frontend/src/app/styles/variables.css` |
 | Known bugs, open work, pre-commit checklist | `docs/notes.md` |
@@ -34,37 +37,30 @@ frontend/src/
   app/               Next.js App Router pages (dashboard, shows, movies, lists, recap)
   app/styles/        variables.css (tokens), components.css, typography.css
   components/        UI, grouped by feature (media, seasons, search, lists, recap, …)
-  hooks/             data hooks (useShows, useMovies, useLists, useRecap)
+  hooks/             data + behaviour hooks (useLibrary, useLists, useRecap, useSyncStatus, useEpisodeActions, …)
   types/             shared TS types mirroring the API
-  utils/             formatting helpers, serverApiUrl.ts
+  utils/             api.ts (every browser API call), labels.ts (every state name), dates, formatting, serverApiUrl.ts
 scripts/check.sh     run every check (see below)
 docker-compose.yml   db + api + web containers; start.* / stop.* wrap it
 ```
 
 ## Setup
 
-Prereqs: Python 3.12+, Node 22, Docker (for Postgres), a TMDB key.
+Full walkthrough, with the no-Docker and Windows variants: `docs/development.md`.
+The short version:
 
 ```bash
 cp .env.example .env                 # then set TMDB_API_KEY (see below)
 docker compose up -d db              # Postgres on localhost:5432
-
-python -m venv .venv && source .venv/bin/activate   # windows: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --reload        # http://127.0.0.1:8000, check /health
-
-cd frontend
-echo "NEXT_PUBLIC_API_URL=http://localhost:8000/api" > .env.local
-npm install
-npm run dev                          # http://localhost:3000
+cd frontend && echo "NEXT_PUBLIC_API_URL=http://localhost:8000/api" > .env.local
+npm install && npm run dev           # http://localhost:3000
 ```
 
 If the docker `api`/`web` containers are running, stop them first
 (`docker compose stop api web`) or the ports clash.
-
-No Docker? Any local Postgres 15+ works. Create a `tvtime` database and point
-`DATABASE_URL` in `.env` at it.
 
 ### Env vars (`.env` at repo root)
 
@@ -107,8 +103,8 @@ scripts/check.sh db         # alembic upgrade + alembic check (skipped if no db)
 
 Then check the behaviour itself: hit the endpoint with `curl`
 (`curl localhost:8000/api/shows`), or open the page. For UI changes look at
-**light mode, dark mode and a phone width (~390px)**. The theme toggle is in the
-nav bar; it sets `data-theme` on `<html>`.
+**light mode, dark mode and a phone width (~390px)**, and an empty library. The
+theme menu in the nav (light, dark, system) sets `data-theme` on `<html>`.
 
 ## Rules that are easy to break
 
@@ -129,8 +125,9 @@ Architecture:
 - The frontend has no business logic. Stats, status rules, filtering rules live
   in `app/services/`.
 - Routers stay thin and call services.
-- After any mutation the frontend fires `window.dispatchEvent(new Event('library-updated'))`;
-  the data hooks re-fetch on it. Do the same for new mutations.
+- Browser API calls go through `api()` in `utils/api.ts` (it throws on any
+  failure). After a mutation call `notifyLibraryUpdated()`, which fires the
+  `library-updated` event every data hook re-fetches on.
 - The dashboard is server-rendered. Use `SERVER_API_URL` (`utils/serverApiUrl.ts`) for server-side fetches,
   `process.env.NEXT_PUBLIC_API_URL` in the browser.
 
@@ -142,7 +139,11 @@ Design (full rules in `docs/design.md`):
 - Never hardcode colours, sizes or radii in components. Use the CSS variables in
   `variables.css`, and add a new token there (with a dark-mode value) if you need
   one.
-- Icons are `lucide-react`. Borders (1px hairline) over shadows.
+- Icons are `lucide-react`. Hairline borders first; shadows and glass only on
+  things that float (popovers, menus, modals).
+- Reuse the shared building blocks (Dialog, ConfirmDialog, MenuButton, Poster,
+  StatusBadge, undoToast) and the names in `utils/labels.ts`. The list is in
+  `docs/design.md` under "Consistency rules".
 
 ## Conventions
 
@@ -154,7 +155,7 @@ Design (full rules in `docs/design.md`):
 - Commits: small, `feat:` / `fix:` / `chore:` / `docs:` / `refactor:` / `style:`.
 - `README.md` keeps its voice: casual, all lowercase, short. Don't make it formal.
 - When you add a feature or endpoint, update `CODEBASE_KNOWLEDGE.md` (and the
-  README if users see it) in the same branch. Update `.env.example` when you add
+  README and `docs/user-guide.md` if users see it) in the same branch. Update `.env.example` when you add
   an env var.
 
 ## Git and PRs

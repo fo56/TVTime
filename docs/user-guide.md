@@ -1,0 +1,112 @@
+# user guide
+
+what every page does and how to get things done. for installing it, see the [readme](../README.md#running-it). if something looks broken, [troubleshooting](troubleshooting.md).
+
+## contents
+1. [getting your stuff in](#getting-your-stuff-in)
+2. [the nav bar](#the-nav-bar)
+3. [dashboard](#dashboard)
+4. [shows and movies](#shows-and-movies)
+5. [a title's details](#a-titles-details)
+6. [episodes and seasons](#episodes-and-seasons)
+7. [lists](#lists)
+8. [recap](#recap)
+9. [settings: import, export, sync](#settings-import-export-sync)
+10. [how statuses work](#how-statuses-work)
+11. [undo, remove and getting things back](#undo-remove-and-getting-things-back)
+
+## getting your stuff in
+two ways:
+- **you have a tvtime export:** settings (gear, top right) → import → pick the gdpr `.zip` or a `.json` backup → **merge**. a tmdb sync starts on its own afterwards to fetch posters, overviews and episodes. give it a few minutes.
+- **starting fresh:** type a title into the search bar at the top, pick it from the tmdb results, **add to library**.
+
+## the nav bar
+- **links** to dashboard, shows, movies, lists and recap. the pill slides to the page you're on.
+- **search** looks through your library and tmdb at once. your own titles show first (instantly), tmdb results under them. arrow keys move, enter opens, esc closes. a library result opens its details; a tmdb result opens a preview with **add to library** and **add to list**.
+- **theme** menu: light, dark, or system (follows your device, even when it switches at sunset).
+- **settings** (gear): export, import, sync library.
+
+## dashboard
+- **left:** your numbers, once for shows and once for movies. first how many are in each status (watching, up to date, stopped, not started; watched and watchlist for movies), then **time spent**: one big figure in days or hours, the same total in hours, how much that is per day since your first logged watch, and how it splits into first watches and rewatches.
+- **right:** a greeting and three poster tabs:
+    - **recently watched** — whatever you watched last
+    - **watching** — shows you're in the middle of, with aired episodes left
+    - **upcoming** — shows you're caught up on that have more episodes coming
+- if watch time says there's nothing yet but you've marked things watched, the library hasn't been synced, so there are no runtimes to add up. run **sync library**.
+
+## shows and movies
+both pages work the same way:
+- **status tabs** across the top. shows: all, watching, up to date, not started, stopped, favorites, rewatched. movies: all, watched, watchlist, favorites, rewatched.
+- **filter box** for titles, plus pickers for genre, language, country and sort (recent activity, a–z, newest first, oldest first).
+- the **badge legend** explains the little round marks on posters.
+- the grid loads 50 at a time as you scroll.
+- your filters live in the url, so back, refresh and bookmarks keep your place. an open title is in the url too, so back closes it (handy on a phone).
+
+## a title's details
+click any poster. you get:
+- **poster, title and facts** (year, runtime, genres, network or country)
+- **your rating** card. for a movie it's your 1–5 stars. for a show it's the average of your episode ratings.
+- **actions:**
+    - **next up** (shows) jumps to the next episode to watch; **mark watched** (movies) logs a watch. press it again on something watched to log a rewatch.
+    - **favorite**
+    - **add to list** — tick or untick any of your lists
+    - **stop watching / resume watching** (shows)
+    - **remove** from the library
+- **overview** from tmdb, with a link to the tmdb page
+- **review** — write whatever you want. it's saved separately from your rating.
+- for shows, the **seasons** (next section).
+
+on a phone the poster shrinks into the heading and the seasons come before the overview, so catching up is right there.
+
+## episodes and seasons
+- the season holding your next episode opens by itself and scrolls into view.
+- the round button on each episode marks it watched: empty ring = not watched, green tick = watched, ×2, ×3… = rewatched that many times.
+- the button on a season header marks the whole season.
+- **up to here** on an episode marks it and every earlier aired episode as watched, in one go.
+- rate an episode 1–5 from its row.
+- episodes that haven't aired yet are dimmed and show their air date.
+- specials (season 0) sit at the bottom and never count towards stats.
+
+## lists
+- the lists page shows each list as a row of up to 10 posters, with **view all** when there are more. click the name or view all to open the whole list.
+- **new list**, **rename**, **delete** from the page. drag the rows to reorder your lists.
+- inside a list: **reorder** mode lets you drag posters, **edit** mode puts a remove button on each one (with undo).
+- lists imported from tvtime can hold titles you never tracked. those show a **+**. click it, pick the right match from tmdb, and it's added to your library and linked in the list. nothing is added until you pick.
+- add something to a list from its details (**add to list**) or straight from a search preview.
+
+## recap
+- pick a year at the top. you get the year's hours watched, and how many episodes, shows, movies and rewatches.
+- the monthly chart (and the table under it) shows each month. pick a month to see its highlights.
+- **highlights:** top shows, top movies and top genres for the picked month, or the whole year when no month is picked.
+- every rewatch counts, because it's all read from the watch log.
+- months follow your own time zone (your browser's), so a 1am watch on new year's lands in the right year.
+- watches of titles with no runtime yet count as zero minutes until a sync fills it in.
+
+## settings: import, export, sync
+- **export** downloads your whole library (shows, episodes, movies, watch history, ratings, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back.
+- **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. you choose:
+    - **merge** (the safe default) adds what's in the file and keeps everything you have
+    - **replace library** deletes everything first. it asks twice. there's no undo, so export first.
+  a sync starts by itself after an import.
+- **sync library** fetches posters, overviews, genres, runtimes and episode lists from tmdb for your whole library. it runs in the background and shows `x / y synced` while it works. run it again any time, e.g. when new episodes of your shows come out.
+
+## how statuses work
+shows set their own status as you watch:
+
+| status | means |
+|---|---|
+| **not started** | nothing watched yet |
+| **watching** | some episodes watched, more aired ones left |
+| **up to date** | every aired episode watched |
+| **stopped** | you gave up on it. set by you with **stop watching** |
+
+watching an episode of a stopped show moves it back to watching. **resume watching** does the same without watching anything.
+
+movies are **watched** once you've logged a watch, otherwise **watchlist**.
+
+ratings and watching are linked one way: rating something you haven't watched marks it watched (with undo). clearing a rating doesn't un-watch it.
+
+## undo, remove and getting things back
+- small destructive things (removing a title, removing a list item, rating that marks something watched) show an **undo** toast for a few seconds.
+- **remove** never deletes your history. the title and every watch of it are kept, just hidden from the library and from library search. to get it back, search for it, pick it from the tmdb results and **add to library**: it comes back with all its history. (right after removing, the details view also offers **add back to library**.)
+- **replace library** on import is the one thing that really deletes. export first.
