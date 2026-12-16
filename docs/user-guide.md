@@ -38,6 +38,7 @@ two ways:
 ## shows and movies
 both pages work the same way:
 - **status tabs** across the top. shows: all, watching, up to date, not started, stopped, favorites, rewatched. movies: all, watched, watchlist, favorites, rewatched.
+  - **rewatched** (shows) lists any show where you've rewatched at least one episode. the ×2 badge on the poster only shows up once you've rewatched the whole thing.
 - **pickers** for genre, language, country and sort (recent activity, a–z, newest first, oldest first). to find one title, use the search in the top bar.
 - the **badge legend** explains the little round marks on posters.
 - the grid loads 50 at a time as you scroll.

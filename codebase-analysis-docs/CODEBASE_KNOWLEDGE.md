@@ -400,7 +400,7 @@ erDiagram
 
 #### Key Business Logic
 
-**`_get_show_stats(db, show_ids)`** — Batch-computes episode statistics for a list of shows with grouped queries. Excludes specials (season 0, `is_specials` or `is_special`; the same rule as `_is_counted_season`). Returns per-show: `total`, `watched`, `aired_total`, `aired_watched` (aired = dated today or earlier, or undated), `is_rewatched`, `full_watches`, `user_rating` (average of episode ratings, from a separate query so an episode isn't counted once per rating row).
+**`_get_show_stats(db, show_ids)`** — Batch-computes episode statistics for a list of shows with grouped queries. Excludes specials (season 0, `is_specials` or `is_special`; the same rule as `_is_counted_season`). Returns per-show: `total`, `watched`, `aired_total`, `aired_watched` (aired = dated today or earlier, or undated), `is_rewatched` (any regular episode watched more than once; drives the Rewatched filter), `full_watches` (lowest `watched_count` across aired regular episodes, i.e. complete watch-throughs; sent as `watched_count` and drives the xN poster badge), `user_rating` (average of episode ratings, from a separate query so an episode isn't counted once per rating row).
 
 **`_derive_status(stats)`** — The status watch history implies: every *aired* regular episode watched → `up_to_date` (announced episodes don't hold it back); some watched → `continuing`; none → `not_started_yet`.
 
