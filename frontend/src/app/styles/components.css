@@ -181,6 +181,17 @@
   font-size: var(--typography-body-sm);
 }
 
+/* A button that is only an icon (⋯ more actions): a circle the height of
+   the buttons beside it */
+.btn-icon-only {
+  padding: 0;
+  width: var(--control-height);
+}
+
+.btn-sm.btn-icon-only {
+  width: 1.875rem;
+}
+
 /* Header Chrome */
 .top-nav {
   height: var(--nav-height);
@@ -2941,14 +2952,129 @@ button.rating-star:active {
   gap: var(--spacing-sm);
 }
 
+/* Recap poster wall (components/recap/PosterWall.tsx): one row per month, the
+   month name on the left and a dense wall of posters on the right. Stacks on
+   phones. Posters only, no captions: the title is in the tooltip and label. */
+.recap-wall {
+  display: flex;
+  flex-direction: column;
+}
+
+.recap-wall-month {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: var(--spacing-lg) var(--spacing-xl);
+  padding: var(--spacing-xl) 0;
+  border-top: 1px solid var(--colors-hairline);
+}
+
+.recap-wall-month:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.recap-wall-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.recap-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--recap-wall-tile), 1fr));
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.recap-wall-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--rounded-sm);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.recap-wall-tile .poster-frame {
+  border-radius: var(--rounded-sm);
+}
+
+/* No-poster tiles are small here: tighter padding, and long words may break */
+.recap-wall-tile .poster-fallback {
+  padding: var(--spacing-xs);
+}
+
+.recap-wall-tile .poster-fallback-title {
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .recap-wall-tile:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.recap-wall-tile:active {
+  transform: scale(0.97);
+}
+
+/* Small pastel count in the poster's corner, in the chart's series colours */
+.recap-wall-badge {
+  position: absolute;
+  z-index: 2;
+  left: var(--spacing-xs);
+  bottom: var(--spacing-xs);
+  padding: 1px var(--spacing-xs);
+  border-radius: var(--rounded-xs);
+  font-size: var(--typography-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--recap-badge-ink);
+  background-color: var(--viz-series-shows);
+  pointer-events: none;
+}
+
+.recap-wall-badge[data-type='movie'] {
+  background-color: var(--viz-series-movies);
+}
+
+@media (max-width: 599px) {
+  .recap-wall-month {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+
+  .recap-wall-label {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+  }
+
+  .recap-wall-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--recap-wall-tile-narrow), 1fr));
+    gap: var(--spacing-xs);
+  }
+}
+
 /* Recap: the one big number the view leads with */
 .recap-hero-figure {
   line-height: 1;
 }
 
-/* Button words that drop on phones, leaving the icon (the button keeps its aria-label) */
-@media (max-width: 599px) {
-  .hide-narrow {
-    display: none;
-  }
+/* Destructive item in an action menu (Delete list). Plain ink at rest so the
+   menu stays monochrome; the pastel red only shows on the row you point at. */
+.menu-item-danger:hover:not(:disabled),
+.menu-item-danger:focus-visible {
+  background-color: var(--accent-red);
+  color: var(--accent-red-ink);
+}
+
+.menu-item-danger:hover:not(:disabled) .menu-item-icon,
+.menu-item-danger:focus-visible .menu-item-icon {
+  color: inherit;
 }

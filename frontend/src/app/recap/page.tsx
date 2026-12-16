@@ -3,8 +3,8 @@
 /**
  * Recap page: how much was watched per year and per month.
  * Layout, top to bottom: year picker -> the year's headline numbers -> monthly
- * chart + its table view (pick a month there) -> highlights (top shows, movies,
- * genres) for the picked month, or the whole year when no month is picked.
+ * chart + its table view (pick a month there) -> a poster wall of everything
+ * watched, grouped by month (just the picked month, or the whole year).
  * Data comes from useRecap; this file only composes the pieces.
  */
 import React from 'react';
@@ -12,11 +12,11 @@ import { useRecap } from '@/hooks/useRecap';
 import RecapStatTiles from '@/components/recap/RecapStatTiles';
 import MonthlyChart, { MONTH_LONG } from '@/components/recap/MonthlyChart';
 import MonthTable from '@/components/recap/MonthTable';
-import RecapHighlights from '@/components/recap/RecapHighlights';
+import PosterWall from '@/components/recap/PosterWall';
 import FitRow from '@/components/ui/FitRow';
 import { PosterGridSkeleton, SkeletonBlock } from '@/components/skeletons/Skeletons';
 
-/** Placeholder in the shape of the stat row, chart and highlights while a year loads. */
+/** Placeholder in the shape of the stat row, chart and poster wall while a year loads. */
 function RecapSkeleton() {
  return (
   <div role="status" aria-label="Loading recap" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xxl)' }}>
@@ -73,7 +73,7 @@ export default function RecapPage() {
          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
           <h2 className="t-headline" style={{ margin: 0 }}>Month by month</h2>
           <p className="t-body-sm" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>
-           hours watched each month. pick a month to see its highlights.
+           hours watched each month. pick a month to see just its posters.
           </p>
           <MonthlyChart months={yearRecap.months} selectedMonth={selectedMonth} onSelectMonth={setSelectedMonth} />
           <MonthTable months={yearRecap.months} selectedMonth={selectedMonth} onSelectMonth={setSelectedMonth} />
@@ -82,7 +82,7 @@ export default function RecapPage() {
          <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xl)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', minWidth: 0 }}>
            <h2 className="t-headline" style={{ margin: 0, fontSize: 'var(--typography-card-title)' }}>
-            {monthName ? `${monthName} ${selectedYear}` : `${selectedYear} highlights`}
+            {monthName ? `${monthName} ${selectedYear}` : `Everything you watched in ${selectedYear}`}
            </h2>
            {monthName && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedMonth(null)}>Back to all of {selectedYear}</button>
@@ -93,11 +93,11 @@ export default function RecapPage() {
            monthRecap ? (
             <>
              <RecapStatTiles totals={monthRecap.totals} />
-             <RecapHighlights period={monthRecap} />
+             <PosterWall months={monthRecap.poster_months} year={monthRecap.year} />
             </>
            ) : <PosterGridSkeleton count={8} />
           ) : (
-           <RecapHighlights period={yearRecap} />
+           <PosterWall months={yearRecap.poster_months} year={yearRecap.year} />
           )}
          </section>
         </>
