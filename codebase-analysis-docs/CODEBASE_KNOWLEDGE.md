@@ -174,7 +174,7 @@ tvtime/
 │   │   │   ├── shows/page.tsx    # Shows library (server shell around LibraryPage)
 │   │   │   ├── movies/page.tsx   # Movies library (server shell around LibraryPage)
 │   │   │   ├── lists/page.tsx    # Lists view (client component)
-│   │   │   ├── recap/page.tsx    # Recap: year picker, monthly chart + table, highlights
+│   │   │   ├── recap/page.tsx    # Recap: year picker, monthly chart + table, poster wall by month
 │   │   │   ├── loading.tsx       # Skeleton shown while a page loads
 │   │   │   ├── template.tsx      # Re-created per navigation so the page-enter animation plays
 │   │   │   ├── error.tsx         # Error boundary page
@@ -214,7 +214,7 @@ tvtime/
 │   │   │   │   ├── RecapStatTiles.tsx     # Year headline: hours, episodes, shows, movies, rewatches
 │   │   │   │   ├── MonthlyChart.tsx       # Bars per month (pick a month)
 │   │   │   │   ├── MonthTable.tsx         # Same data as a table
-│   │   │   │   └── RecapHighlights.tsx    # Top shows, movies, genres
+│   │   │   │   └── PosterWall.tsx         # Posters of everything watched, grouped by month
 │   │   │   ├── dashboard/
 │   │   │   │   ├── WatchShelf.tsx             # Watching / Recently watched / Upcoming tabs
 │   │   │   │   ├── WatchingCarousel.tsx       # Watching tab: looping poster carousel
@@ -607,11 +607,10 @@ Uses `useLibrary('show')` which:
 1. Fetches all shows from `/api/shows?limit=5000` on mount
 2. Listens for `library-updated` window events to refresh
 3. Provides memoized filter/sort pipelines:
-   - **Title filter:** text box that filters your own library by title
    - **Status filters:** All, Watching (`continuing`), Up to date, Not started, Stopped, Favorites, Rewatched (names from `utils/labels.ts`)
    - **Facet filters:** Genre, Language, Country (dynamically derived from current dataset)
    - **Sort options:** Recent Activity (default: `last_activity_at` desc, the later of date added and last watch, computed by the list endpoints from the watch logs via `app/services/activity.py`; deliberately *not* `updated_at`, which a TMDB sync also bumps), A–Z, Newest first, Oldest first
-4. Keeps every filter and the sort in the URL (`?q=&status=&genre=&lang=&country=&sort=`, via `history.replaceState`) so refresh and Back keep your place. The open title is `?open=<id>` (pushState), so Back closes the modal
+4. Keeps every filter and the sort in the URL (`?status=&genre=&lang=&country=&sort=`, via `history.replaceState`) so refresh and Back keep your place. There's no title filter here on purpose: the nav search already finds titles in your library (`/api/library/search/local`). The open title is `?open=<id>` (pushState), so Back closes the modal
 
 An empty result shows what's filtered with a **Clear filters** button; the header shows "x of y".
 
@@ -631,7 +630,7 @@ Same `LibraryPage`, with `useLibrary('movie')`. Filter options differ:
 
 **File:** `frontend/src/app/lists/page.tsx` (Client Component)
 
-Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`; Rename and Delete sit next to it (Delete asks with `confirmAction`). `ListModal` has three modes: browse, reorder (drag) and edit (× removes an entry, with an Undo toast that restores it). Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
+Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`. Rename and Delete live only inside `ListModal`, in its ⋯ `MenuButton` (`onRename` / `onDelete` call back to the page, which owns `ListFormDialog` and the `confirmAction` for delete). `ListModal` has three modes: browse, reorder (drag) and edit ("Remove titles": × removes an entry, with an Undo toast that restores it). Its header actions are all `btn btn-outline btn-sm`; Done in reorder/edit mode is `btn-primary`. Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
 
 ### 6.6 Media Detail Modal
 
@@ -1099,8 +1098,10 @@ POST   /api/import                         ← multipart (file + reset_db) → {
 ```
 GET    /api/dashboard/stats               → {shows, movies, total_episodes_watched, total_movies_watched}
 GET    /api/recap/years?tz=               → [{year, episodes, movies, minutes}]  (years with any watch, newest first)
-GET    /api/recap/{year}?tz=              → {year, timezone, months[12], totals, top_shows, top_movies, top_genres}
-GET    /api/recap/{year}/{month}?tz=      → {year, month, timezone, totals, top_shows, top_movies, top_genres}
+GET    /api/recap/{year}?tz=              → {year, timezone, months[12], totals, poster_months}
+GET    /api/recap/{year}/{month}?tz=      → {year, month, timezone, totals, poster_months}
+       poster_months = [{month, titles: [{type: show|movie, id, title, poster_path, episodes, watches, first_watched_at}]}]
+       (one entry per title per month it was watched in, ordered by first watch that month; only months with watches)
        (recap_service.py: counts watch-log rows, so rewatches count each time; buckets by the browser's IANA time zone, validated against pg_timezone_names, UTC fallback; excludes specials and removed titles; minutes = TMDB runtimes, totals.missing_runtime counts watches with none)
 GET    /api/dashboard/recent?limit=12     → [{type, id, title, poster_path, watched_at, detail}]  (one entry per title, newest watch first, from the watch logs; detail = last episode "S2 E3" or "Movie")
 GET    /api/stats                          → {shows: {...}, episodes: {...}, movies: {...}}

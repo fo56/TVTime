@@ -24,13 +24,13 @@ def get_recap_years(tz: Optional[str] = TZ_QUERY, db: Session = Depends(get_db))
     return recap_service.get_years(db, recap_service.resolve_timezone(db, tz))
 
 
-# Returns one year's totals, month-by-month breakdown and top shows/movies/genres
+# Returns one year's totals, month-by-month breakdown and posters of everything watched, by month
 @router.get("/{year}")
 def get_year_recap(year: int = YEAR_PATH, tz: Optional[str] = TZ_QUERY, db: Session = Depends(get_db)):
     return recap_service.get_year_recap(db, recap_service.resolve_timezone(db, tz), year)
 
 
-# Returns one month's totals and top shows/movies/genres
+# Returns one month's totals and posters of everything watched
 @router.get("/{year}/{month}")
 def get_month_recap(
     year: int = YEAR_PATH,

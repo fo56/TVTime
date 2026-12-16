@@ -31,16 +31,30 @@ export interface RecapMonth {
  movie_minutes: number;
 }
 
-export interface RecapTopShow { id: number; title: string; poster_path: string | null; episodes: number; minutes: number; }
-export interface RecapTopMovie { id: number; title: string; poster_path: string | null; watches: number; }
-export interface RecapGenre { name: string; watches: number; }
+/** One title on the recap poster wall: a show or movie watched in that month. */
+export interface RecapPosterTitle {
+ type: 'show' | 'movie';
+ id: number;
+ title: string;
+ poster_path: string | null;
+ /** Episode sittings of this show in the month (0 for movies). */
+ episodes: number;
+ /** Sittings of any kind in the month, so a movie watched twice is 2. */
+ watches: number;
+ /** First watch that month, local wall-clock time without an offset. */
+ first_watched_at: string | null;
+}
 
-/** Totals + top lists: the shape shared by a year and a month. */
+/** A month on the poster wall; only months with watches are sent. */
+export interface RecapPosterMonth {
+ month: number; // 1-12
+ titles: RecapPosterTitle[];
+}
+
+/** Totals + poster wall: the shape shared by a year and a month. */
 export interface RecapPeriod {
  totals: RecapTotals;
- top_shows: RecapTopShow[];
- top_movies: RecapTopMovie[];
- top_genres: RecapGenre[];
+ poster_months: RecapPosterMonth[];
 }
 
 export interface YearRecap extends RecapPeriod {
