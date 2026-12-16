@@ -99,6 +99,7 @@
   /* Control sizes */
   --control-height: 2.25rem; /* 36px buttons, tabs, icon buttons */
   --nav-height: 56px;
+  --badge-size: 22px; /* poster corner badges (StatusBadge) */
 
   /* Glass: translucent surfaces with a soft light edge and sheen */
   --glass-bg: rgba(255, 255, 255, 0.84);

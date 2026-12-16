@@ -1307,18 +1307,20 @@ img.template-card-img.is-loaded {
 }
 
 .status-badge-count {
-  position: relative;
+  min-width: var(--badge-size);
+  height: var(--badge-size);
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--rounded-pill);
+  border: 1.5px solid var(--accent-green-ink);
+  background-color: var(--accent-green);
+  color: var(--accent-green-ink);
+  font-size: var(--typography-caption);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.status-badge-count > span {
-  position: absolute;
-  font-size: var(--typography-micro);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--accent-green-ink);
 }
 
 /* "What the badges mean" line under the filters */
@@ -1340,6 +1342,11 @@ img.template-card-img.is-loaded {
 .badge-legend .status-badge svg {
   width: 16px;
   height: 16px;
+}
+
+.badge-legend .status-badge-count {
+  --badge-size: 16px;
+  font-size: var(--typography-micro);
 }
 
 /* No poster, or it failed to load: a quiet tile with the title instead of
@@ -2016,8 +2023,10 @@ textarea.panel:focus {
 }
 
 .check-toggle-count {
-  font-size: var(--typography-micro);
+  font-size: var(--typography-caption);
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em; /* "×12" still fits the 28px ring */
 }
 
 /* Small uppercase label over a block in the details view (Seasons, Overview, Review) */
