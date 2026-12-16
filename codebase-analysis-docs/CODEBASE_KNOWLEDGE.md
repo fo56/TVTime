@@ -612,11 +612,10 @@ Uses `useLibrary('show')` which:
 1. Fetches all shows from `/api/shows?limit=5000` on mount
 2. Listens for `library-updated` window events to refresh
 3. Provides memoized filter/sort pipelines:
-   - **Title filter:** text box that filters your own library by title
    - **Status filters:** All, Watching (`continuing`), Up to date, Not started, Stopped, Favorites, Rewatched (names from `utils/labels.ts`)
    - **Facet filters:** Genre, Language, Country (dynamically derived from current dataset)
    - **Sort options:** Recent Activity (default: `last_activity_at` desc, the later of date added and last watch, computed by the list endpoints from the watch logs via `app/services/activity.py`; deliberately *not* `updated_at`, which a TMDB sync also bumps), A–Z, Newest first, Oldest first
-4. Keeps every filter and the sort in the URL (`?q=&status=&genre=&lang=&country=&sort=`, via `history.replaceState`) so refresh and Back keep your place. The open title is `?open=<id>` (pushState), so Back closes the modal
+4. Keeps every filter and the sort in the URL (`?status=&genre=&lang=&country=&sort=`, via `history.replaceState`) so refresh and Back keep your place. There's no title filter here on purpose: the nav search already finds titles in your library (`/api/library/search/local`). The open title is `?open=<id>` (pushState), so Back closes the modal
 
 An empty result shows what's filtered with a **Clear filters** button; the header shows "x of y".
 

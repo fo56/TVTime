@@ -1,6 +1,6 @@
 /**
- * The Shows and Movies pages: a title filter, status tabs, genre / language /
- * country / sort pickers, the badge legend and the poster grid (loaded 50 at
+ * The Shows and Movies pages: status tabs, genre / language / country / sort
+ * pickers, the badge legend and the poster grid (loaded 50 at
  * a time as you scroll). The open title lives in the URL (?open=123), so
  * Back closes it, on phones too.
  * Data and filter rules come from useLibrary; this file is layout only.
@@ -9,7 +9,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowUpDown, CheckCircle2, Circle, Globe, Heart, Languages, LayoutGrid, MinusCircle, PlayCircle, Repeat, Search, Tag, X } from 'lucide-react';
+import { ArrowUpDown, CheckCircle2, Circle, Globe, Heart, Languages, LayoutGrid, MinusCircle, PlayCircle, Repeat, Tag } from 'lucide-react';
 import { MediaCard } from '@/components/media/MediaCard';
 import { MediaModal } from '@/components/media/MediaModal';
 import { BadgeLegend } from '@/components/media/StatusBadge';
@@ -86,22 +86,6 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
    <section className="container section-gap page-top">
     <div className="page-header">
      <h1 className="t-display-xl">{kind === 'show' ? 'Shows.' : 'Movies.'}</h1>
-     <label className="library-filter">
-      <Search size={16} className="library-filter-icon" aria-hidden="true" />
-      <input
-       type="search"
-       className="input library-filter-input"
-       placeholder={`Filter your ${noun}`}
-       aria-label={`Filter your ${noun} by title`}
-       value={filters.q}
-       onChange={e => setFilter('q', e.target.value)}
-      />
-      {filters.q && (
-       <button type="button" className="library-filter-clear" onClick={() => setFilter('q', '')} aria-label="Clear title filter">
-        <X size={14} aria-hidden="true" />
-       </button>
-      )}
-     </label>
     </div>
 
     <div className="filter-bar filter-bar-split">
@@ -148,7 +132,7 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
     ) : count === 0 ? (
      <div className="empty-state">
       <div className="t-headline">No {noun} match</div>
-      <p>{filters.q ? <>Nothing called &ldquo;{filters.q}&rdquo; with these filters.</> : 'Nothing matches these filters.'}</p>
+      <p>Nothing matches these filters.</p>
       <button type="button" className="btn btn-outline" onClick={lib.clearFilters}>Clear filters</button>
      </div>
     ) : (
