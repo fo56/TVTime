@@ -1,134 +1,85 @@
-import React, { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
-import { SearchResult } from './SearchBar'; 
-import { useLists } from '@/hooks/useLists';
+/**
+ * Preview of a TMDB title that isn't in the library yet, opened from search:
+ * poster, year, overview, a TMDB link, Add to library and Add to list.
+ * Adding to a list puts the title in the library first (a list can only hold
+ * library titles) and the toast says so.
+ * Saving is done by SearchBar (onAdd); this only shows and asks.
+ */
+'use client';
+
+import React, { useId, useState } from 'react';
 import toast from 'react-hot-toast';
-import { usePresence } from '@/hooks/usePresence';
-import { FadeImage } from '@/components/media/FadeImage';
+import { Dialog } from '@/components/ui/Dialog';
+import { Poster } from '@/components/media/Poster';
+import { TmdbLink } from '@/components/media/TmdbLink';
 import FitRow from '@/components/ui/FitRow';
-import AddToListMenu from '@/components/lists/AddToListMenu';
+import AddToListMenu, { ListSummary } from '@/components/lists/AddToListMenu';
+import { addTitleToList } from '@/hooks/useLists';
+import { SearchResult } from './SearchBar';
 
 interface SearchPreviewModalProps {
-    /** false plays the exit animation, then unmounts */
-    isOpen?: boolean;
-    previewMedia: SearchResult;
-    onClose: () => void;
-    onAdd: (e: React.MouseEvent, result: SearchResult) => void;
-    isAdding: boolean;
+ isOpen: boolean;
+ result: SearchResult;
+ onClose: () => void;
+ /** Adds to the library; resolves to the library id, or null on failure. */
+ onAdd: (r: SearchResult) => Promise<number | null>;
+ onOpenInLibrary: (id: number, type: 'show' | 'movie') => void;
+ isAdding: boolean;
 }
 
-export default function SearchPreviewModal({ isOpen = true, previewMedia, onClose, onAdd, isAdding }: SearchPreviewModalProps) {
-    const { lists, addToList } = useLists();
-    const [isAddingToList, setIsAddingToList] = useState(false);
-    const presence = usePresence(isOpen);
-    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+export default function SearchPreviewModal({ isOpen, result, onClose, onAdd, onOpenInLibrary, isAdding }: SearchPreviewModalProps) {
+ const titleId = useId();
+ const [busy, setBusy] = useState(false);
+ const type = result.media_type === 'tv' ? 'show' : 'movie';
 
-    const handleAddToList = async (listId: number) => {
-        setIsAddingToList(true);
-        const toastId = toast.loading('Adding to list...');
-        try {
-            let localId = previewMedia.local_id;
-            
-            // If not in library, add to library first
-            if (!previewMedia.in_library || !localId) {
-                const addRes = await fetch(`${API_URL}/library/add`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        tmdb_id: previewMedia.tmdb_id, 
-                        media_type: previewMedia.media_type 
-                    })
-                });
-                
-                if (!addRes.ok) throw new Error('Failed to add to library');
-                
-                const addData = await addRes.json();
-                if (addData.status !== 'success') throw new Error(addData.message || 'Error adding to library');
-                
-                localId = addData.local_id;
-                
-                // Trigger a library update event so the rest of the app knows it was added
-                window.dispatchEvent(new Event('library-updated'));
-            }
-            
-            // Now add to the list
-            if (localId) {
-                const itemType = previewMedia.media_type === 'tv' ? 'show' : 'movie';
-                await addToList(listId, itemType, localId);
-                toast.success(`Added ${previewMedia.title} to list`, { id: toastId });
-            }
-        } catch (err: any) {
-            console.error(err);
-            toast.error(err.message || 'An error occurred', { id: toastId });
-        } finally {
-            setIsAddingToList(false);
-        }
-    };
+ const addThenOpen = async () => {
+  const id = await onAdd(result);
+  if (id) onOpenInLibrary(id, type);
+ };
 
-    if (!presence.mounted) return null;
+ const addToList = async (list: ListSummary) => {
+  setBusy(true);
+  try {
+   const wasInLibrary = result.in_library;
+   const id = await onAdd(result);
+   if (!id) return;
+   await addTitleToList(list.id, type, id);
+   toast.success(wasInLibrary ? `Added to ${list.name}` : `Added to your library and to ${list.name}`);
+  } catch {
+   // addTitleToList showed the error
+  } finally {
+   setBusy(false);
+  }
+ };
 
-    return (
-        <div className="overlay-scrim" data-closing={presence.closing} onClick={onClose}>
-            <div className="modal-card hide-scrollbar" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-                <button className="modal-close" onClick={onClose} aria-label="Close">&times;</button>
+ return (
+  <Dialog isOpen={isOpen} onClose={onClose} labelledBy={titleId} className="hide-scrollbar preview-modal">
+   <button type="button" className="modal-close" onClick={onClose} aria-label="Close">&times;</button>
+   <div className="modal-split">
+    <div className="modal-split-left preview-poster-wrap">
+     <Poster path={result.poster_path} title={result.title} size="detail" className="template-card-img preview-poster" eager />
+    </div>
 
-                <div className="modal-split">
-                    <div className="modal-split-left" style={{ display: 'flex', justifyContent: 'center' }}>
-                        {previewMedia.poster_path ? (
-                            <FadeImage
-                                src={`https://image.tmdb.org/t/p/w500${previewMedia.poster_path}`}
-                                alt={previewMedia.title}
-                                className="template-card-img"
-                                style={{ width: '100%', maxWidth: '240px', borderRadius: 'var(--rounded-md)', boxShadow: 'var(--shadow-md)' }}
-                            />
-                        ) : (
-                            <div style={{ width: '100%', maxWidth: '240px', aspectRatio: '2 / 3', backgroundColor: 'var(--colors-surface-soft)', borderRadius: 'var(--rounded-md)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>No Image</div>
-                        )}
-                    </div>
+    <div className="modal-split-right">
+     <div className="t-eyebrow section-label">{type === 'show' ? 'Show' : 'Movie'}{result.year ? ` · ${result.year}` : ''}</div>
+     <h2 id={titleId} className="t-display-md preview-title">{result.title}</h2>
 
-                    <div className="modal-split-right">
-                        <div className="t-eyebrow" style={{ color: 'var(--colors-text-muted)', marginBottom: '8px' }}>
-                            {previewMedia.media_type === 'tv' ? 'SHOW' : 'MOVIE'}
-                        </div>
+     <h3 className="t-eyebrow section-label">Overview</h3>
+     <p className="t-body details-overview">{result.overview || 'TMDB has no overview for this title.'}</p>
+     <TmdbLink type={result.media_type} tmdbId={result.tmdb_id} />
 
-                        <h2 className="t-display-md" style={{ marginBottom: 'var(--spacing-md)', paddingRight: '40px' }}>{previewMedia.title}</h2>
-
-                        <div style={{ display: 'flex', gap: '6px', marginBottom: 'var(--spacing-lg)' }}>
-                            {previewMedia.year && (
-                                <span className="pricing-tab chip" style={{ cursor: 'default', backgroundColor: 'var(--colors-surface-soft)' }}>
-                                    {previewMedia.year}
-                                </span>
-                            )}
-                        </div>
-
-                        {previewMedia.overview && (
-                            <div style={{ marginBottom: 'var(--spacing-xl)' }}>
-                                <h3 className="t-eyebrow" style={{ marginBottom: 'var(--spacing-sm)', color: 'var(--colors-text-muted)' }}>Overview</h3>
-                                <p className="t-body" style={{ color: 'var(--colors-text-muted)', lineHeight: '1.6' }}>
-                                    {previewMedia.overview}
-                                    <a href={`https://www.themoviedb.org/${previewMedia.media_type}/${previewMedia.tmdb_id}`} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--colors-primary)', textDecoration: 'none', marginLeft: '8px', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 500, fontSize: 'var(--typography-caption)' }}>
-                                        TMDB <ExternalLink size={12} />
-                                    </a>
-                                </p>
-                            </div>
-                        )}
-
-                        <FitRow gap={8} style={{ marginTop: 'auto' }}>
-                            <button
-                                className="btn btn-primary"
-                                onClick={(e) => onAdd(e, previewMedia)}
-                                disabled={previewMedia.in_library || isAdding || isAddingToList}
-                            >
-                                {previewMedia.in_library ? 'In Library' : isAdding ? 'Adding...' : 'Add to Library'}
-                            </button>
-
-                            {lists.length > 0 && (
-                                <AddToListMenu variant="button" lists={lists} onPick={handleAddToList} disabled={isAddingToList || isAdding} />
-                            )}
-                        </FitRow>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+     <FitRow gap={8} className="preview-actions">
+      {result.in_library && result.local_id ? (
+       <button type="button" className="btn btn-primary" onClick={() => onOpenInLibrary(result.local_id as number, type)}>Open in library</button>
+      ) : (
+       <button type="button" className="btn btn-primary" onClick={addThenOpen} disabled={isAdding || busy}>
+        {isAdding ? 'Adding…' : 'Add to library'}
+       </button>
+      )}
+      <AddToListMenu variant="button" onPick={addToList} disabled={busy || isAdding} />
+     </FitRow>
+    </div>
+   </div>
+  </Dialog>
+ );
 }

@@ -1,11 +1,48 @@
+/* Search box in the nav (components/search). Sizes and colours come from
+   variables.css; nothing here is page-specific. */
+.inputWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  color: var(--colors-text-muted);
+  pointer-events: none;
+}
+
+.trailing {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  color: var(--colors-text-muted);
+}
+
+.clearButton {
+  background: none;
+  border: none;
+  padding: var(--spacing-xs);
+  border-radius: var(--rounded-full);
+  cursor: pointer;
+}
+
+.clearButton:hover {
+  color: var(--colors-ink);
+  background-color: var(--colors-surface-soft);
+}
+
 .searchInput {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
   height: var(--control-height);
   padding: 0 36px;
   border-radius: var(--rounded-full);
   border: 1px solid var(--colors-hairline);
   background-color: color-mix(in srgb, var(--colors-surface) 70%, transparent);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
   color: var(--colors-ink);
   font-family: var(--font-sans);
   font-size: var(--typography-body-sm);
@@ -16,8 +53,16 @@
     background-color var(--duration-base) var(--ease-out);
 }
 
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
 .searchInput::placeholder {
   color: var(--colors-text-muted);
+}
+
+.searchInput:focus-visible {
+  outline: none;
 }
 
 .searchInput:focus {
@@ -42,7 +87,35 @@
   flex-direction: column;
 }
 
+.searchList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.searchSection {
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
+  font-size: var(--typography-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--colors-text-muted);
+}
+
+.searchNote {
+  padding: var(--spacing-sm);
+  font-size: var(--typography-body-sm);
+  color: var(--colors-text-muted);
+}
+
+.searchInLibrary {
+  font-size: var(--typography-caption);
+  color: var(--colors-text-muted);
+  padding: 0 var(--spacing-sm);
+}
+
 .searchResultItem {
+  cursor: pointer;
   display: flex;
   align-items: center;
   padding: var(--spacing-sm);
@@ -51,7 +124,7 @@
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.searchResultItem:hover {
+.searchResultItem[data-active] {
   background-color: var(--colors-surface-soft);
 }
 
@@ -59,22 +132,9 @@
 .searchResultPoster {
   width: 36px;
   height: 54px;
+  aspect-ratio: auto;
   border-radius: var(--rounded-sm);
   object-fit: cover;
-  flex-shrink: 0;
-}
-
-.searchResultPosterFallback {
-  width: 36px;
-  height: 54px;
-  border-radius: var(--rounded-sm);
-  background-color: var(--colors-hairline);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  color: var(--colors-text-muted);
-  text-align: center;
   flex-shrink: 0;
 }
 
@@ -82,7 +142,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--spacing-xs);
+  min-width: 0;
 }
 
 .searchResultTitle {
@@ -93,7 +154,7 @@
 }
 
 .searchResultMeta {
-  font-size: 12px;
+  font-size: var(--typography-caption);
   color: var(--colors-text-muted);
 }
 
@@ -103,7 +164,7 @@
   background-color: var(--colors-primary);
   color: var(--colors-on-primary);
   border: none;
-  font-size: 12px;
+  font-size: var(--typography-caption);
   font-weight: 500;
   cursor: pointer;
   transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-fast) var(--ease-out);
@@ -117,23 +178,17 @@
   transform: scale(0.95);
 }
 
-.searchAddBtnAdded {
-  background-color: var(--colors-surface-soft);
-  color: var(--colors-text-muted);
-  cursor: default;
-}
-
 .spinner {
   border: 2px solid var(--colors-hairline);
   border-top: 2px solid var(--colors-primary);
   border-radius: 50%;
   width: 14px;
   height: 14px;
-  animation: spin 1s linear infinite;
+  animation: searchSpin 1s linear infinite;
   display: inline-block;
 }
 
-@keyframes spin {
+@keyframes searchSpin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
