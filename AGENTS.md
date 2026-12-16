@@ -137,7 +137,7 @@ Architecture:
 Design (full rules in `docs/design.md`):
 - **Black and white is the base palette. Never change it.** Canvas, ink,
   surfaces and hairlines stay monochrome in both themes.
-- Colour beyond that is **pastel, for accents only** (small highlights, chart
+- Colour beyond that is **bright, for accents only** (small highlights, chart
   marks, badges), never backgrounds of whole areas or body text.
 - Never hardcode colours, sizes or radii in components. Use the CSS variables in
   `variables.css`, and add a new token there (with a dark-mode value) if you need

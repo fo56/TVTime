@@ -18,27 +18,32 @@
   --colors-inverse-ink: #ffffff;
   --colors-on-inverse-soft: rgba(255, 255, 255, 0.16);
 
-  /* Pastel accents. The base stays black and white; color only ever marks
-     state (watched, favorite, continuing, stopped, danger). Each pastel has
-     an -ink partner dark enough to read on top of it (4.5:1 or better). */
-  --accent-green: #a8e0bf;
-  --accent-green-ink: #1f5c3a;
-  --accent-pink: #f7b3cb;
-  --accent-pink-ink: #8e2f55;
-  --accent-blue: #b0d0f4;
-  --accent-blue-ink: #244f82;
-  --accent-red: #f6b8b8;
-  --accent-red-ink: #862c2c;
-  --accent-yellow: #fbe39a;
-  --accent-yellow-ink: #6b520b;
-  --accent-lilac: #cdbdf0;
-  --accent-lilac-ink: #2e2350;
-  --accent-star: #f5c842;
+  /* Bright accents. The base stays black and white; colour only ever marks
+     state (watched, favorite, watching, stopped, danger) in small doses:
+     badges, dots, chart marks, a chip. Never a page or card background,
+     never body text. Each colour has a light and a dark value (dark ones are
+     a step brighter for the near-black canvas) and an -ink partner for text
+     or icon strokes on top of it, at 4.5:1 or better where it carries words. */
+  --accent-green: #16a34a;
+  --accent-green-ink: #000000;
+  --accent-pink: #ec2d7a;
+  --accent-pink-ink: #000000;
+  --accent-blue: #2563eb;
+  --accent-blue-ink: #ffffff;
+  --accent-red: #dc2626;
+  --accent-red-ink: #ffffff;
+  --accent-yellow: #f5b800;
+  --accent-yellow-ink: #000000;
+  --accent-violet: #7c3aed;
+  --accent-violet-ink: #ffffff;
+  --accent-orange: #ea580c;
+  --accent-orange-ink: #000000;
+  --accent-star: #f5a400;
   --rating-empty: color-mix(in srgb, var(--colors-ink) 12%, transparent);
 
   /* Semantic */
   --colors-semantic-success: var(--accent-green);
-  --colors-semantic-error: #c24d4d; /* danger text on the canvas */
+  --colors-semantic-error: var(--accent-red); /* danger text on the canvas */
   --colors-background: var(--colors-canvas); /* alias, used by a few inline styles */
   --colors-overlay-scrim: rgba(0, 0, 0, 0.45);
   --colors-overlay-scrim-strong: rgba(0, 0, 0, 0.6); /* a dialog on top of a dialog */
@@ -133,7 +138,24 @@
   --colors-on-inverse-soft: rgba(0, 0, 0, 0.16);
   --colors-overlay-scrim: rgba(0, 0, 0, 0.75);
   --colors-overlay-scrim-strong: rgba(0, 0, 0, 0.85);
-  --colors-semantic-error: #f6b8b8;
+  --colors-semantic-error: #ff6b70; /* lighter than the red fill so text reads on near-black */
+
+  /* Bright accents, a step lighter for the dark canvas; all take black ink */
+  --accent-green: #22c55e;
+  --accent-green-ink: #000000;
+  --accent-pink: #ff4f9a;
+  --accent-pink-ink: #000000;
+  --accent-blue: #3b8bff;
+  --accent-blue-ink: #000000;
+  --accent-red: #ff5157;
+  --accent-red-ink: #000000;
+  --accent-yellow: #ffd21f;
+  --accent-yellow-ink: #000000;
+  --accent-violet: #9d6bff;
+  --accent-violet-ink: #000000;
+  --accent-orange: #ff8a3d;
+  --accent-orange-ink: #000000;
+  --accent-star: #ffbe1a;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);

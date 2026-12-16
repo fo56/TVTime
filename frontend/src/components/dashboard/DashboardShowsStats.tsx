@@ -42,7 +42,7 @@ export default function DashboardShowsStats({ shows, episodes, since }: Dashboar
     { label: SHOW_STATUS_LABEL.continuing, numericValue: shows.continuing, displayValue: shows.continuing.toLocaleString(), color: 'var(--accent-blue)' },
     { label: SHOW_STATUS_LABEL.up_to_date, numericValue: shows.up_to_date, displayValue: shows.up_to_date.toLocaleString(), color: 'var(--accent-green)' },
     { label: SHOW_STATUS_LABEL.stopped, numericValue: shows.stopped, displayValue: shows.stopped.toLocaleString(), color: 'var(--accent-red)' },
-    { label: SHOW_STATUS_LABEL.not_started, numericValue: shows.not_started, displayValue: shows.not_started.toLocaleString(), color: 'var(--accent-lilac)' }
+    { label: SHOW_STATUS_LABEL.not_started, numericValue: shows.not_started, displayValue: shows.not_started.toLocaleString(), color: 'var(--accent-violet)' }
    ]} />
 
    <TimeSpent watchTime={episodes.watch_time} rewatchTime={episodes.rewatch_time} since={since} hasWatches={episodes.watched > 0} />
