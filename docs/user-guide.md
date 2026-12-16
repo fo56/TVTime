@@ -70,8 +70,9 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 
 ## lists
 - the lists page shows each list as a row of up to 10 posters, with **view all** when there are more. click the name or view all to open the whole list.
-- **new list**, **rename**, **delete** from the page. drag the rows to reorder your lists.
-- inside a list: **reorder** mode lets you drag posters, **edit** mode puts a remove button on each one (with undo).
+- **new list** from the page. **reorder** there lets you drag the rows to reorder your lists.
+- inside a list: **reorder** mode lets you drag posters, **remove titles** puts a remove button on each one (with undo).
+- to rename or delete a list, open it and use the **⋯** button next to the other actions. delete asks first, and the titles stay in your library.
 - lists imported from tvtime can hold titles you never tracked. those show a **+**. click it, pick the right match from tmdb, and it's added to your library and linked in the list. nothing is added until you pick.
 - add something to a list from its details (**add to list**) or straight from a search preview.
 

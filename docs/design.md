@@ -151,7 +151,10 @@ pattern, check whether one of these already covers it.
   `--colors-*` and `--accent-*`. No raw hex, rgba or px in components.
 - Buttons: `btn btn-primary` for the one main action, `btn-secondary` /
   `btn-outline` for others, `btn-ghost` for quiet inline actions (Rename, Back),
-  `btn-danger` only for the destructive choice inside a confirm. Filter tabs use
+  `btn-danger` only for the destructive choice inside a confirm. Buttons in
+  one row share one style and size; less-used actions (Rename, Delete) go in a
+  ⋯ `MenuButton` (`btn-icon-only`) rather than a second button style, and a
+  destructive menu item adds `menu-item-danger`. Delete always confirms. Filter tabs use
   `pricing-tab`; small actions in the title modal use `chip`.
 - Focus: every interactive element shows the global 2px `:focus-visible`
   outline. Don't remove it without a replacement.

@@ -181,6 +181,17 @@
   font-size: var(--typography-body-sm);
 }
 
+/* A button that is only an icon (⋯ more actions): a circle the height of
+   the buttons beside it */
+.btn-icon-only {
+  padding: 0;
+  width: var(--control-height);
+}
+
+.btn-sm.btn-icon-only {
+  width: 1.875rem;
+}
+
 /* Header Chrome */
 .top-nav {
   height: var(--nav-height);
@@ -2996,9 +3007,15 @@ button.rating-star:active {
   line-height: 1;
 }
 
-/* Button words that drop on phones, leaving the icon (the button keeps its aria-label) */
-@media (max-width: 599px) {
-  .hide-narrow {
-    display: none;
-  }
+/* Destructive item in an action menu (Delete list). Plain ink at rest so the
+   menu stays monochrome; the pastel red only shows on the row you point at. */
+.menu-item-danger:hover:not(:disabled),
+.menu-item-danger:focus-visible {
+  background-color: var(--accent-red);
+  color: var(--accent-red-ink);
+}
+
+.menu-item-danger:hover:not(:disabled) .menu-item-icon,
+.menu-item-danger:focus-visible .menu-item-icon {
+  color: inherit;
 }

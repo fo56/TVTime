@@ -631,7 +631,7 @@ Same `LibraryPage`, with `useLibrary('movie')`. Filter options differ:
 
 **File:** `frontend/src/app/lists/page.tsx` (Client Component)
 
-Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`; Rename and Delete sit next to it (Delete asks with `confirmAction`). `ListModal` has three modes: browse, reorder (drag) and edit (× removes an entry, with an Undo toast that restores it). Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
+Uses `useLists()` hook. Displays each list as a `ListRow` with horizontal scroll of items. The list name is a button that opens `ListModal`. Rename and Delete live only inside `ListModal`, in its ⋯ `MenuButton` (`onRename` / `onDelete` call back to the page, which owns `ListFormDialog` and the `confirmAction` for delete). `ListModal` has three modes: browse, reorder (drag) and edit ("Remove titles": × removes an entry, with an Undo toast that restores it). Its header actions are all `btn btn-outline btn-sm`; Done in reorder/edit mode is `btn-primary`. Unmatched entries (only an `external_title`) open `MatchPicker`, which searches TMDB, adds the pick to the library and links the entry. Clicking a matched item opens `MediaModal`.
 
 ### 6.6 Media Detail Modal
 
