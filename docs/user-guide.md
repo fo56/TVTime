@@ -27,7 +27,7 @@ two ways:
 - **settings** (gear): export, import, sync library.
 
 ## dashboard
-- **left:** your numbers. time spent on shows and on movies as one big figure (days or hours), the same total in hours, and how much that is per day since your first logged watch. the time is split into first watches and rewatches. below that, your shows broken down by status (watching, up to date, stopped, not started) and the same for movies.
+- **left:** your numbers, once for shows and once for movies. first how many are in each status (watching, up to date, stopped, not started; watched and watchlist for movies), then **time spent**: one big figure in days or hours, the same total in hours, how much that is per day since your first logged watch, and how it splits into first watches and rewatches.
 - **right:** a greeting and three poster tabs:
     - **recently watched** — whatever you watched last
     - **watching** — shows you're in the middle of, with aired episodes left
