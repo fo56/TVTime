@@ -1,57 +1,94 @@
 /**
- * Navigation button that toggles between light and dark themes.
- * Persists user preference to localStorage and updates the DOM `data-theme` attribute.
+ * Theme menu in the nav: Light, Dark, or System (follow the device, and
+ * keep following it when it changes). The choice is saved in localStorage
+ * under "theme"; the inline script in layout.tsx applies it before first
+ * paint so there's no flash. Sets `data-theme` on <html>.
  */
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { MenuButton } from './MenuButton';
+
+type Pref = 'light' | 'dark' | 'system';
+const STORAGE_KEY = 'theme';
+const CHANGE_EVENT = 'theme-pref-changed';
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+
+function readPref(): Pref {
+ const v = localStorage.getItem(STORAGE_KEY);
+ return v === 'light' || v === 'dark' ? v : 'system';
+}
+
+function subscribe(cb: () => void) {
+ const mq = window.matchMedia(DARK_QUERY);
+ window.addEventListener(CHANGE_EVENT, cb);
+ window.addEventListener('storage', cb);
+ mq.addEventListener('change', cb);
+ return () => {
+  window.removeEventListener(CHANGE_EVENT, cb);
+  window.removeEventListener('storage', cb);
+  mq.removeEventListener('change', cb);
+ };
+}
+
+// Snapshot is "pref:resolved" so a system change re-renders too
+const snapshot = () => `${readPref()}:${window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light'}`;
+const serverSnapshot = () => 'system:light';
+
+function applyTheme(pref: Pref) {
+ const resolved = pref === 'system' ? (window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light') : pref;
+ document.documentElement.setAttribute('data-theme', resolved);
+}
+
+const OPTIONS: { pref: Pref; label: string; icon: React.ReactNode }[] = [
+ { pref: 'light', label: 'Light', icon: <Sun size={16} /> },
+ { pref: 'dark', label: 'Dark', icon: <Moon size={16} /> },
+ { pref: 'system', label: 'System', icon: <Monitor size={16} /> },
+];
 
 export default function ThemeToggle() {
- const [theme, setTheme] = useState<'light' | 'dark'>('light');
+ const snap = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+ const [pref, systemTheme] = snap.split(':') as [Pref, 'light' | 'dark'];
+ const resolved = pref === 'system' ? systemTheme : pref;
 
- useEffect(() => {
-  // Check initial theme from localStorage or system preference
-  const stored = localStorage.getItem('theme');
-  if (stored === 'dark' || stored === 'light') {
-   setTheme(stored);
-   document.documentElement.setAttribute('data-theme', stored);
-  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-   setTheme('dark');
-   document.documentElement.setAttribute('data-theme', 'dark');
-  } else {
-   document.documentElement.setAttribute('data-theme', 'light');
-  }
- }, []);
+ // Keep <html> in step when the device theme changes while on System
+ useEffect(() => { applyTheme(pref); }, [pref, systemTheme]);
 
- const toggleTheme = () => {
-  const nextTheme = theme === 'light' ? 'dark' : 'light';
+ const choose = (next: Pref) => {
   const apply = () => {
-   setTheme(nextTheme);
-   localStorage.setItem('theme', nextTheme);
-   document.documentElement.setAttribute('data-theme', nextTheme);
+   if (next === 'system') localStorage.removeItem(STORAGE_KEY);
+   else localStorage.setItem(STORAGE_KEY, next);
+   applyTheme(next);
+   window.dispatchEvent(new Event(CHANGE_EVENT));
   };
-  // Cross-fade the whole page between themes where the browser supports it,
-  // instead of every color snapping at once
+  // Cross-fade the page between themes where the browser supports it
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (doc.startViewTransition && !reduceMotion) doc.startViewTransition(apply);
+  if (doc.startViewTransition && !reduceMotion && next !== pref) doc.startViewTransition(apply);
   else apply();
  };
 
  return (
-  <button 
-   onClick={toggleTheme} 
-   className="btn-icon-circular" 
-   aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-   title={theme === 'light' ? 'Dark theme' : 'Light theme'}
+  <MenuButton
+   label={`Theme: ${OPTIONS.find(o => o.pref === pref)?.label}`}
+   triggerClassName="btn-icon-circular"
+   trigger={<span key={resolved} className="icon-swap" suppressHydrationWarning>{resolved === 'dark' ? <Moon size={16} /> : <Sun size={16} />}</span>}
   >
-   <span key={theme} className="icon-swap">
-   {theme === 'light' ? (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-   ) : (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-   )}
-   </span>
-  </button>
+   {close => OPTIONS.map(o => (
+    <button
+     key={o.pref}
+     type="button"
+     role="menuitemradio"
+     aria-checked={pref === o.pref}
+     tabIndex={-1}
+     className="menu-item menu-item-spread"
+     onClick={() => { choose(o.pref); close(); }}
+    >
+     <span className="menu-item-row"><span className="menu-item-icon">{o.icon}</span>{o.label}</span>
+     {pref === o.pref && <Check size={14} aria-hidden="true" />}
+    </button>
+   ))}
+  </MenuButton>
  );
 }

@@ -1,0 +1,40 @@
+/**
+ * The one name for each state and action shown in the UI, so the dashboard,
+ * filters, badges and dialogs never call the same thing two names.
+ * Words only: which status a title is in is decided by the API
+ * (app/services/shows_service.py), never here.
+ */
+
+/** API show status → the name people see. */
+export const SHOW_STATUS_LABEL: Record<string, string> = {
+ continuing: 'Watching',
+ up_to_date: 'Up to date',
+ not_started_yet: 'Not started',
+ not_started: 'Not started',
+ stopped: 'Stopped',
+};
+
+export function showStatusLabel(status: string | null | undefined): string {
+ return (status && SHOW_STATUS_LABEL[status]) || 'Not started';
+}
+
+export const MOVIE_STATE_LABEL = {
+ watched: 'Watched',
+ watchlist: 'Watchlist',
+} as const;
+
+/** Filter tab names; each maps to one rule in hooks/useLibrary.ts. */
+export const SHOW_FILTERS = ['All', 'Watching', 'Up to date', 'Not started', 'Stopped', 'Favorites', 'Rewatched'] as const;
+export const MOVIE_FILTERS = ['All', 'Watched', 'Watchlist', 'Favorites', 'Rewatched'] as const;
+export type ShowFilter = typeof SHOW_FILTERS[number];
+export type MovieFilter = typeof MOVIE_FILTERS[number];
+
+export const SORT_OPTIONS = ['Recent activity', 'A–Z', 'Newest first', 'Oldest first'] as const;
+export type SortOption = typeof SORT_OPTIONS[number];
+
+/** "Watched 2 times" for badges and screen readers. */
+export function timesWatchedLabel(count: number): string {
+ return count === 1 ? 'Watched once' : `Watched ${count} times`;
+}
+
+export const SYNC_LIBRARY_LABEL = 'Sync library';
