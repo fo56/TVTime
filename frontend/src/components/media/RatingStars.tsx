@@ -11,6 +11,8 @@ interface RatingStarsProps {
  outlineColor?: string;
  hideValue?: boolean;
  gap?: number;
+ /** Told the star under the pointer (or keyboard focus), null when it leaves. */
+ onHoverChange?: (rating: number | null) => void;
 }
 
 /**
@@ -18,8 +20,12 @@ interface RatingStarsProps {
  * grey shapes (no outlines). Hovering previews a rating; clicking the current
  * rating again clears it. Each star is a button, so ratings work by keyboard.
  */
-export default function RatingStars({ rating, onRate, readonly = false, hideValue = false, gap = 4, size = 18, activeColor = 'var(--accent-star)', outlineColor }: RatingStarsProps) {
- const [hoverRating, setHoverRating] = useState<number | null>(null);
+export default function RatingStars({ rating, onRate, readonly = false, hideValue = false, gap = 4, size = 18, activeColor = 'var(--accent-star)', outlineColor, onHoverChange }: RatingStarsProps) {
+ const [hoverRating, setHoverRatingState] = useState<number | null>(null);
+ const setHoverRating = (value: number | null) => {
+  setHoverRatingState(value);
+  onHoverChange?.(value);
+ };
  const currentRating = hoverRating !== null ? hoverRating : (rating || 0);
  const emptyColor = outlineColor || 'var(--rating-empty)';
 

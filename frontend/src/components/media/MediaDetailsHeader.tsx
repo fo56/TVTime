@@ -13,20 +13,19 @@
 
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Check, ChevronDown, Edit2, Heart, Trash2 } from 'lucide-react';
+import { Check, Edit2, Heart, Trash2 } from 'lucide-react';
 import { Episode, MediaDetail, MovieDetail, ShowDetail } from '@/types/media';
 import { Poster } from './Poster';
 import { TmdbLink } from './TmdbLink';
-import RatingStars from './RatingStars';
+import { RatingCard } from './RatingCard';
 import FitRow from '@/components/ui/FitRow';
 import AddToListMenu, { ListSummary } from '@/components/lists/AddToListMenu';
 import { addTitleToList, removeTitleFromList } from '@/hooks/useLists';
 import { askUnwatchOrRewatch, useEpisodeActions } from '@/hooks/useEpisodeActions';
-import { MenuButton } from '@/components/ui/MenuButton';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
 import { undoToast } from '@/components/ui/undoToast';
 import { api, errorMessage, notifyLibraryUpdated } from '@/utils/api';
-import { showStatusLabel, timesWatchedLabel } from '@/utils/labels';
+import { SHOW_STATUS_HINT, showStatusLabel, timesWatchedLabel } from '@/utils/labels';
 
 interface MediaDetailsHeaderProps {
  details: MediaDetail;
@@ -46,7 +45,7 @@ function findEpisode(show: ShowDetail, episodeId: number | null): Episode | null
  return null;
 }
 
-/** "12 / 40 episodes", "45 min / ep", year, language, country: facts we actually have. */
+/** "12 / 40 episodes", "45 min / ep", year, "EN · US": facts we actually have. */
 function factChips(details: MediaDetail, type: 'show' | 'movie'): string[] {
  const facts: string[] = [];
  if (type === 'show') {
@@ -60,8 +59,10 @@ function factChips(details: MediaDetail, type: 'show' | 'movie'): string[] {
   facts.push(`${(details as MovieDetail).runtime} min`);
  }
  if (details.year) facts.push(String(details.year));
- if (details.language) facts.push(details.language.toUpperCase());
- if (details.country) facts.push(details.country);
+ // Language and country share a chip: two tiny chips made the row wrap and
+ // left one stranded on a line of its own
+ const origin = [details.language?.toUpperCase(), details.country].filter(Boolean).join(' · ');
+ if (origin) facts.push(origin);
  return facts;
 }
 
@@ -135,8 +136,16 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
   if (action) await setMovieWatched(action);
  };
 
- // Removing is a soft delete that can be undone, so no confirm: Undo instead
+ // Asks first (the person wants a say before anything goes), then keeps
+ // Undo as a second safety net: removing is a soft delete
  const remove = async () => {
+  const ok = await confirmAction({
+   title: `Remove "${details.title}" from your library?`,
+   message: 'Your watch history and ratings are kept, so adding it back restores them.',
+   confirmLabel: 'Remove',
+   tone: 'danger',
+  });
+  if (!ok) return;
   try {
    await api(`/${type}s/${id}`, { method: 'DELETE' });
    notifyLibraryUpdated();
@@ -214,16 +223,7 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
  };
 
  const ratingCard = (className: string) => (
-  <div className={`panel rating-card ${className}`}>
-   <div className="rating-card-head">
-    <span className="t-eyebrow">{type === 'show' ? 'Your average' : 'Your rating'}</span>
-    <span className="rating-card-value">
-     {details.user_rating ? details.user_rating.toFixed(1) : '–'}<span> / 5</span>
-    </span>
-   </div>
-   <RatingStars rating={details.user_rating ?? null} onRate={rateMovie} size={26} readonly={type === 'show'} hideValue gap={6} />
-   {type === 'show' && <span className="t-micro rating-card-note">From your episode ratings</span>}
-  </div>
+  <RatingCard type={type} show={show} rating={details.user_rating ?? null} onRate={rateMovie} className={className} />
  );
 
  const statusLabel = show ? showStatusLabel(show.status) : null;
@@ -271,27 +271,18 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
       </button>
       <AddToListMenu checked={(details.lists || []).map(l => l.id)} onPick={toggleList} />
       {show && (
-       <MenuButton
-        label={`Status: ${statusLabel}`}
-        align="left"
-        triggerClassName="pricing-tab chip-action"
-        trigger={<>
-         <span className="status-dot" data-status={show.status} aria-hidden="true" />
-         <span className="fit-label">{statusLabel}</span>
-         <ChevronDown size={14} className="menu-chevron" aria-hidden="true" />
-        </>}
+       // One click stops a show, another resumes it: the other statuses follow
+       // your episodes, so there's nothing else to pick
+       <button
+        type="button"
+        className="pricing-tab chip-action"
+        aria-pressed={show.status === 'stopped'}
+        onClick={() => void setStatus(show.status === 'stopped' ? 'continuing' : 'stopped')}
+        title={`${statusLabel}: ${SHOW_STATUS_HINT[show.status] ?? SHOW_STATUS_HINT.not_started_yet} Click to ${show.status === 'stopped' ? 'resume' : 'stop'} watching.`}
        >
-        {close => (
-         <>
-          <div className="menu-note">Watching, Up to date and Not started follow what you&apos;ve watched.</div>
-          {show.status === 'stopped' ? (
-           <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('continuing'); }}>Resume watching</button>
-          ) : (
-           <button type="button" role="menuitem" tabIndex={-1} className="menu-item" onClick={() => { close(); void setStatus('stopped'); }}>Stop watching</button>
-          )}
-         </>
-        )}
-       </MenuButton>
+        <span className="status-dot" data-status={show.status} aria-hidden="true" />
+        <span className="fit-label">{statusLabel}</span>
+       </button>
       )}
       <button type="button" onClick={remove} title="Remove from library" className="pricing-tab chip-action chip-danger">
        <Trash2 size={14} aria-hidden="true" /><span className="fit-label">Remove</span>

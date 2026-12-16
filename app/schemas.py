@@ -45,7 +45,9 @@ class RatingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class RatingRequest(BaseModel):
-    rating: float
+    # 1-5 stars; 0 clears the rating. Anything else is refused (422) so a
+    # 10-point value can't slip in and break the "/ 5" averages.
+    rating: float = Field(ge=0, le=5)
 
 class CommentRequest(BaseModel):
     comment: str

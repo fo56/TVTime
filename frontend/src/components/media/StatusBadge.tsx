@@ -5,12 +5,12 @@
  * Which badge a title gets is passed in; the status itself comes from the API.
  */
 import React from 'react';
-import { CheckCircle2, Circle, Heart, MinusCircle, PlayCircle } from 'lucide-react';
+import { CheckCircle2, Heart, MinusCircle, PlayCircle } from 'lucide-react';
 import { SHOW_STATUS_LABEL, MOVIE_STATE_LABEL, timesWatchedLabel } from '@/utils/labels';
 
 export type BadgeKind = 'watching' | 'done' | 'stopped' | 'rewatched' | 'favorite';
 
-const BADGE_SIZE = 22;
+const BADGE_SIZE = 22; // keep in step with --badge-size in variables.css
 
 /** Picks the badge for a card, or null for "no badge" (not started / watchlist). */
 export function badgeFor({ type, status, isWatched, watchedCount }: { type?: 'show' | 'movie'; status?: string | null; isWatched?: boolean; watchedCount?: number }): BadgeKind | null {
@@ -48,12 +48,8 @@ export function StatusBadge({ kind, type, watchedCount }: { kind: BadgeKind; typ
    icon = <Heart size={18} fill="var(--accent-pink)" color="var(--accent-pink-ink)" strokeWidth={1.5} />;
    break;
   case 'rewatched':
-   icon = (
-    <span className="status-badge-count">
-     <Circle size={BADGE_SIZE} color="var(--accent-green-ink)" fill="var(--accent-green)" strokeWidth={1.5} />
-     <span>×{watchedCount ?? 2}</span>
-    </span>
-   );
+   // A pill that grows with the number, not text squeezed into a 22px circle
+   icon = <span className="status-badge-count">×{watchedCount ?? 2}</span>;
    break;
  }
  return <span className="status-badge" role="img" aria-label={label} title={label}>{icon}</span>;

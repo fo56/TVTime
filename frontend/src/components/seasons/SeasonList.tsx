@@ -14,6 +14,8 @@ interface SeasonListProps {
  showId: number;
  seasons: Season[];
  nextEpisodeId: number | null;
+ /** The show is stopped: unfinished seasons' progress bars turn red. */
+ stopped?: boolean;
  setDetails: React.Dispatch<React.SetStateAction<MediaDetail | null>>;
 }
 
@@ -26,7 +28,7 @@ function sortSeasons(seasons: Season[]): Season[] {
  });
 }
 
-export function SeasonList({ showId, seasons, nextEpisodeId, setDetails }: SeasonListProps) {
+export function SeasonList({ showId, seasons, nextEpisodeId, stopped = false, setDetails }: SeasonListProps) {
  const sorted = useMemo(() => sortSeasons(seasons), [seasons]);
  const actions = useEpisodeActions(showId, setDetails);
 
@@ -90,6 +92,7 @@ export function SeasonList({ showId, seasons, nextEpisodeId, setDetails }: Seaso
       season={season}
       isExpanded={expanded.includes(season.id)}
       nextEpisodeId={nextEpisodeId}
+      stopped={stopped}
       canWatchUpTo={canWatchUpTo}
       onToggleExpand={id => setExpanded(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
       onToggleSeasonWatched={(s, allWatched) => actions.toggleSeason(s.id, seasonName(s), allWatched)}

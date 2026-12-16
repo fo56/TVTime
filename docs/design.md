@@ -136,7 +136,7 @@ pattern, check whether one of these already covers it.
 |---|---|
 | Any modal or popup panel | `components/ui/Dialog.tsx` (Escape, focus trap, scroll lock, return focus) |
 | "Are you sure?" or pick-one questions | `confirmAction` / `chooseAction` from `components/ui/ConfirmDialog.tsx`, never `window.confirm` |
-| Undo after a destructive action | `undoToast` from `components/ui/undoToast.tsx`; prefer undo over a confirm for small, reversible things |
+| Undo after a destructive action | `undoToast` from `components/ui/undoToast.tsx`; anything that deletes or removes asks first with `confirmAction`, then still offers undo; undo alone is for side effects like rating that marks watched |
 | Dropdowns and action menus | `components/ui/MenuButton.tsx` (`Dropdown` for value pickers) |
 | Posters | `components/media/Poster.tsx` (right TMDB size, srcSet, fallback tile) |
 | Status icons on cards | `components/media/StatusBadge.tsx` |
