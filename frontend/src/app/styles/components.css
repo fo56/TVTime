@@ -1507,6 +1507,17 @@ button.template-card {
   border-color: transparent;
 }
 
+/* Read-only tags look the same under the pointer. The generic tab hover
+   would swap the lilac for the plain surface and leave dark ink on a dark
+   chip, so the list tag seemed to vanish. */
+.pricing-tab.chip:hover:not(.pricing-tab-selected) {
+  background-color: var(--colors-surface-soft);
+}
+
+.pricing-tab.chip-list:hover:not(.pricing-tab-selected) {
+  background-color: var(--accent-lilac);
+}
+
 /* Dot before a show's status in the status menu trigger */
 .status-dot {
   width: 8px;
