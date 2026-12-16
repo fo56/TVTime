@@ -8,6 +8,10 @@
  * in components.css) only as far as the current width needs, and goes back
  * up when there's room again. Re-measured whenever the row or its items resize.
  *
+ * Only the items themselves are measured: a menu that opens from an item
+ * (position: absolute, e.g. the status menu) floats over the page and must not
+ * count, or opening it would shrink the whole row under the pointer.
+ *
  *   <FitRow>{genres.map(g => <span key={g} className="pricing-tab">{g}</span>)}</FitRow>
  */
 'use client';
@@ -35,6 +39,11 @@ export default function FitRow({ children, gap = 6, className = '', style, justi
   const outer = outerRef.current, inner = innerRef.current;
   if (!outer || !inner) return;
   let frame = 0;
+  // Width of the items alone. The inner row is width: max-content, so its own
+  // box ignores absolutely positioned popovers; scrollWidth would include them.
+  // offsetWidth (not getBoundingClientRect) so the modal's open animation,
+  // a scale transform, doesn't skew the measurement.
+  const itemsWidth = () => inner.offsetWidth;
   // Density lives on the DOM node, not in React state, so fitting never re-renders the items
   const fit = () => {
    const available = outer.clientWidth;
@@ -43,13 +52,13 @@ export default function FitRow({ children, gap = 6, className = '', style, justi
    let d = 0;
    for (; d <= MAX_DENSITY; d++) {
     inner.dataset.density = String(d);
-    if (inner.scrollWidth <= available + 0.5) break;
+    if (itemsWidth() <= available + 0.5) break;
    }
    // Narrower than even the tightest step (very small phones): scale the row
    // down just enough to fit rather than hide or wrap anything.
    if (d > MAX_DENSITY) {
     inner.dataset.density = String(MAX_DENSITY);
-    inner.style.zoom = String(Math.max(0.6, available / inner.scrollWidth));
+    inner.style.zoom = String(Math.max(0.6, available / itemsWidth()));
    }
   };
   const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };

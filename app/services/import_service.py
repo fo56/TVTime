@@ -257,35 +257,71 @@ def parse_csv_rows(csv_bytes: bytes) -> list[dict]:
     """
     return list(csv.DictReader(io.StringIO(csv_bytes.decode("utf-8-sig"))))
 
+# TV Time's GDPR rating files don't hold a score: vote_key ends in the id of
+# one of five wordings (its "stars_wording_scalev2" set), bad → wow. Mapped
+# here onto our 1-5 stars. Other ids aren't ratings and are skipped.
+# NOTE: alembic b8f2d6e41a07 repeats this table to fix ratings already stored.
+TVTIME_VOTE_STARS = {1: 1, 27: 2, 28: 3, 29: 4, 3: 5}
+
+
+def vote_key_stars(vote_key: str) -> int | None:
+    """Stars (1-5) for a TV Time vote_key like "8905680-51462036-28", or None."""
+    try:
+        return TVTIME_VOTE_STARS.get(int(vote_key.rsplit('-', 1)[-1]))
+    except ValueError:
+        return None
+
+
+def _upsert_rating(db: Session, model, owner_field: str, owner_id: int, stars: int, vote_key: str, voted_at):
+    """Insert or update one rating keyed by its vote_key, so re-importing is safe."""
+    rating = db.query(model).filter_by(source_vote_key=vote_key).first()
+    if rating:
+        rating.rating_value = stars
+        return
+    db.add(model(**{owner_field: owner_id}, rating_value=stars, voted_at=voted_at, source_vote_key=vote_key))
+
+
 def import_ratings_csv(db: Session, rows: list[dict]):
     """
-    Imports episode ratings from the GDPR `ratings-3-prod-episode_votes.csv` rows.
-    vote_key ends in the score (e.g. "...-4"); 6-10 scores are halved onto the
-    1-5 scale, anything else out of range is skipped. Commits at the end.
+    Imports episode ratings from the GDPR `ratings-3-prod-episode_votes.csv`
+    rows, matched to episodes by TVDB id. See TVTIME_VOTE_STARS for the
+    scale. Commits at the end.
     """
-    print(f"Importing {len(rows)} ratings from CSV...")
+    print(f"Importing {len(rows)} episode ratings from CSV...")
     for row in rows:
-        tvdb_ep_id = safe_int(row.get('episode_id'))
         vote_key = (row.get('vote_key') or "").strip()
-
-        if not vote_key: continue
-        try: 
-            rating_val = int(vote_key.split('-')[-1])
-            if rating_val > 5 and rating_val <= 10:
-                rating_val = rating_val / 2.0
-            if rating_val < 0 or rating_val > 5:
-                continue
-        except: continue
-        
-        ep = db.query(Episode).filter_by(tvdb_id=tvdb_ep_id).first()
+        stars = vote_key_stars(vote_key) if vote_key else None
+        if stars is None:
+            continue
+        ep = db.query(Episode).filter_by(tvdb_id=safe_int(row.get('episode_id'))).first()
         if ep:
-            rating = EpisodeRating(
-                episode_id=ep.id,
-                rating_value=rating_val,
-                voted_at=safe_date(row.get('created_at', None)) or datetime.now(timezone.utc),
-                source_vote_key=vote_key
-            )
-            db.merge(rating)
+            voted_at = safe_date(row.get('created_at', None)) or datetime.now(timezone.utc)
+            _upsert_rating(db, EpisodeRating, 'episode_id', ep.id, stars, vote_key, voted_at)
+    db.commit()
+
+
+def import_movie_ratings_csv(db: Session, rows: list[dict]):
+    """
+    Imports movie ratings from the GDPR `ratings-live-votes.csv` rows. Each
+    row's uuid is the movie's TV Time uuid (the same one the movies JSON
+    export carries). Same scale as episodes. Commits at the end.
+    NOTE: `emotions-live-votes.csv` has the same columns but holds emoji
+    reactions, not ratings: never read it here.
+    """
+    print(f"Importing {len(rows)} movie ratings from CSV...")
+    for row in rows:
+        vote_key = (row.get('vote_key') or "").strip()
+        stars = vote_key_stars(vote_key) if vote_key else None
+        movie_uuid = (row.get('uuid') or "").strip()
+        if stars is None or not movie_uuid:
+            continue
+        try:
+            movie = db.query(Movie).filter_by(uuid=uuid.UUID(movie_uuid)).first()
+        except ValueError:
+            continue
+        if movie:
+            voted_at = safe_date(row.get('created_at', None)) or datetime.now(timezone.utc)
+            _upsert_rating(db, MovieRating, 'movie_id', movie.id, stars, vote_key, voted_at)
     db.commit()
 
 def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
@@ -296,6 +332,7 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
     shows_data = []
     lists_data = []
     rating_rows = None
+    movie_rating_rows = None
 
     print("Extracting and parsing TVTime GDPR ZIP archive...")
 
@@ -312,6 +349,8 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
                     lists_data = data
             elif filename.endswith('ratings-3-prod-episode_votes.csv'):
                 rating_rows = parse_csv_rows(z.read(filename))
+            elif filename.endswith('ratings-live-votes.csv'):
+                movie_rating_rows = parse_csv_rows(z.read(filename))
                 
     if movies_data:
         import_movies(db, movies_data)
@@ -321,3 +360,5 @@ def handle_tvtime_zip_import(db: Session, zip_bytes: bytes):
         import_lists(db, lists_data)
     if rating_rows is not None:
         import_ratings_csv(db, rating_rows)
+    if movie_rating_rows is not None:
+        import_movie_ratings_csv(db, movie_rating_rows)

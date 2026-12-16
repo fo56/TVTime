@@ -131,7 +131,7 @@ export function MediaModal({ isOpen, onClose, type, id }: MediaModalProps) {
      <MediaDetailsHeader details={details} type={type} id={shownId as number} titleId={titleId} setDetails={setDetails} onClose={onClose} />
      {type === 'show' && 'seasons' in details && (
       <div className="modal-column-seasons hide-scrollbar">
-       <SeasonList showId={shownId as number} seasons={details.seasons} nextEpisodeId={(details as ShowDetail).next_episode_id} setDetails={setDetails} />
+       <SeasonList showId={shownId as number} seasons={details.seasons} nextEpisodeId={(details as ShowDetail).next_episode_id} stopped={(details as ShowDetail).status === 'stopped'} setDetails={setDetails} />
       </div>
      )}
     </>

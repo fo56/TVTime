@@ -9,9 +9,14 @@ from app.services.activity import latest_activity
 
 def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any]]:
     """
-    Computes total and watched episode counts for a batch of shows.
-    Excludes specials from the count entirely.
-    Uses database grouping for efficiency rather than looping over episodes.
+    Computes episode counts and the average rating for a batch of shows.
+    Specials (season 0, is_specials or is_special) are excluded entirely, the
+    same rule as _is_counted_season. Uses database grouping rather than
+    looping over episodes.
+
+    Returns per show: total / watched (every regular episode), aired_total /
+    aired_watched (only episodes aired today or earlier, or undated: these
+    decide the status), is_rewatched, full_watches and user_rating.
 
     full_watches = how many times the *whole* show has been watched: the lowest
     watched_count across its episodes. It drives the xN poster badge, so a show
@@ -22,30 +27,45 @@ def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any
     is_rewatched = at least one episode has been watched more than once (highest
     watched_count > 1). It drives the Rewatched filter, which should list a show
     as soon as any episode of it is rewatched, not only after a full rewatch.
+
+    NOTE: the rating average is a separate query. Joining ratings into the
+    count query counted an episode once per rating row.
     """
     today = date.today()
     aired_or_undated = or_(models.Episode.air_date == None, models.Episode.air_date <= today)
+    counted = and_(
+        models.Season.show_id.in_(show_ids),
+        models.Season.is_specials == False,
+        models.Season.season_number != 0,
+        models.Episode.is_special == False,
+    )
     stats = db.query(
         models.Season.show_id,
         func.count(models.Episode.id).label("total"),
         func.sum(case((models.Episode.is_watched == True, 1), else_=0)).label("watched"),
+        func.sum(case((aired_or_undated, 1), else_=0)).label("aired_total"),
+        func.sum(case((and_(aired_or_undated, models.Episode.is_watched == True), 1), else_=0)).label("aired_watched"),
         func.min(case((aired_or_undated, models.Episode.watched_count), else_=None)).label("full_watches"),
         func.max(models.Episode.watched_count).label("max_watches"),
-        func.avg(models.EpisodeRating.rating_value).label("avg_rating")
-    ).select_from(models.Season).join(models.Episode, models.Season.id == models.Episode.season_id).outerjoin(models.EpisodeRating, models.Episode.id == models.EpisodeRating.episode_id) \
-     .filter(
-        models.Season.show_id.in_(show_ids),
-        models.Episode.is_special == False,
-        models.Season.is_specials == False
-    ).group_by(models.Season.show_id).all()
-    
+    ).select_from(models.Season).join(models.Episode, models.Season.id == models.Episode.season_id) \
+     .filter(counted).group_by(models.Season.show_id).all()
+
+    ratings = dict(db.query(
+        models.Season.show_id,
+        func.avg(models.EpisodeRating.rating_value),
+    ).select_from(models.EpisodeRating).join(models.Episode, models.EpisodeRating.episode_id == models.Episode.id) \
+     .join(models.Season, models.Episode.season_id == models.Season.id) \
+     .filter(counted).group_by(models.Season.show_id).all())
+
     return {
         s.show_id: {
-            "total": s.total, 
+            "total": s.total,
             "watched": s.watched or 0,
+            "aired_total": s.aired_total or 0,
+            "aired_watched": s.aired_watched or 0,
             "is_rewatched": (s.max_watches or 0) > 1,
             "full_watches": s.full_watches or 0,
-            "user_rating": float(s.avg_rating) if s.avg_rating else None
+            "user_rating": float(ratings[s.show_id]) if ratings.get(s.show_id) else None
         } for s in stats
     }
 
@@ -64,35 +84,64 @@ def _serialize_show(show: models.Show, stats_map: Dict[int, Dict[str, Any]] = No
         d["user_rating"] = stats_map.get(show.id, {}).get("user_rating", None)
     return d
 
+# Statuses that follow what you've watched. 'stopped' is the only one a person sets.
+AUTO_STATUSES = ('continuing', 'up_to_date', 'not_started_yet', 'not_started')
+
+
+def _derive_status(stats: Dict[str, Any]) -> str:
+    """
+    The status a show's watch history implies: up_to_date when every aired
+    regular episode is watched (episodes announced for later don't hold it
+    back), continuing when some are, not_started_yet when none are.
+    """
+    if stats.get("aired_total", 0) > 0 and stats.get("aired_watched", 0) >= stats["aired_total"]:
+        return 'up_to_date'
+    if stats.get("watched", 0) > 0:
+        return 'continuing'
+    return 'not_started_yet'
+
+
 def _update_show_status(show_id: int, db: Session):
     """
-    Re-evaluates and updates a show's top-level status based on episode watched metrics.
-    Commits changes if the status transitions (e.g. continuing -> up_to_date).
+    Re-evaluates a show's status after a watch change and commits it.
+    NOTE: watching an episode of a stopped show resumes it, so this also
+    overrides 'stopped' (unlike refresh_show_statuses).
     """
     show = db.query(models.Show).filter_by(id=show_id).first()
     if not show: return
-    
-    stats_map = _get_show_stats(db, [show_id])
-    stats = stats_map.get(show_id, {"total": 0, "watched": 0})
-    
-    total_eps = stats["total"]
-    watched_eps = stats["watched"]
-    
-    if total_eps > 0 and watched_eps >= total_eps:
-        show.status = 'up_to_date'
-    elif watched_eps > 0:
-        if show.status in ['up_to_date', 'not_started_yet', 'not_started', 'stopped']:
-            show.status = 'continuing'
-    else:
-        # watched_eps == 0
-        show.status = 'not_started_yet'
-        
+
+    stats = _get_show_stats(db, [show_id]).get(show_id, {})
+    show.status = _derive_status(stats)
     show.updated_at = datetime.now(timezone.utc)
     try:
         db.commit()
     except SQLAlchemyError as e:
         db.rollback()
         print(f"Error updating show status: {e}")
+
+
+def refresh_show_statuses(db: Session, shows: List[models.Show], stats_map: Dict[int, Dict[str, Any]]) -> None:
+    """
+    Brings the cached status column up to date for shows read from the db.
+    Needed because "aired" moves with the calendar (a new episode airing makes
+    an up-to-date show "Watching" again) and older rows were saved under
+    rules that counted specials. Stopped shows are left alone. Commits only
+    when something changed.
+    """
+    changed = False
+    for show in shows:
+        if show.status not in AUTO_STATUSES:
+            continue
+        status = _derive_status(stats_map.get(show.id, {}))
+        if status != show.status:
+            show.status = status
+            changed = True
+    if changed:
+        try:
+            db.commit()
+        except SQLAlchemyError as e:
+            db.rollback()
+            print(f"Error refreshing show statuses: {e}")
 
 def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
     shows = db.query(models.Show).filter(
@@ -106,6 +155,7 @@ def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
         
     show_ids = [s.id for s in shows]
     stats_map = _get_show_stats(db, show_ids)
+    refresh_show_statuses(db, shows, stats_map)
 
     # Latest episode watch per show, from the watch log (source of truth), for
     # the "Recent Activity" sort — see app/services/activity.py.
@@ -172,10 +222,15 @@ def get_dashboard_shows(db: Session) -> Dict[str, List[Dict[str, Any]]]:
     A show is in at most one column. Stopped / not started / removed shows are
     in neither.
     """
-    shows = db.query(models.Show).filter(
+    # Every status that can move on its own is read, so a show that just
+    # became up to date (or fell behind) lands in the right column today
+    candidates = db.query(models.Show).filter(
         models.Show.is_removed == False,
-        models.Show.status.in_(DASHBOARD_STATUSES),
+        models.Show.status.in_(AUTO_STATUSES),
     ).options(selectinload(models.Show.genres)).all()
+    stats_map = _get_show_stats(db, [s.id for s in candidates]) if candidates else {}
+    refresh_show_statuses(db, candidates, stats_map)
+    shows = [s for s in candidates if s.status in DASHBOARD_STATUSES]
     if not shows:
         return {"currently_watching": [], "upcoming": []}
 
@@ -211,7 +266,6 @@ def get_dashboard_shows(db: Session) -> Dict[str, List[Dict[str, Any]]]:
     never = datetime.min.replace(tzinfo=timezone.utc)
     watching.sort(key=lambda s: last_watched_map.get(s.id) or never, reverse=True)
 
-    stats_map = _get_show_stats(db, show_ids)
     return {
         "currently_watching": [_serialize_show(s, stats_map) for s in watching],
         "upcoming": [_serialize_show(s, stats_map) for s in upcoming],
@@ -229,6 +283,7 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
         return None
     
     stats_map = _get_show_stats(db, [show.id])
+    refresh_show_statuses(db, [show], stats_map)
     base_data = _serialize_show(show, stats_map)
     
     comment = db.query(models.Comment).filter_by(show_id=show.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()

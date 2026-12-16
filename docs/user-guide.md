@@ -47,12 +47,12 @@ both pages work the same way:
 ## a title's details
 click any poster. you get:
 - **poster, title and facts** (year, runtime, genres, network or country)
-- **your rating** card. for a movie it's your 1–5 stars. for a show it's the average of your episode ratings.
+- **your rating** card. for a movie it's your 1–5 stars, with a word for each (bad, okay, good, great, wow). for a show it's the average of your episode ratings, plus a small chart of how many episodes you gave each star.
 - **actions:**
     - **next up** (shows) jumps to the next episode to watch; **mark watched** (movies) logs a watch. press it again on something watched to log a rewatch.
     - **favorite**
     - **add to list** — tick or untick any of your lists
-    - **stop watching / resume watching** (shows)
+    - **status pill** (shows): one click stops watching, another resumes
     - **remove** from the library
 - **overview** from tmdb, with a link to the tmdb page
 - **review** — write whatever you want. it's saved separately from your rating.
@@ -64,15 +64,16 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 - the season holding your next episode opens by itself and scrolls into view.
 - the round button on each episode marks it watched: empty ring = not watched, green tick = watched, ×2, ×3… = rewatched that many times.
 - the button on a season header marks the whole season.
+- the thin bar under each season shows how much of it you've watched: blue while you're watching, green when it's done, red if you stopped the show.
 - **up to here** on an episode marks it and every earlier aired episode as watched, in one go.
 - rate an episode 1–5 from its row.
-- episodes that haven't aired yet are dimmed and show their air date.
+- episodes that haven't aired yet are dimmed and show their air date. a season that hasn't aired says **not aired yet** (or when it airs) and has nothing to mark.
 - specials (season 0) sit at the bottom and never count towards stats.
 
 ## lists
 - the lists page shows each list as a row of up to 10 posters, with **view all** when there are more. click the name or view all to open the whole list.
 - **new list** from the page. **reorder** there lets you drag the rows to reorder your lists.
-- inside a list: **reorder** mode lets you drag posters, **remove titles** puts a remove button on each one (with undo).
+- inside a list: **reorder** mode lets you drag posters, **remove titles** puts a remove button on each one (it asks first, then offers undo).
 - to rename or delete a list, open it and use the **⋯** button next to the other actions. delete asks first, and the titles stay in your library.
 - lists imported from tvtime can hold titles you never tracked. those show a **+**. click it, pick the right match from tmdb, and it's added to your library and linked in the list. nothing is added until you pick.
 - add something to a list from its details (**add to list**) or straight from a search preview.
@@ -87,7 +88,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 
 ## settings: import, export, sync
 - **export** downloads your whole library (shows, episodes, movies, watch history, ratings, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back.
-- **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. you choose:
+- **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. episode and movie ratings from the gdpr zip come in as stars: bad 1, ok 2, good 3, great 4, wow 5. you choose:
     - **merge** (the safe default) adds what's in the file and keeps everything you have
     - **replace library** deletes everything first. it asks twice. there's no undo, so export first.
   a sync starts by itself after an import.
@@ -101,15 +102,15 @@ shows set their own status as you watch:
 | **not started** | nothing watched yet |
 | **watching** | some episodes watched, more aired ones left |
 | **up to date** | every aired episode watched |
-| **stopped** | you gave up on it. set by you with **stop watching** |
+| **stopped** | you gave up on it. click the status pill in the details view to stop; click it again to resume |
 
-watching an episode of a stopped show moves it back to watching. **resume watching** does the same without watching anything.
+watching an episode of a stopped show moves it back to watching. clicking the pill again does the same without watching anything.
 
 movies are **watched** once you've logged a watch, otherwise **watchlist**.
 
 ratings and watching are linked one way: rating something you haven't watched marks it watched (with undo). clearing a rating doesn't un-watch it.
 
 ## undo, remove and getting things back
-- small destructive things (removing a title, removing a list item, rating that marks something watched) show an **undo** toast for a few seconds.
+- removing a title or a list item asks first, then shows an **undo** toast for a few seconds. rating something unwatched (which marks it watched) just shows the undo toast.
 - **remove** never deletes your history. the title and every watch of it are kept, just hidden from the library and from library search. to get it back, search for it, pick it from the tmdb results and **add to library**: it comes back with all its history. (right after removing, the details view also offers **add back to library**.)
 - **replace library** on import is the one thing that really deletes. export first.
