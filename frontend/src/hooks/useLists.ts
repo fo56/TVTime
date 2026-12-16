@@ -1,188 +1,156 @@
+/**
+ * The user's custom lists for the Lists page: loads them (re-fetching on
+ * `library-updated`) and wraps every list mutation. Each mutation throws on
+ * failure (after a toast), so callers can keep a form open or roll back.
+ *
+ * Doesn't load lists for the Add to list menu: that menu fetches its own
+ * when it opens (components/lists/AddToListMenu.tsx).
+ */
+'use client';
+
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { Movie, Show } from '@/types/media';
+import { api, errorMessage, notifyLibraryUpdated } from '@/utils/api';
 
 export interface ListItem {
  id: number;
- item_type: string;
+ item_type: 'show' | 'movie';
  external_title: string;
  custom_order: number;
- show?: any;
- movie?: any;
+ /** Null for imported entries never matched to a library title. */
+ show?: Show | null;
+ movie?: Movie | null;
 }
 
 export interface ListDetail {
  id: number;
  name: string;
- description?: string;
+ description?: string | null;
  is_public: boolean;
+ /** The first 10 entries (the page's preview row); the modal loads the rest. */
  items: ListItem[];
  total_items: number;
+}
+
+type Order = { id: number; custom_order: number }[];
+
+/** Runs a mutation; on failure shows `failMsg` (or the API's message) and re-throws. */
+async function mutate<T>(run: () => Promise<T>, failMsg: string): Promise<T> {
+ try {
+  return await run();
+ } catch (err) {
+  toast.error(errorMessage(err, failMsg));
+  throw err;
+ }
+}
+
+/** Library title (show or movie) a list entry points at, or null if unmatched. */
+export function itemMedia(item: ListItem): Show | Movie | null {
+ return (item.item_type === 'show' ? item.show : item.movie) ?? null;
 }
 
 export function useLists() {
  const [lists, setLists] = useState<ListDetail[]>([]);
  const [loading, setLoading] = useState(true);
  const [error, setError] = useState<string | null>(null);
- const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
- const fetchLists = useCallback(async (background = false) => {
+ // Only sets state after the request, so it's safe to call from an effect
+ const fetchLists = useCallback(async () => {
   try {
-   if (!background) setLoading(true);
-   setError(null);
-   const res = await fetch(`${API_URL}/lists`);
-   if (!res.ok) throw new Error(`Failed to fetch lists: ${res.statusText}`);
-   const data = await res.json();
+   const data = await api<ListDetail[]>('/lists');
    setLists(Array.isArray(data) ? data : []);
-  } catch (err: any) {
-   setError(err.message);
+   setError(null);
+  } catch (err) {
+   setError(errorMessage(err, "Couldn't load your lists"));
   } finally {
-   if (!background) setLoading(false);
+   setLoading(false);
   }
- }, [API_URL]);
+ }, []);
 
  useEffect(() => {
-  fetchLists();
-  
-  const handleUpdate = () => fetchLists(true);
+  // Deferred a tick so no state is set while the effect itself runs
+  const first = window.setTimeout(() => { void fetchLists(); }, 0);
+  const handleUpdate = () => { void fetchLists(); };
   window.addEventListener('library-updated', handleUpdate);
-  return () => window.removeEventListener('library-updated', handleUpdate);
+  return () => {
+   window.clearTimeout(first);
+   window.removeEventListener('library-updated', handleUpdate);
+  };
  }, [fetchLists]);
 
- const createList = async (name: string, description?: string) => {
-  try {
-   const res = await fetch(`${API_URL}/lists`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, description })
-   });
-   if (!res.ok) throw new Error('Failed to create list');
-   await fetchLists(true);
-   toast.success('List created');
-  } catch (err: any) {
-   toast.error(err.message);
-  }
- };
+ const createList = (name: string, description?: string) => mutate(async () => {
+  await api('/lists', { json: { name, description } });
+  await fetchLists();
+  toast.success(`Created "${name}"`);
+ }, "Couldn't create the list");
 
- const updateList = async (id: number, name: string, description?: string) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, description })
-   });
-   if (!res.ok) throw new Error('Failed to update list');
-   await fetchLists(true);
-   toast.success('List updated');
-  } catch (err: any) {
-   toast.error(err.message);
-  }
- };
+ const updateList = (id: number, name: string, description?: string) => mutate(async () => {
+  await api(`/lists/${id}`, { method: 'PATCH', json: { name, description } });
+  await fetchLists();
+  notifyLibraryUpdated();
+  toast.success('List saved');
+ }, "Couldn't save the list");
 
- const deleteList = async (id: number) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${id}`, { method: 'DELETE' });
-   if (!res.ok) throw new Error('Failed to delete list');
-   await fetchLists(true);
-   toast.success('List deleted');
-  } catch (err: any) {
-   toast.error(err.message);
-  }
- };
+ const deleteList = (id: number) => mutate(async () => {
+  await api(`/lists/${id}`, { method: 'DELETE' });
+  await fetchLists();
+  notifyLibraryUpdated();
+ }, "Couldn't delete the list");
 
- const fetchListItems = async (id: number): Promise<ListItem[]> => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${id}/items`);
-   if (!res.ok) throw new Error('Failed to fetch list items');
-   return res.json();
-  } catch (err: any) {
-   console.error(err);
-   toast.error(err.message);
-   return [];
-  }
- };
+ const fetchListItems = (id: number) => mutate(() => api<ListItem[]>(`/lists/${id}/items`), "Couldn't load this list");
 
- const reorderLists = async (reorderedItems: { id: number, custom_order: number }[]) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/reorder`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: reorderedItems })
-   });
-   if (!res.ok) throw new Error('Failed to reorder lists');
-  } catch (err: any) {
-   toast.error(err.message);
-   await fetchLists(true); // Revert on failure
-  }
- };
+ const reorderLists = (order: Order) => mutate(async () => {
+  await api('/lists/reorder', { json: { items: order } });
+ }, "Couldn't save the new order").catch(() => fetchLists());
 
- const addToList = async (listId: number, itemType: string, localId: number) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${listId}/items`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ item_type: itemType, local_id: localId })
-   });
-   if (!res.ok) throw new Error('Failed to add item to list');
-   await fetchLists(true);
-   window.dispatchEvent(new Event('library-updated'));
-   toast.success('Added to list');
-  } catch (err: any) {
-   toast.error(err.message);
-  }
- };
+ /** Removes one entry by its list item id (works for unmatched entries too). */
+ const removeListItem = (listId: number, itemId: number) => mutate(async () => {
+  await api(`/lists/${listId}/items/${itemId}`, { method: 'DELETE' });
+  notifyLibraryUpdated();
+ }, "Couldn't remove it from the list");
 
- const removeFromList = async (listId: number, itemType: string, localId: number) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${listId}/items?item_type=${itemType}&local_id=${localId}`, { method: 'DELETE' });
-   if (!res.ok) throw new Error('Failed to remove item from list');
-   await fetchLists(true);
-   window.dispatchEvent(new Event('library-updated'));
-   toast.success('Removed from list');
-  } catch (err: any) {
-   toast.error(err.message);
-  }
- };
+ /** Puts a removed entry back where it was (Undo). Returns the new entry's id. */
+ const restoreListItem = (listId: number, item: ListItem) => mutate(async () => {
+  const media = itemMedia(item);
+  const res = await api<{ id: number }>(`/lists/${listId}/items`, {
+   json: media
+    ? { item_type: item.item_type, local_id: media.id, custom_order: item.custom_order }
+    : { item_type: item.item_type, external_title: item.external_title, custom_order: item.custom_order },
+  });
+  notifyLibraryUpdated();
+  return res.id;
+ }, "Couldn't put it back");
 
- /**
-  * Removes a single list entry by its list item id. Use this instead of
-  * removeFromList when the entry may not be in the library (imported list
-  * items that were never matched have no show/movie id to look up by).
-  */
- const removeListItem = async (listId: number, itemId: number) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${listId}/items/${itemId}`, { method: 'DELETE' });
-   if (!res.ok) throw new Error('Failed to remove item from list');
-   await fetchLists(true);
-   window.dispatchEvent(new Event('library-updated'));
-   toast.success('Removed from list');
-  } catch (err) {
-   toast.error(err instanceof Error ? err.message : 'Failed to remove item from list');
-  }
- };
+ const reorderListItems = (listId: number, order: Order) => mutate(async () => {
+  await api(`/lists/${listId}/items/reorder`, { json: { items: order } });
+ }, "Couldn't save the new order");
 
- const reorderListItems = async (listId: number, reorderedItems: { id: number, custom_order: number }[]) => {
-  try {
-   const res = await fetch(`${API_URL}/lists/${listId}/items/reorder`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: reorderedItems })
-   });
-   if (!res.ok) throw new Error('Failed to reorder list items');
-  } catch (err: any) {
-   toast.error(err.message);
-   await fetchLists(true); // Revert on failure
-  }
- };
+ /** Links an unmatched imported entry to a library title. */
+ const matchListItem = (listId: number, itemId: number, itemType: 'show' | 'movie', localId: number) => mutate(async () => {
+  await api(`/lists/${listId}/items/${itemId}/match`, { method: 'PATCH', json: { item_type: itemType, local_id: localId } });
+  notifyLibraryUpdated();
+ }, "Couldn't link that title");
 
- return { 
+ return {
   lists, setLists, loading, error, refreshLists: fetchLists,
-  createList,  updateList,
-  deleteList,
-  reorderLists,
-  addToList,
-  removeFromList,
-  removeListItem,
-  reorderListItems,
-  fetchListItems
+  createList, updateList, deleteList, reorderLists,
+  fetchListItems, removeListItem, restoreListItem, reorderListItems, matchListItem,
  };
+}
+
+/** Adds a library title to a list. Used outside the Lists page (details view, search). */
+export function addTitleToList(listId: number, itemType: 'show' | 'movie', localId: number) {
+ return mutate(async () => {
+  await api(`/lists/${listId}/items`, { json: { item_type: itemType, local_id: localId } });
+  notifyLibraryUpdated();
+ }, "Couldn't add it to the list");
+}
+
+/** Removes a library title from a list by its show/movie id (details view). */
+export function removeTitleFromList(listId: number, itemType: 'show' | 'movie', localId: number) {
+ return mutate(async () => {
+  await api(`/lists/${listId}/items?item_type=${itemType}&local_id=${localId}`, { method: 'DELETE' });
+  notifyLibraryUpdated();
+ }, "Couldn't remove it from the list");
 }
