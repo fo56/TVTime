@@ -111,6 +111,12 @@
   --glass-sheen: linear-gradient(transparent, transparent); /* no sheen: plain frosted glass */
   --glass-blur: blur(20px) saturate(170%);
 
+  /* Recap poster wall: smallest poster width per month row, and the ink on its
+     pastel count badges (the badge stays pastel in dark mode, so the ink stays dark) */
+  --recap-wall-tile: 92px;
+  --recap-wall-tile-narrow: 64px;
+  --recap-badge-ink: #111111;
+
   /* Skeleton shimmer */
   --skeleton-base: var(--colors-surface-soft);
   --skeleton-shine: var(--colors-hairline-soft);
@@ -149,4 +155,5 @@
   --glass-sheen: linear-gradient(transparent, transparent);
   --skeleton-base: #18181b;
   --skeleton-shine: #27272a;
+  --recap-badge-ink: #111111;
 }
