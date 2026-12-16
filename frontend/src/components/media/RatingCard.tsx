@@ -15,7 +15,6 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Star } from 'lucide-react';
 import { ShowDetail } from '@/types/media';
 import RatingStars from './RatingStars';
 import { ratingWord } from '@/utils/labels';
@@ -53,8 +52,9 @@ function ShowRating({ show }: { show: ShowDetail }) {
  return (
   <>
    <div className="rating-card-score">
-    <Star size={22} fill="var(--accent-star)" color="var(--accent-star)" aria-hidden="true" />
+    {/* Number then a full row of stars: a lone star before "5.0" read as a one-star rating */}
     <span className="rating-card-number">{avg.toFixed(1)}</span>
+    <RatingStars rating={avg} onRate={() => {}} readonly hideValue size={16} gap={2} />
     <span className="rating-card-word">{ratingWord(avg)}</span>
    </div>
    <div className="rating-hist" role="img" aria-label={`Your episode ratings: ${STEPS.map(s => `${counts[s - 1]} at ${s} stars`).join(', ')}`}>

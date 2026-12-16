@@ -1,17 +1,16 @@
 /**
  * Dashboard (server-rendered): watch stats on the left, the greeting and the
- * Recently watched / Watching / Upcoming poster tabs on the right. Fetches
- * through SERVER_API_URL. Holds no business logic: which shows are watching
- * or upcoming is decided by the API.
+ * Recently watched reel on the right. Fetches through SERVER_API_URL. Holds
+ * no business logic.
  */
 import React from 'react';
 import Link from 'next/link';
 import DashboardShowsStats from '@/components/dashboard/DashboardShowsStats';
 import DashboardMoviesStats from '@/components/dashboard/DashboardMoviesStats';
-import { daysSince, formatDuration, formatMonthYear } from '@/utils/formatTime';
+import { formatDaysHours } from '@/utils/formatTime';
 import { SERVER_API_URL } from '@/utils/serverApiUrl';
 import FitHeight from '@/components/dashboard/FitHeight';
-import WatchShelf, { DashboardShows, RecentItem } from '@/components/dashboard/WatchShelf';
+import WatchShelf, { RecentItem } from '@/components/dashboard/WatchShelf';
 
 // Interfaces mapping to /api/stats response
 export interface DashboardStats {
@@ -46,37 +45,31 @@ async function getStats(): Promise<DashboardStats> {
 }
 
 
-// Most recently watched shows/movies for the poster grid (see dashboard_service.py)
-async function getRecentlyWatched(): Promise<RecentItem[]> {
- const res = await fetch(`${SERVER_API_URL}/dashboard/recent`, { cache: 'no-store' });
- if (!res.ok) throw new Error('Failed to fetch recently watched');
- return res.json();
-}
+// Enough titles to fill both rows of the reel without repeats
+const RECENT_REEL_LIMIT = 30;
 
-// Shows split into "watching" (aired episodes left) and "upcoming" (caught up, more coming)
-async function getDashboardShows(): Promise<DashboardShows> {
- const res = await fetch(`${SERVER_API_URL}/shows/dashboard`, { cache: 'no-store' });
- if (!res.ok) throw new Error('Failed to fetch dashboard shows');
+// Most recently watched shows/movies for the reel (see dashboard_service.py)
+async function getRecentlyWatched(): Promise<RecentItem[]> {
+ const res = await fetch(`${SERVER_API_URL}/dashboard/recent?limit=${RECENT_REEL_LIMIT}`, { cache: 'no-store' });
+ if (!res.ok) throw new Error('Failed to fetch recently watched');
  return res.json();
 }
 
 export default async function Home() {
  // Independent requests, so fetch them in parallel rather than one after the other
- const [stats, recentlyWatched, dashboardShows] = await Promise.all([getStats(), getRecentlyWatched(), getDashboardShows()]);
+ const [stats, recentlyWatched] = await Promise.all([getStats(), getRecentlyWatched()]);
 
  const totalMinutes = stats.episodes.watch_time + stats.episodes.rewatch_time + stats.movies.watch_time + stats.movies.rewatch_time;
  const hasWatches = stats.episodes.watched + stats.movies.watched > 0;
- // Watch time as a share of every minute since the first logged watch: the
- // easiest way to feel how big the total is
- const spanDays = daysSince(stats.first_watched_at);
- const share = spanDays ? (totalMinutes / (spanDays * 24 * 60)) * 100 : null;
- const sharePercent = share === null || totalMinutes === 0 ? null : share < 1 ? share.toFixed(1) : Math.round(share).toString();
+ // Whole days once there's at least one, hours before that
+ const MINS_IN_DAY = 24 * 60;
+ const heroTime = formatDaysHours(totalMinutes >= MINS_IN_DAY ? Math.round(totalMinutes / MINS_IN_DAY) * MINS_IN_DAY : totalMinutes);
 
  return (
   <div className="dashboard-layout">
    <FitHeight className="dashboard-stats">
-    <DashboardShowsStats shows={stats.shows} episodes={stats.episodes} since={stats.first_watched_at} />
-    <DashboardMoviesStats movies={stats.movies} since={stats.first_watched_at} />
+    <DashboardShowsStats shows={stats.shows} episodes={stats.episodes} />
+    <DashboardMoviesStats movies={stats.movies} />
    </FitHeight>
 
    <div className="dashboard-main">
@@ -84,10 +77,7 @@ export default async function Home() {
      <h1 className="t-hero dashboard-hero-title">Your TVTime universe.</h1>
      <p className="t-body-lg muted dashboard-hero-text">
       {totalMinutes > 0 ? (
-       <>
-        you&apos;ve successfully avoided reality for {formatDuration(totalMinutes)}.
-        {sharePercent !== null && stats.first_watched_at && <> that&apos;s about {sharePercent}% of all your time since {formatMonthYear(stats.first_watched_at)}.</>} touch grass maybe?
-       </>
+       <>you&apos;ve successfully avoided reality for {heroTime}. touch grass, maybe?</>
       ) : hasWatches ? (
        <>you&apos;ve watched things, but we don&apos;t know how long they run yet. sync your library (settings menu) to see your watch time.</>
       ) : (
@@ -100,7 +90,7 @@ export default async function Home() {
      </div>
     </div>
 
-    <WatchShelf recent={recentlyWatched} shows={dashboardShows} />
+    <WatchShelf recent={recentlyWatched} />
    </div>
   </div>
  );

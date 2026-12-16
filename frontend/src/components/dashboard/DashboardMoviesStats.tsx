@@ -18,11 +18,10 @@ interface MoviesStats {
 }
 
 interface DashboardMoviesStatsProps {
- since: string | null;
  movies: MoviesStats;
 }
 
-export default function DashboardMoviesStats({ movies, since }: DashboardMoviesStatsProps) {
+export default function DashboardMoviesStats({ movies}: DashboardMoviesStatsProps) {
  return (
   <FlipCard
    label="Movies"
@@ -44,7 +43,7 @@ export default function DashboardMoviesStats({ movies, since }: DashboardMoviesS
      ]} />
     </>
    }
-   back={<TimeSpent watchTime={movies.watch_time} rewatchTime={movies.rewatch_time} since={since} hasWatches={movies.watched > 0} />}
+   back={<TimeSpent watchTime={movies.watch_time} rewatchTime={movies.rewatch_time} hasWatches={movies.watched > 0} />}
   />
  );
 }
