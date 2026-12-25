@@ -6,6 +6,7 @@ from datetime import date, datetime, timezone
 
 from app.db import models
 from app.services.activity import latest_activity
+from app.services.reviews import reviewed_ids
 
 def _get_show_stats(db: Session, show_ids: List[int]) -> Dict[int, Dict[str, Any]]:
     """
@@ -166,10 +167,13 @@ def get_shows(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
      .filter(models.Season.show_id.in_(show_ids))
      .group_by(models.Season.show_id).all())
 
+    reviewed = reviewed_ids(db, 'show', show_ids)
+
     result = []
     for show in shows:
         data = _serialize_show(show, stats_map)
         data["last_activity_at"] = latest_activity(show.created_at, last_watched.get(show.id))
+        data["has_review"] = show.id in reviewed
         result.append(data)
     return result
 
@@ -288,6 +292,7 @@ def get_show_detail(db: Session, show_id: int) -> Dict[str, Any]:
     
     comment = db.query(models.Comment).filter_by(show_id=show.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()
     base_data["user_comment"] = comment.message if comment else None
+    base_data["has_review"] = bool(comment and comment.message and comment.message.strip())
     
     today = date.today()
     seasons_data = []

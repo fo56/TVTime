@@ -13,6 +13,8 @@
  * - Exit animation through usePresence (`data-closing`, see components.css).
  *
  * It doesn't decide layout: pass `className` / `style` for the card.
+ * `outside` renders beside the card, on the scrim (the details view's back /
+ * forward arrows); Tab cycles through it too, and a click on it doesn't close.
  * Content that wants to handle Escape itself (an unsaved review, an open menu)
  * calls `e.preventDefault()` in its own keydown handler; the dialog then
  * leaves that press alone.
@@ -61,12 +63,16 @@ export interface DialogProps {
  style?: React.CSSProperties;
  /** Extra class on the scrim, e.g. `overlay-scrim-strong` for dialogs on top of dialogs. */
  scrimClassName?: string;
+ /** Controls drawn on the scrim, outside the card (e.g. back / forward arrows). */
+ outside?: React.ReactNode;
  children: React.ReactNode;
 }
 
-export function Dialog({ isOpen, onClose, labelledBy, label, role = 'dialog', initialFocus, className = '', style, scrimClassName = '', children }: DialogProps) {
+export function Dialog({ isOpen, onClose, labelledBy, label, role = 'dialog', initialFocus, className = '', style, scrimClassName = '', outside, children }: DialogProps) {
  const presence = usePresence(isOpen);
  const cardRef = useRef<HTMLDivElement>(null);
+ // Tab stays inside the scrim: the card plus anything drawn `outside` it
+ const scrimRef = useRef<HTMLDivElement>(null);
  // Latest onClose without re-running the open effect when the parent re-renders
  const onCloseRef = useRef(onClose);
  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
@@ -103,14 +109,15 @@ export function Dialog({ isOpen, onClose, labelledBy, label, role = 'dialog', in
    }
    if (e.key === 'Tab') {
     const card = cardRef.current;
-    if (!card) return;
-    const items = focusables(card);
+    const root = scrimRef.current ?? card;
+    if (!card || !root) return;
+    const items = focusables(root);
     if (items.length === 0) { e.preventDefault(); card.focus(); return; }
     const first = items[0];
     const last = items[items.length - 1];
     const active = document.activeElement;
-    if (e.shiftKey && (active === first || !card.contains(active))) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && (active === last || !card.contains(active))) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && (active === first || !root.contains(active))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (active === last || !root.contains(active))) { e.preventDefault(); first.focus(); }
    }
   };
   window.addEventListener('keydown', onKey);
@@ -129,6 +136,7 @@ export function Dialog({ isOpen, onClose, labelledBy, label, role = 'dialog', in
 
  return createPortal(
   <div
+   ref={scrimRef}
    className={`overlay-scrim ${scrimClassName}`}
    data-closing={presence.closing}
    // Only a press that starts and ends on the scrim closes: a text selection
@@ -151,6 +159,7 @@ export function Dialog({ isOpen, onClose, labelledBy, label, role = 'dialog', in
    >
     {children}
    </div>
+   {outside}
   </div>,
   document.body,
  );

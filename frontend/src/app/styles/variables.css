@@ -102,6 +102,14 @@
   --progress-height: 3px; /* thin progress bars (season cards) */
   --rating-hist-height: 2rem; /* episode-rating histogram in the rating card */
   --badge-size: 22px; /* poster corner badges (StatusBadge) */
+  /* Review dogear: the folded bottom-right corner on posters you've reviewed.
+     The cut-away half is the canvas; the flap is a pastel, so it reads in both themes */
+  --dogear-size: 22px;
+  --dogear-size-narrow: 16px;
+  --dogear-flap: var(--accent-yellow);
+  --dogear-shadow: rgba(0, 0, 0, 0.35);
+  /* Back / forward arrows beside the details view */
+  --title-nav-button: 44px;
 
   /* Glass: translucent surfaces with a soft light edge and sheen */
   --glass-bg: rgba(255, 255, 255, 0.84);
@@ -158,4 +166,5 @@
   --skeleton-base: #18181b;
   --skeleton-shine: #27272a;
   --recap-badge-ink: #111111;
+  --dogear-shadow: rgba(0, 0, 0, 0.6);
 }

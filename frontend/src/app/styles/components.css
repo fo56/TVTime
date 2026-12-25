@@ -1444,6 +1444,29 @@ img.template-card-img.is-loaded {
   transform: scale(1.08);
 }
 
+/* Review dogear (MediaCard): the poster's bottom-right corner folded over.
+   The lower half shows the canvas, as if the corner were turned up; the upper
+   half is the flap, casting a small shadow onto the poster. */
+.card-dogear {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  width: var(--dogear-size);
+  height: var(--dogear-size);
+  background: linear-gradient(to top left, var(--colors-canvas) 50%, var(--dogear-flap) 50%);
+  border-top-left-radius: var(--rounded-xs);
+  filter: drop-shadow(-1px -1px 1.5px var(--dogear-shadow));
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .card-dogear {
+    width: var(--dogear-size-narrow);
+    height: var(--dogear-size-narrow);
+  }
+}
+
 /* PosterTile is a real <button>: drop the browser's button look */
 button.template-card {
   border: none;
@@ -1920,6 +1943,99 @@ button.template-card {
 
 .modal-close:active {
   transform: scale(0.92);
+}
+
+/* Back / forward arrows in the details view (MediaModal `sequence`). They
+   sit on the scrim, outside the card: either side of it from 600px up (the
+   scrim is a flex row: prev, card, next), and under it on phones, prev left
+   and next right, so they never cover the card. They float, so they get the
+   glass surface and a shadow. */
+.overlay-scrim.has-title-nav {
+  gap: var(--spacing-md);
+}
+
+.overlay-scrim.has-title-nav > .modal-card {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.modal-title-nav {
+  display: contents;
+}
+
+.modal-nav-button {
+  flex: none;
+  width: var(--title-nav-button);
+  height: var(--title-nav-button);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--rounded-full);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-md);
+  color: var(--colors-ink);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+  animation: modalFadeIn var(--duration-base) var(--ease-out) backwards;
+}
+
+.modal-nav-prev {
+  order: -1;
+}
+
+.modal-nav-next {
+  order: 1;
+}
+
+.modal-nav-button:hover {
+  transform: scale(1.06);
+}
+
+.modal-nav-button:active {
+  transform: scale(0.92);
+}
+
+.modal-nav-button[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .overlay-scrim.has-title-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .overlay-scrim.has-title-nav > .modal-card {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-height: 100%;
+    align-self: center;
+  }
+  .modal-nav-prev {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+  }
+  .modal-nav-next {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* The next title is loading: the current one stays, dimmed, so nothing jumps */
+.modal-card.is-switching .modal-poster-col,
+.modal-card.is-switching .modal-column-details,
+.modal-card.is-switching .modal-column-seasons {
+  opacity: 0.5;
+  /* Delayed, so a quick load swaps without a flash */
+  transition: opacity var(--duration-base) var(--ease-out) var(--duration-fast);
 }
 
 .btn-icon-circular {

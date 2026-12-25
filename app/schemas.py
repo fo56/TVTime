@@ -84,6 +84,8 @@ class ShowResponse(BaseModel):
     watched_count: Optional[int] = 0
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
+    # Derived: newest review has text (services/reviews.py); drives the card dogear
+    has_review: bool = False
     lists: List[ListBase] = []
 
     model_config = ConfigDict(from_attributes=True)
@@ -141,6 +143,8 @@ class MovieResponse(BaseModel):
     last_activity_at: Optional[datetime] = None
     user_rating: Optional[float] = None
     user_comment: Optional[str] = None
+    # Derived: newest review has text (services/reviews.py); drives the card dogear
+    has_review: bool = False
     lists: List[ListBase] = []
 
     model_config = ConfigDict(from_attributes=True)

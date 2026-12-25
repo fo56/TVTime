@@ -8,8 +8,9 @@
  * colours as the monthly chart. Clicking a poster opens the usual media modal.
  * Data comes ready-grouped from the API (poster_months); this only lays it out.
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { RecapPosterMonth, RecapPosterTitle } from '@/types/recap';
+import { TitleRef } from '@/types/media';
 import { Poster } from '@/components/media/Poster';
 import { MediaModal } from '@/components/media/MediaModal';
 import { useModalTarget } from '@/hooks/useModalTarget';
@@ -39,6 +40,17 @@ function monthSummary(titles: RecapPosterTitle[]): string {
 
 export default function PosterWall({ months, year }: { months: RecapPosterMonth[]; year: number }) {
  const modal = useModalTarget<{ id: number; type: 'show' | 'movie' }>();
+ // The details view's arrows step through the wall in order, each title once
+ // (a title watched across several months shows in each of them)
+ const sequence = useMemo<TitleRef[]>(() => {
+  const seen = new Set<string>();
+  return months.flatMap(m => m.titles).filter(t => {
+   const key = `${t.type}-${t.id}`;
+   if (seen.has(key)) return false;
+   seen.add(key);
+   return true;
+  }).map(t => ({ id: t.id, type: t.type, title: t.title }));
+ }, [months]);
 
  if (months.length === 0) {
   return <p className="t-body-sm" style={{ color: 'var(--colors-text-muted)', margin: 0 }}>nothing watched here yet.</p>;
@@ -70,7 +82,7 @@ export default function PosterWall({ months, year }: { months: RecapPosterMonth[
      </div>
     </section>
    ))}
-   {modal.target && <MediaModal isOpen={modal.isOpen} id={modal.target.id} type={modal.target.type} onClose={modal.close} />}
+   {modal.target && <MediaModal isOpen={modal.isOpen} id={modal.target.id} type={modal.target.type} onClose={modal.close} sequence={sequence} onNavigate={modal.show} />}
   </div>
  );
 }

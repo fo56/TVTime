@@ -15,11 +15,18 @@ from app.db.database import get_db
 from app.db.models import List as ListModel, ListItem, Show, Movie
 from app.schemas import ListResponse, ListItemResponse, CreateListRequest, UpdateListRequest, ReorderRequest, AddListItemRequest, MatchListItemRequest
 from app.services.shows_service import _get_show_stats
+from app.services.reviews import reviewed_ids
 
 router = APIRouter(
     prefix="/lists",
     tags=["lists"]
 )
+
+def _reviewed_in(db: Session, items) -> set:
+    """('show' | 'movie', id) pairs among these list items that have a review."""
+    show_ids = [i.show.id for i in items if i.item_type == 'show' and i.show]
+    movie_ids = [i.movie.id for i in items if i.item_type == 'movie' and i.movie]
+    return {('show', i) for i in reviewed_ids(db, 'show', show_ids)} | {('movie', i) for i in reviewed_ids(db, 'movie', movie_ids)}
 
 @router.get("", response_model=List[ListResponse])
 def get_lists(db: Session = Depends(get_db)):
@@ -39,6 +46,7 @@ def get_lists(db: Session = Depends(get_db)):
                 show_ids.append(item.show.id)
                 
     show_stats = _get_show_stats(db, show_ids) if show_ids else {}
+    reviewed = _reviewed_in(db, [i for l in lists for i in l.items[:10]])
     
     from app.services.shows_service import _serialize_show
     from app.services.movies_service import _serialize_movie
@@ -63,10 +71,12 @@ def get_lists(db: Session = Depends(get_db)):
                 show_dict["total_episode_count"] = st["total"]
                 show_dict["is_rewatched"] = False
                 show_dict["user_rating"] = None
+                show_dict["has_review"] = ('show', item.show.id) in reviewed
                 item_dict["show"] = show_dict
             elif item.item_type == 'movie' and item.movie:
                 movie_dict = _serialize_movie(item.movie)
                 movie_dict["is_rewatched"] = False
+                movie_dict["has_review"] = ('movie', item.movie.id) in reviewed
                 item_dict["movie"] = movie_dict
                 
             items_serialized.append(item_dict)
@@ -97,6 +107,7 @@ def get_list_items(list_id: int, db: Session = Depends(get_db)):
     lst.items.sort(key=lambda x: x.custom_order)
     show_ids = [i.show.id for i in lst.items if i.item_type == 'show' and i.show]
     show_stats = _get_show_stats(db, show_ids) if show_ids else {}
+    reviewed = _reviewed_in(db, lst.items)
     
     from app.services.shows_service import _serialize_show
     from app.services.movies_service import _serialize_movie
@@ -118,10 +129,12 @@ def get_list_items(list_id: int, db: Session = Depends(get_db)):
             show_dict["total_episode_count"] = st["total"]
             show_dict["is_rewatched"] = False
             show_dict["user_rating"] = None
+            show_dict["has_review"] = ('show', item.show.id) in reviewed
             item_dict["show"] = show_dict
         elif item.item_type == 'movie' and item.movie:
             movie_dict = _serialize_movie(item.movie)
             movie_dict["is_rewatched"] = False
+            movie_dict["has_review"] = ('movie', item.movie.id) in reviewed
             item_dict["movie"] = movie_dict
             
         items_serialized.append(item_dict)

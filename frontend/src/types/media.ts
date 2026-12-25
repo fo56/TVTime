@@ -24,6 +24,8 @@ export interface Show {
  watched_count: number;
  user_rating: number | null;
  user_comment: string | null;
+ /** Derived by the API: the newest review has text. Drives the dogear on cards. */
+ has_review: boolean;
  updated_at: string;
  /** Later of date added and last watch — what the "Recent Activity" sort uses. Not updated_at, which a TMDB sync also bumps. */
  last_activity_at: string | null;
@@ -80,6 +82,8 @@ export interface Movie {
  country: string | null;
  user_rating: number | null;
  user_comment: string | null;
+ /** Derived by the API: the newest review has text. Drives the dogear on cards. */
+ has_review: boolean;
  updated_at: string;
  /** Later of date added and last watch — what the "Recent Activity" sort uses. Not updated_at, which a TMDB sync also bumps. */
  last_activity_at: string | null;
@@ -87,6 +91,14 @@ export interface Movie {
 }
 
 export type MovieDetail = Movie;
+
+/** A title the details view can step to with its back / forward arrows. */
+export interface TitleRef {
+ id: number;
+ type: 'show' | 'movie';
+ /** For the arrow's label ("Next: Severance"); optional. */
+ title?: string;
+}
 
 export type MediaType = 'show' | 'movie';
 export type MediaDetail = ShowDetail | MovieDetail;

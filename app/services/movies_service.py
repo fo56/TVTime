@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from app.db import models
 from app.services.activity import latest_activity
+from app.services.reviews import reviewed_ids
 
 def _serialize_movie(movie: models.Movie) -> Dict[str, Any]:
     """
@@ -40,10 +41,13 @@ def get_movies(db: Session, skip: int, limit: int) -> List[Dict[str, Any]]:
     ).filter(models.MovieWatchLog.movie_id.in_([m.id for m in movies]))
      .group_by(models.MovieWatchLog.movie_id).all())
 
+    reviewed = reviewed_ids(db, 'movie', [m.id for m in movies])
+
     result = []
     for movie in movies:
         data = _serialize_movie(movie)
         data["last_activity_at"] = latest_activity(movie.created_at, last_watched.get(movie.id))
+        data["has_review"] = movie.id in reviewed
         result.append(data)
     return result
 
@@ -61,6 +65,7 @@ def get_movie_detail(db: Session, movie_id: int) -> Dict[str, Any]:
     data = _serialize_movie(movie)
     comment = db.query(models.Comment).filter_by(movie_id=movie.id, comment_type='comment').order_by(models.Comment.created_at.desc()).first()
     data["user_comment"] = comment.message if comment else None
+    data["has_review"] = bool(comment and comment.message and comment.message.strip())
     
     list_items = db.query(models.ListItem).options(selectinload(models.ListItem.list_parent)).filter_by(movie_id=movie.id).all()
     lists_data = []
