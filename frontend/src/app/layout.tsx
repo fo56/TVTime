@@ -3,8 +3,11 @@
  * Provides the top navigation bar, search bar, theme toggle, route progress bar, and base HTML structure.
  * Each page is wrapped by app/template.tsx, which plays the page-enter animation.
  * Includes a blocking script in <head> to prevent theme flickering on load.
+ * Fonts come from next/font: downloaded at build time and served by this app,
+ * so the first paint never waits on a request to Google Fonts.
  */
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -15,6 +18,12 @@ import RouteProgress from "@/components/nav/RouteProgress";
 import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
 import { ConfirmHost } from "@/components/ui/ConfirmDialog";
+
+// Variable fonts, so every weight the CSS uses (300–700) comes from one file.
+// They only set CSS variables; --font-sans / --font-mono in variables.css use them.
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+// Only small labels use the mono font, so it isn't preloaded ahead of Inter
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], display: "swap", variable: "--font-jetbrains-mono", preload: false });
 
 export const metadata: Metadata = {
  // Pages set their own title ("Shows"); the template adds the app name
@@ -28,7 +37,7 @@ export default function RootLayout({
  children: React.ReactNode;
 }>) {
  return (
-  <html lang="en" suppressHydrationWarning>
+  <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
    <head>
    </head>
    <body>

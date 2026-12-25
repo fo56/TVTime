@@ -122,8 +122,10 @@
   --skeleton-shine: var(--colors-hairline-soft);
 
   /* Fonts */
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  /* --font-inter / --font-jetbrains-mono are set by next/font in app/layout.tsx
+     (self-hosted, so no request to Google blocks the first paint) */
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'Courier New', monospace;
 }
 
 [data-theme='dark'] {
