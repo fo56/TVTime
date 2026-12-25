@@ -35,6 +35,8 @@ interface MediaDetailsHeaderProps {
  titleId: string;
  setDetails: React.Dispatch<React.SetStateAction<MediaDetail | null>>;
  onClose: () => void;
+ /** Set while the details view loads the next title: shown dimmed, can't be used. */
+ inert?: boolean;
 }
 
 type WatchAction = 'watch' | 'unwatch' | 'rewatch';
@@ -66,7 +68,7 @@ function factChips(details: MediaDetail, type: 'show' | 'movie'): string[] {
  return facts;
 }
 
-export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onClose }: MediaDetailsHeaderProps) {
+export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onClose, inert = false }: MediaDetailsHeaderProps) {
  const [isEditingReview, setIsEditingReview] = useState(false);
  const [reviewDraft, setReviewDraft] = useState('');
  const [savingReview, setSavingReview] = useState(false);
@@ -199,8 +201,10 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
   setSavingReview(true);
   try {
    await api(`/${type}s/${id}/comment`, { json: { comment: reviewDraft } });
-   setDetails(prev => (prev ? { ...prev, user_comment: reviewDraft } : prev));
+   setDetails(prev => (prev ? { ...prev, user_comment: reviewDraft, has_review: reviewDraft.trim() !== '' } : prev));
    setIsEditingReview(false);
+   // Cards show a dogear for reviewed titles
+   notifyLibraryUpdated();
   } catch (err) {
    toast.error(errorMessage(err, "Couldn't save the review"));
   } finally {
@@ -230,12 +234,12 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
 
  return (
   <>
-   <div className="modal-poster-col hide-scrollbar">
+   <div className="modal-poster-col hide-scrollbar" inert={inert}>
     <Poster path={details.poster_path} title={details.title} size="detail" className="template-card-img detail-poster" eager />
     {ratingCard('rating-card-wide')}
    </div>
 
-   <div className="modal-column-details">
+   <div className="modal-column-details" inert={inert} aria-busy={inert}>
     <div className="modal-details-top">
      <div className="details-heading">
       <Poster path={details.poster_path} title={details.title} size="card" className="template-card-img detail-poster-mini" eager />
@@ -328,6 +332,8 @@ export function MediaDetailsHeader({ details, type, id, titleId, setDetails, onC
           e.target.style.height = `${e.target.scrollHeight}px`;
          }}
          onKeyDown={onReviewKeyDown}
+         // Lets the details view ask before an arrow steps away from unsaved text
+         data-unsaved={reviewDraft !== (details.user_comment || '') ? 'true' : undefined}
          className="panel panel-body"
          data-autofocus
          autoFocus

@@ -10,7 +10,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Movie, Show } from '@/types/media';
+import { Movie, Show, TitleRef } from '@/types/media';
 import { api, errorMessage, notifyLibraryUpdated } from '@/utils/api';
 
 export interface ListItem {
@@ -48,6 +48,14 @@ async function mutate<T>(run: () => Promise<T>, failMsg: string): Promise<T> {
 /** Library title (show or movie) a list entry points at, or null if unmatched. */
 export function itemMedia(item: ListItem): Show | Movie | null {
  return (item.item_type === 'show' ? item.show : item.movie) ?? null;
+}
+
+/** The entries the details view's arrows can step through: those matched to a title still in the library. */
+export function itemTitleRefs(items: ListItem[]): TitleRef[] {
+ return items.flatMap(item => {
+  const media = itemMedia(item);
+  return media && !media.is_removed ? [{ id: media.id, type: item.item_type, title: media.title }] : [];
+ });
 }
 
 export function useLists() {

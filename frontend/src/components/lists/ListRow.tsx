@@ -6,14 +6,16 @@
  */
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { ListDetail, ListItem, itemMedia } from '@/hooks/useLists';
+import { ListDetail, ListItem, itemMedia, itemTitleRefs } from '@/hooks/useLists';
+import { TitleRef } from '@/types/media';
 import { MediaCard } from '@/components/media/MediaCard';
 
 const PREVIEW_COUNT = 10;
 
 interface ListRowProps {
  list: ListDetail;
- onItemClick: (id: number, type: 'show' | 'movie') => void;
+ /** `sequence`: the row's titles, for the details view's back / forward arrows. */
+ onItemClick: (id: number, type: 'show' | 'movie', sequence: TitleRef[]) => void;
  onViewAll: (list: ListDetail) => void;
  /** An unmatched entry was clicked: pick its TMDB match. */
  onMatch: (item: ListItem, list: ListDetail) => void;
@@ -31,6 +33,7 @@ export function listItemCardProps(item: ListItem) {
   status: item.item_type === 'show' && item.show ? item.show.status : undefined,
   is_watched: item.item_type === 'movie' && item.movie ? item.movie.is_watched : undefined,
   type: item.item_type,
+  has_review: media?.has_review ?? false,
  };
 }
 
@@ -54,7 +57,7 @@ export function ListRow({ list, onItemClick, onViewAll, onMatch }: ListRowProps)
      <div key={item.id} className="list-row-item">
       <MediaCard
        {...listItemCardProps(item)}
-       onClick={() => (media && !media.is_removed ? onItemClick(media.id, item.item_type) : onMatch(item, list))}
+       onClick={() => (media && !media.is_removed ? onItemClick(media.id, item.item_type, itemTitleRefs(list.items.slice(0, PREVIEW_COUNT))) : onMatch(item, list))}
        onAddClick={unmatched ? () => onMatch(item, list) : undefined}
        addLabel={`Find ${listItemCardProps(item).title} on TMDB and add it to your library`}
       />

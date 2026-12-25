@@ -9,12 +9,12 @@
  * `library-updated` event), it asks Next to re-render the page so the reel
  * picks up the change.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useModalTarget } from '@/hooks/useModalTarget';
 import { MediaModal } from '@/components/media/MediaModal';
 import RecentReel from './RecentReel';
-import type { MediaType } from '@/types/media';
+import type { MediaType, TitleRef } from '@/types/media';
 
 export interface RecentItem {
  type: MediaType;
@@ -28,6 +28,8 @@ export interface RecentItem {
 export default function WatchShelf({ recent }: { recent: RecentItem[] }) {
  const router = useRouter();
  const modal = useModalTarget<{ id: number; type: MediaType }>();
+ // The details view's arrows step through the reel, newest first
+ const sequence = useMemo<TitleRef[]>(() => recent.map(r => ({ id: r.id, type: r.type, title: r.title })), [recent]);
 
  useEffect(() => {
   const handleUpdate = () => router.refresh();
@@ -46,7 +48,7 @@ export default function WatchShelf({ recent }: { recent: RecentItem[] }) {
    </div>
 
    {modal.target && (
-    <MediaModal isOpen={modal.isOpen} id={modal.target.id} type={modal.target.type} onClose={modal.close} />
+    <MediaModal isOpen={modal.isOpen} id={modal.target.id} type={modal.target.type} onClose={modal.close} sequence={sequence} onNavigate={modal.show} />
    )}
   </section>
  );

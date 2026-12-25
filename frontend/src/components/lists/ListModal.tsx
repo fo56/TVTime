@@ -18,7 +18,8 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ListDetail, ListItem, itemMedia, useLists } from '@/hooks/useLists';
+import { ListDetail, ListItem, itemMedia, itemTitleRefs, useLists } from '@/hooks/useLists';
+import { TitleRef } from '@/types/media';
 import { MediaCard } from '@/components/media/MediaCard';
 import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
 import { Dialog } from '@/components/ui/Dialog';
@@ -77,7 +78,8 @@ interface ListModalProps {
  list: ListDetail;
  isOpen: boolean;
  onClose: () => void;
- onItemClick: (id: number, type: 'show' | 'movie') => void;
+ /** `sequence`: the list's titles, for the details view's back / forward arrows. */
+ onItemClick: (id: number, type: 'show' | 'movie', sequence: TitleRef[]) => void;
  onMatch: (item: ListItem, list: ListDetail) => void;
  onRename: (list: ListDetail) => void;
  onDelete: (list: ListDetail) => void;
@@ -116,7 +118,7 @@ export function ListModal({ list, isOpen, onClose, onItemClick, onMatch, onRenam
 
  const openItem = (item: ListItem) => {
   const media = itemMedia(item);
-  if (media && !media.is_removed) onItemClick(media.id, item.item_type);
+  if (media && !media.is_removed) onItemClick(media.id, item.item_type, itemTitleRefs(items ?? []));
   else onMatch(item, list);
  };
 

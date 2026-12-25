@@ -2,12 +2,13 @@
  * The Shows and Movies pages: status tabs, genre / language / country / sort
  * pickers, the badge legend and the poster grid (loaded 50 at
  * a time as you scroll). The open title lives in the URL (?open=123), so
- * Back closes it, on phones too.
+ * Back closes it, on phones too. The details view's arrows step through the
+ * grid as filtered and sorted (replacing ?open, so Back still closes).
  * Data and filter rules come from useLibrary; this file is layout only.
  */
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowUpDown, CheckCircle2, Circle, Globe, Heart, Languages, LayoutGrid, MinusCircle, PlayCircle, Repeat, Tag } from 'lucide-react';
 import { MediaCard } from '@/components/media/MediaCard';
@@ -17,7 +18,7 @@ import { PosterGridSkeleton } from '@/components/skeletons/Skeletons';
 import Dropdown from '@/components/ui/Dropdown';
 import FitRow from '@/components/ui/FitRow';
 import { LibraryKind, useLibrary } from '@/hooks/useLibrary';
-import { Show } from '@/types/media';
+import { Show, TitleRef } from '@/types/media';
 import { SORT_OPTIONS } from '@/utils/labels';
 
 const PAGE_SIZE = 50;
@@ -37,6 +38,16 @@ function openInUrl(id: number) {
  const params = new URLSearchParams(window.location.search);
  params.set('open', String(id));
  window.history.pushState({ tvtimeModal: true }, '', `?${params.toString()}`);
+}
+
+/** Steps to another title in place: replaces ?open, so Back still closes the view. */
+function switchInUrl(id: number) {
+ const params = new URLSearchParams(window.location.search);
+ params.set('open', String(id));
+ // A fresh state object: Next leaves alone (doesn't sync useSearchParams for)
+ // a state that carries its own keys. tvtimeModal is kept so close steps Back.
+ const tvtimeModal = Boolean((window.history.state as { tvtimeModal?: boolean } | null)?.tvtimeModal);
+ window.history.replaceState({ tvtimeModal }, '', `?${params.toString()}`);
 }
 
 /** Closes the title: steps Back if we opened it, otherwise just drops the param. */
@@ -77,6 +88,9 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
   observer.observe(el);
   return () => observer.disconnect();
  }, [lib.loading]);
+
+ // What the details view's arrows step through: the whole filtered grid, not just the loaded part
+ const sequence = useMemo<TitleRef[]>(() => lib.filtered.map(item => ({ id: item.id, type: kind, title: item.title })), [lib.filtered, kind]);
 
  const noun = kind === 'show' ? 'shows' : 'movies';
  const count = lib.filtered.length;
@@ -154,6 +168,7 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
          is_watched={kind === 'movie' ? 'is_watched' in item && item.is_watched : undefined}
          watched_count={item.watched_count}
          type={kind}
+         has_review={item.has_review}
          onClick={() => openInUrl(item.id)}
         />
        ))}
@@ -164,7 +179,7 @@ export default function LibraryPage({ kind }: { kind: LibraryKind }) {
    </section>
 
    {lastOpenId !== null && (
-    <MediaModal isOpen={openId !== null} onClose={closeInUrl} type={kind} id={lastOpenId} />
+    <MediaModal isOpen={openId !== null} onClose={closeInUrl} type={kind} id={lastOpenId} sequence={sequence} onNavigate={t => switchInUrl(t.id)} />
    )}
   </main>
  );

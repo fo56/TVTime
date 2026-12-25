@@ -26,7 +26,8 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 
 - imports shows/episodes/movies from a tvtime gdpr export (zip) or json backup, matches to tmdb for posters/overview/genres
 - watch history is an append-only log — rewatch something 6 times, all 6 timestamps exist, nothing gets collapsed into a boolean
-- rate episodes and movies (1-5), write reviews, both saved separately from watch status
+- rate episodes and movies (1-5), write reviews, both saved separately from watch status. reviewed posters get a folded corner
+- ‹ › arrows (or ← →) in a title's details step through the grid or list you opened it from
 - show status (watching / up to date / stopped / not started) auto-updates as you watch, or stop / resume a show yourself
 - "next up" on every show: jumps to the next episode, and "up to here" marks everything before an episode watched in one go. unaired episodes show their air date instead
 - custom lists carried over from tvtime, including things you added to a list but never tracked in your library (match them to a real title from the list, one click). rename, delete, reorder, remove with undo

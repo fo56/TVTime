@@ -1444,6 +1444,29 @@ img.template-card-img.is-loaded {
   transform: scale(1.08);
 }
 
+/* Review dogear (MediaCard): the poster's bottom-right corner folded over.
+   The lower half shows the canvas, as if the corner were turned up; the upper
+   half is the flap, casting a small shadow onto the poster. */
+.card-dogear {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  width: var(--dogear-size);
+  height: var(--dogear-size);
+  background: linear-gradient(to top left, var(--colors-canvas) 50%, var(--dogear-flap) 50%);
+  border-top-left-radius: var(--rounded-xs);
+  filter: drop-shadow(-1px -1px 1.5px var(--dogear-shadow));
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .card-dogear {
+    width: var(--dogear-size-narrow);
+    height: var(--dogear-size-narrow);
+  }
+}
+
 /* PosterTile is a real <button>: drop the browser's button look */
 button.template-card {
   border: none;
@@ -1920,6 +1943,75 @@ button.template-card {
 
 .modal-close:active {
   transform: scale(0.92);
+}
+
+/* Back / forward arrows in the details view (MediaModal `sequence`). Beside
+   the close button on wide screens; on narrower ones the details stack, so
+   they sit top left, on the close button's row, and the heading moves down. */
+.modal-title-nav {
+  position: absolute;
+  z-index: 2;
+  top: var(--spacing-md);
+  right: calc(var(--spacing-md) + var(--title-nav-button) + var(--spacing-sm));
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.modal-nav-button {
+  width: var(--title-nav-button);
+  height: var(--title-nav-button);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--rounded-full);
+  background: var(--colors-surface-soft);
+  color: var(--colors-ink);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+}
+
+.modal-nav-button:hover {
+  background-color: var(--colors-hairline);
+}
+
+.modal-nav-button:active {
+  transform: scale(0.92);
+}
+
+.modal-nav-button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Clear of close + both arrows */
+.has-title-nav .details-heading {
+  padding-right: calc(3 * var(--title-nav-button) + 2 * var(--spacing-sm) + var(--spacing-md));
+}
+
+@media (max-width: 1023px) {
+  .modal-title-nav {
+    right: auto;
+    left: var(--spacing-md);
+  }
+  .has-title-nav .details-heading {
+    padding-right: 0;
+  }
+  .has-title-nav .modal-details-top,
+  .has-title-nav .removed-view,
+  .has-title-nav .modal-message {
+    padding-top: calc(var(--spacing-md) + var(--title-nav-button) + var(--spacing-md));
+  }
+}
+
+/* The next title is loading: the current one stays, dimmed, so nothing jumps */
+.modal-card.is-switching .modal-poster-col,
+.modal-card.is-switching .modal-column-details,
+.modal-card.is-switching .modal-column-seasons {
+  opacity: 0.5;
+  /* Delayed, so a quick load swaps without a flash */
+  transition: opacity var(--duration-base) var(--ease-out) var(--duration-fast);
 }
 
 .btn-icon-circular {

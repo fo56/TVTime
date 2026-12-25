@@ -1,6 +1,7 @@
 /**
- * One poster in a grid (Shows, Movies, lists): poster, status badges, title
- * and a year · genre line. Purely presentational: the parent passes what a
+ * One poster in a grid (Shows, Movies, lists): poster, status badges, a
+ * folded corner (dogear) when you've written a review, title and a
+ * year · genre line. Purely presentational: the parent passes what a
  * click does. Doesn't decide status; it shows what the API says.
  */
 import React from 'react';
@@ -22,9 +23,11 @@ interface MediaCardProps {
  is_watched?: boolean;
  watched_count?: number;
  type?: 'movie' | 'show';
+ /** You've written a review: the poster gets a folded bottom-right corner. */
+ has_review?: boolean;
 }
 
-export function MediaCard({ title, poster_path, genres, year, onClick, onAddClick, addLabel, is_favorite, status, is_watched, watched_count, type }: MediaCardProps) {
+export function MediaCard({ title, poster_path, genres, year, onClick, onAddClick, addLabel, is_favorite, status, is_watched, watched_count, type, has_review }: MediaCardProps) {
  const badge = badgeFor({ type, status, isWatched: is_watched, watchedCount: watched_count });
  // Only facts we have: a card with no genre (not synced yet) shows just the year
  const meta = [year, genres?.[0]].filter(Boolean).join(' · ');
@@ -36,7 +39,7 @@ export function MediaCard({ title, poster_path, genres, year, onClick, onAddClic
    onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}
    role="button"
    tabIndex={0}
-   aria-label={title}
+   aria-label={has_review ? `${title}, reviewed` : title}
   >
    <div className="poster-frame">
     <Poster path={poster_path} title={title} />
@@ -48,6 +51,8 @@ export function MediaCard({ title, poster_path, genres, year, onClick, onAddClic
     {badge && (
      <div className="card-badge card-badge-right"><StatusBadge kind={badge} type={type} watchedCount={watched_count} /></div>
     )}
+
+    {has_review && <span className="card-dogear" title="You reviewed this" aria-hidden="true" />}
 
     {onAddClick && (
      <button

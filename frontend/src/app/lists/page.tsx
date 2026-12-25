@@ -23,6 +23,7 @@ import { MediaModal } from '@/components/media/MediaModal';
 import { PosterCardSkeleton, SkeletonBlock } from '@/components/skeletons/Skeletons';
 import { useModalTarget } from '@/hooks/useModalTarget';
 import { confirmAction } from '@/components/ui/ConfirmDialog';
+import { TitleRef } from '@/types/media';
 
 function SortableListRow({ list }: { list: ListDetail }) {
  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: list.id.toString() });
@@ -44,7 +45,7 @@ export default function ListsPage() {
  const { lists, setLists, loading, error, createList, updateList, deleteList, reorderLists, matchListItem } = useLists();
 
  const listModal = useModalTarget<number>();
- const mediaModal = useModalTarget<{ id: number; type: 'show' | 'movie' }>();
+ const mediaModal = useModalTarget<TitleRef & { sequence: TitleRef[] }>();
  const form = useModalTarget<ListDetail | null>();
  const match = useModalTarget<MatchTarget>();
  const [isReorderMode, setIsReorderMode] = useState(false);
@@ -147,7 +148,7 @@ export default function ListsPage() {
          </button>
         </div>
         {list.description && <p className="t-body-sm list-description">{list.description}</p>}
-        <ListRow list={list} onItemClick={(id, type) => mediaModal.show({ id, type })} onViewAll={l => listModal.show(l.id)} onMatch={openMatch} />
+        <ListRow list={list} onItemClick={(id, type, sequence) => mediaModal.show({ id, type, sequence })} onViewAll={l => listModal.show(l.id)} onMatch={openMatch} />
        </section>
       ))}
      </div>
@@ -160,7 +161,7 @@ export default function ListsPage() {
      isOpen={listModal.isOpen}
      list={openList}
      onClose={listModal.close}
-     onItemClick={(id, type) => mediaModal.show({ id, type })}
+     onItemClick={(id, type, sequence) => mediaModal.show({ id, type, sequence })}
      onMatch={openMatch}
      onRename={l => form.show(l)}
      onDelete={confirmDelete}
@@ -168,7 +169,14 @@ export default function ListsPage() {
    )}
 
    {mediaModal.target && (
-    <MediaModal isOpen={mediaModal.isOpen} id={mediaModal.target.id} type={mediaModal.target.type} onClose={mediaModal.close} />
+    <MediaModal
+     isOpen={mediaModal.isOpen}
+     id={mediaModal.target.id}
+     type={mediaModal.target.type}
+     onClose={mediaModal.close}
+     sequence={mediaModal.target.sequence}
+     onNavigate={t => mediaModal.show({ ...t, sequence: mediaModal.target?.sequence ?? [] })}
+    />
    )}
 
    <ListFormDialog
