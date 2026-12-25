@@ -54,7 +54,7 @@ click any poster. you get:
 - **overview** from tmdb, with a link to the tmdb page
 - **review** — write whatever you want. it's saved separately from your rating.
 - for shows, the **seasons** (next section).
-- **‹ ›** arrows at the top step to the previous or next title in whatever you opened it from (the filtered shows or movies grid, a list, the dashboard reel, the recap wall). the ← → keys do the same. half-written review? it asks before moving on.
+- **‹ ›** arrows either side of the popup (under it on a phone) step to the previous or next title in whatever you opened it from (the filtered shows or movies grid, a list, the dashboard reel, the recap wall). the ← → keys do the same. half-written review? it asks before moving on.
 
 posters you've written a review for get a little folded corner (a dogear) bottom right, in the shows and movies grids and in lists.
 

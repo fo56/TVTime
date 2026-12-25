@@ -108,8 +108,8 @@
   --dogear-size-narrow: 16px;
   --dogear-flap: var(--accent-yellow);
   --dogear-shadow: rgba(0, 0, 0, 0.35);
-  /* Back / forward arrows in the details view */
-  --title-nav-button: 32px;
+  /* Back / forward arrows beside the details view */
+  --title-nav-button: 44px;
 
   /* Glass: translucent surfaces with a soft light edge and sheen */
   --glass-bg: rgba(255, 255, 255, 0.84);

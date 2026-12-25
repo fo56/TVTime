@@ -83,7 +83,7 @@ export function MediaModal({ isOpen, onClose, type, id, sequence, onNavigate }: 
  /** Steps to `to`, asking first if a half-written review would be lost. */
  const go = useCallback(async (to: TitleRef) => {
   if (!onNavigate) return;
-  const unsaved = navRef.current?.closest('.modal-card')?.querySelector('[data-unsaved="true"]');
+  const unsaved = navRef.current?.closest('.overlay-scrim')?.querySelector('[data-unsaved="true"]');
   if (unsaved && !(await confirmAction({ title: 'Discard your review changes?', confirmLabel: 'Discard', tone: 'danger', cancelLabel: 'Keep editing' }))) return;
   onNavigate(to);
  }, [onNavigate]);
@@ -98,7 +98,7 @@ export function MediaModal({ isOpen, onClose, type, id, sequence, onNavigate }: 
    const target = e.target instanceof HTMLElement ? e.target : null;
    if (target && target !== document.body) {
     if (target.closest(KEEP_ARROWS)) return;
-    if (!target.closest('.modal-card')?.querySelector('[data-title-nav]')) return;
+    if (!target.closest('.overlay-scrim')?.querySelector('[data-title-nav]')) return;
    }
    const to = e.key === 'ArrowLeft' ? prev : next;
    if (!to) return;
@@ -171,19 +171,21 @@ export function MediaModal({ isOpen, onClose, type, id, sequence, onNavigate }: 
    labelledBy={ready ? titleId : undefined}
    label="Title details"
    className={`hide-scrollbar ${layout}${showNav ? ' has-title-nav' : ''}${switching ? ' is-switching' : ''}`}
-  >
-   <button type="button" className="modal-close" onClick={onClose} aria-label="Close">&times;</button>
-   {showNav && (
-    // aria-disabled rather than disabled: a disabled button drops focus out of the dialog
+   scrimClassName={showNav ? 'has-title-nav' : ''}
+   outside={showNav && (
+    // On the scrim, either side of the card. aria-disabled rather than
+    // disabled: a disabled button drops focus out of the dialog
     <div ref={navRef} className="modal-title-nav" data-title-nav role="group" aria-label="Step through titles">
-     <button type="button" className="modal-nav-button" aria-disabled={!prev} onClick={() => prev && void go(prev)} aria-label={navLabel('Previous', prev)} title={navLabel('Previous', prev)}>
-      <ChevronLeft size={18} aria-hidden="true" />
+     <button type="button" className="modal-nav-button modal-nav-prev" aria-disabled={!prev} onClick={() => prev && void go(prev)} aria-label={navLabel('Previous', prev)} title={navLabel('Previous', prev)}>
+      <ChevronLeft size={22} aria-hidden="true" />
      </button>
-     <button type="button" className="modal-nav-button" aria-disabled={!next} onClick={() => next && void go(next)} aria-label={navLabel('Next', next)} title={navLabel('Next', next)}>
-      <ChevronRight size={18} aria-hidden="true" />
+     <button type="button" className="modal-nav-button modal-nav-next" aria-disabled={!next} onClick={() => next && void go(next)} aria-label={navLabel('Next', next)} title={navLabel('Next', next)}>
+      <ChevronRight size={22} aria-hidden="true" />
      </button>
     </div>
    )}
+  >
+   <button type="button" className="modal-close" onClick={onClose} aria-label="Close">&times;</button>
 
    {load.status === 'loading' ? (
     <ModalSkeleton />

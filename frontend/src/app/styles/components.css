@@ -1945,34 +1945,53 @@ button.template-card {
   transform: scale(0.92);
 }
 
-/* Back / forward arrows in the details view (MediaModal `sequence`). Beside
-   the close button on wide screens; on narrower ones the details stack, so
-   they sit top left, on the close button's row, and the heading moves down. */
+/* Back / forward arrows in the details view (MediaModal `sequence`). They
+   sit on the scrim, outside the card: either side of it from 600px up (the
+   scrim is a flex row: prev, card, next), and under it on phones, prev left
+   and next right, so they never cover the card. They float, so they get the
+   glass surface and a shadow. */
+.overlay-scrim.has-title-nav {
+  gap: var(--spacing-md);
+}
+
+.overlay-scrim.has-title-nav > .modal-card {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .modal-title-nav {
-  position: absolute;
-  z-index: 2;
-  top: var(--spacing-md);
-  right: calc(var(--spacing-md) + var(--title-nav-button) + var(--spacing-sm));
-  display: flex;
-  gap: var(--spacing-xs);
+  display: contents;
 }
 
 .modal-nav-button {
+  flex: none;
   width: var(--title-nav-button);
   height: var(--title-nav-button);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
+  border: 1px solid var(--glass-border);
   border-radius: var(--rounded-full);
-  background: var(--colors-surface-soft);
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-md);
   color: var(--colors-ink);
   cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+  animation: modalFadeIn var(--duration-base) var(--ease-out) backwards;
+}
+
+.modal-nav-prev {
+  order: -1;
+}
+
+.modal-nav-next {
+  order: 1;
 }
 
 .modal-nav-button:hover {
-  background-color: var(--colors-hairline);
+  transform: scale(1.06);
 }
 
 .modal-nav-button:active {
@@ -1980,28 +1999,33 @@ button.template-card {
 }
 
 .modal-nav-button[aria-disabled='true'] {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: default;
   pointer-events: none;
 }
 
-/* Clear of close + both arrows */
-.has-title-nav .details-heading {
-  padding-right: calc(3 * var(--title-nav-button) + 2 * var(--spacing-sm) + var(--spacing-md));
-}
-
-@media (max-width: 1023px) {
-  .modal-title-nav {
-    right: auto;
-    left: var(--spacing-md);
+@media (max-width: 599px) {
+  .overlay-scrim.has-title-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
-  .has-title-nav .details-heading {
-    padding-right: 0;
+  .overlay-scrim.has-title-nav > .modal-card {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-height: 100%;
+    align-self: center;
   }
-  .has-title-nav .modal-details-top,
-  .has-title-nav .removed-view,
-  .has-title-nav .modal-message {
-    padding-top: calc(var(--spacing-md) + var(--title-nav-button) + var(--spacing-md));
+  .modal-nav-prev {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+  }
+  .modal-nav-next {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
   }
 }
 
