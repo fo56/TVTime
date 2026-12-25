@@ -593,6 +593,7 @@ The root layout provides:
 - **Top navigation bar** with: Logo link, SearchBar (center), nav links (Movies, Shows, Lists), ThemeToggle, SettingsDropdown
 - **Theme initialization script** — A blocking `<script>` runs before paint to read `localStorage.theme` or `prefers-color-scheme` and set `data-theme` attribute. This prevents flash-of-wrong-theme (FOWT).
 - **Toast provider** — `react-hot-toast` `<Toaster>` positioned at bottom-center, styled with CSS variables
+- **Fonts** — Inter and JetBrains Mono come from `next/font/google`: downloaded at build time (so `npm run build` / the docker build need network once) and served by the app itself, with Inter preloaded. They set `--font-inter` / `--font-jetbrains-mono` on `<html>`, which `--font-sans` / `--font-mono` in `variables.css` use. NOTE: don't go back to a Google Fonts `@import` in CSS: it's a render-blocking request to another host and delayed the first paint by ~130–250ms in measurements.
 
 ### 6.2 Dashboard (Home Page)
 

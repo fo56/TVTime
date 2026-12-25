@@ -57,7 +57,8 @@ the red for error text: `#c24d4d` in light, the red pastel `#f6b8b8` in dark.
 ## Typography
 
 - **Inter** (`--font-sans`) for all UI text. **JetBrains Mono** (`--font-mono`)
-  only for eyebrow labels (`.t-eyebrow`). Both load from Google Fonts in `globals.css`.
+  only for eyebrow labels (`.t-eyebrow`). Both are self-hosted through `next/font` in
+  `app/layout.tsx` (no request to Google Fonts at runtime).
 - Headings are large and light (weight 300 to 400) rather than bold.
 - Most sizes have a matching class in `typography.css` (`.t-hero`,
   `.t-display-xl`, `.t-headline`, `.t-eyebrow` and so on). Use the class.
