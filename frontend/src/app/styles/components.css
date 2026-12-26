@@ -965,7 +965,6 @@
   line-height: 1.15;
 }
 
-.time-spent-detail,
 .time-spent-note {
   margin: 0 0 var(--spacing-md);
 }
@@ -1759,7 +1758,6 @@ button.template-card {
 
 /* Glass surface: translucent fill, blur of what's behind, a bright top edge and a
    faint diagonal sheen. Used by every popover, the modals and the nav sheet. */
-.glass,
 .popover {
   background: var(--glass-sheen), var(--glass-bg);
   backdrop-filter: var(--glass-blur);
@@ -2139,15 +2137,6 @@ button.template-card {
 .panel-row + .panel-row,
 .panel-divided {
   border-top: 1px solid var(--glass-border);
-}
-
-.panel-row-button {
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.panel-row-button:hover {
-  background-color: color-mix(in srgb, var(--colors-surface-soft) 70%, transparent);
 }
 
 textarea.panel {
@@ -2630,12 +2619,6 @@ button.rating-star:active {
   padding: var(--spacing-sm) var(--spacing-md);
   font-size: var(--typography-body-sm);
   color: var(--colors-text-muted);
-}
-
-.menu-separator {
-  height: 1px;
-  margin: var(--spacing-xs) 0;
-  background-color: var(--colors-hairline);
 }
 
 /* Trigger chevron turns when its menu is open */
