@@ -43,7 +43,7 @@ export default function SettingsDropdown() {
   if (choice === 'replace') {
    const sure = await confirmAction({
     title: 'Delete your whole library?',
-    message: 'Every show, movie, list, rating and watch is deleted before the import. This can’t be undone. Export first if you might want it back.',
+    message: 'Every show, movie, list, rating and watch is deleted before the import. Reviews and genres are kept for titles the file brings back, if the file has none of its own. This can’t be undone. Export first if you might want it back.',
     confirmLabel: 'Delete and import',
     tone: 'danger',
    });
