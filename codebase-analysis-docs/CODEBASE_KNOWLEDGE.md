@@ -4,7 +4,7 @@
 |---|---|
 | **Commit** | `8d7ab487855daeba5569154eb23ee82f8f8a1117` (branch `claude/project-thread-9nruvp`: the backup, sync and watch fixes on top of `7acc6c7`, main as of PR #16) |
 | **Branch** | `claude/project-thread-9nruvp` (6 fix commits ahead of `main` at `7acc6c7`; this doc lands in the commit after them, code unchanged) |
-| **Working tree** | clean; this doc and `assets/` committed on the branch |
+| **Working tree** | clean; this doc and `assets/` committed on the branch. Line references were re-mapped after the dead-code removal (`bafcf64`), so they match the branch head, not the commit above. |
 | **Written** | 2026-12-26 (full pass at `7acc6c7`, updated the same day for the fixes) |
 | **Test run** | `scripts/check.sh` (all parts) ✅ against a throwaway Postgres 16 in a cloud container, not the live db. API exercised with curl on that db: season watch / rewatch, export, Replace with a new and an old-style backup, restore into an empty db then new rows, bad status, sync with TMDB unreachable. Genre fix checked with a mocked TMDB. ⏭️ Real TMDB calls and posters not tested (TMDB unreachable from there). |
 
