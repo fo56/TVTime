@@ -416,7 +416,10 @@ def toggle_episode_watched(db: Session, episode_id: int, action: str = None):
             else:
                 new_state = True
                 
-            if new_state:
+            if new_state and action == "watch" and episode.is_watched:
+                # Already watched: "watch" is a no-op, only "rewatch" logs another
+                pass
+            elif new_state:
                 episode.is_watched = True
                 episode.watched_count += 1
                 episode.last_watched_at = now
@@ -444,19 +447,50 @@ def toggle_episode_watched(db: Session, episode_id: int, action: str = None):
         db.rollback()
         raise e
 
+def _season_watch_targets(episodes: List[models.Episode], today: date) -> List[models.Episode]:
+    """
+    The episodes a season-wide watch or rewatch acts on: the aired ones (no
+    air date counts as aired, same as is_aired in get_show_detail). A season
+    with nothing aired yet falls back to every episode, because the only way
+    to reach that is the person asking for it explicitly.
+    """
+    aired = [ep for ep in episodes if ep.air_date is None or ep.air_date <= today]
+    return aired or list(episodes)
+
+
 def toggle_season_watched(db: Session, show_id: int, season_id: int, action: str = None):
+    """
+    Season-wide watch actions. Writes one watch-log row per episode it marks
+    (the log is the source of truth; is_watched / watched_count are caches).
+
+    - "watch": marks the aired episodes that aren't watched yet. Episodes
+      already watched get no extra log row, so this never adds rewatches.
+    - "rewatch": logs one more watch of every aired episode.
+    - "unwatch": deletes every watch of every episode in the season.
+    - None (legacy toggle): "unwatch" when every aired episode is watched,
+      else "watch".
+
+    Commits inside. Returns {"status", "is_watched", "show_status",
+    "episode_ids"} (episode_ids: the episodes whose state changed), None when
+    the season isn't part of this show, or {"error"} when it has no episodes.
+    """
     season = db.query(models.Season).filter_by(id=season_id, show_id=show_id).first()
     if not season:
         return None
-        
+
     episodes = db.query(models.Episode).filter_by(season_id=season_id).all()
     if not episodes:
         return {"error": "No episodes in season"}
-    
+
+    targets = _season_watch_targets(episodes, date.today())
+    if action is None:
+        action = "unwatch" if all(ep.is_watched for ep in targets) else "watch"
+
     try:
         now = datetime.now(timezone.utc)
-        
+
         if action == "unwatch":
+            changed = episodes
             db.query(models.EpisodeWatchLog).filter(
                 models.EpisodeWatchLog.episode_id.in_([e.id for e in episodes])
             ).delete(synchronize_session=False)
@@ -466,39 +500,29 @@ def toggle_season_watched(db: Session, show_id: int, season_id: int, action: str
                 ep.last_watched_at = None
             is_watched_result = False
         else:
-            if action is None:
-                all_watched = all(ep.is_watched for ep in episodes)
-                new_state = not all_watched
-            else:
-                new_state = True
-                
-            is_watched_result = new_state
-            
-            if new_state:
-                for ep in episodes:
-                    ep.is_watched = True
-                    ep.watched_count += 1
-                    ep.last_watched_at = now
-                    log = models.EpisodeWatchLog(
-                        episode_id=ep.id,
-                        watched_at=now,
-                        source='app',
-                        is_rewatch=(ep.watched_count > 1)
-                    )
-                    db.add(log)
-            else:
-                db.query(models.EpisodeWatchLog).filter(
-                    models.EpisodeWatchLog.episode_id.in_([e.id for e in episodes])
-                ).delete(synchronize_session=False)
-                for ep in episodes:
-                    ep.is_watched = False
-                    ep.watched_count = 0
-                    ep.last_watched_at = None
-                    
+            # "watch" skips what's already watched; "rewatch" logs them all again
+            changed = targets if action == "rewatch" else [ep for ep in targets if not ep.is_watched]
+            for ep in changed:
+                ep.is_watched = True
+                ep.watched_count += 1
+                ep.last_watched_at = now
+                db.add(models.EpisodeWatchLog(
+                    episode_id=ep.id,
+                    watched_at=now,
+                    source='app',
+                    is_rewatch=(ep.watched_count > 1)
+                ))
+            is_watched_result = True
+
         db.commit()
         _update_show_status(show_id, db)
         show = db.query(models.Show).filter_by(id=show_id).first()
-        return {"status": "success", "is_watched": is_watched_result, "show_status": show.status if show else None}
+        return {
+            "status": "success",
+            "is_watched": is_watched_result,
+            "show_status": show.status if show else None,
+            "episode_ids": [ep.id for ep in changed],
+        }
     except SQLAlchemyError as e:
         db.rollback()
         raise e
@@ -542,7 +566,19 @@ def restore_show(db: Session, show_id: int):
         db.rollback()
         raise e
 
+# The values chk_show_status allows; anything else would fail the db constraint
+SHOW_STATUSES = ('up_to_date', 'continuing', 'stopped', 'not_started_yet')
+
+
 def set_show_status(db: Session, show_id: int, status: str):
+    """
+    Sets a show's status. 'continuing' is re-derived from its watches right
+    away (so it may land on up_to_date). Commits inside. Returns
+    {"status", "show_status"}, None when the show doesn't exist; raises
+    ValueError for a status outside SHOW_STATUSES (the router answers 400).
+    """
+    if status not in SHOW_STATUSES:
+        raise ValueError(f"Unknown status '{status}'. Use one of: {', '.join(SHOW_STATUSES)}")
     show = db.query(models.Show).filter(models.Show.id == show_id).first()
     if not show:
         return None
