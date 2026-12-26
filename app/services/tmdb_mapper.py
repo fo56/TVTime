@@ -1,3 +1,8 @@
+"""
+Maps TMDB API payloads onto our ORM rows: show/movie metadata, genres,
+seasons and episodes. Does no HTTP (see tmdb_client.py) and doesn't decide
+what to sync (see tmdb_sync.py). Some helpers commit (get_or_create_*).
+"""
 from datetime import datetime
 from app.db import models
 
@@ -9,6 +14,32 @@ def get_or_create_genre(db, genre_name):
         db.commit()
     return genre
 
+
+def _genre_names(data, genre_map):
+    """
+    Genre names for a TMDB detail payload. The detail response carries
+    {id, name} pairs itself; the separate genre list (genre_map, id -> name)
+    is only a fallback for entries without a name.
+    """
+    names = []
+    for g in data.get("genres") or []:
+        name = g.get("name") or (genre_map or {}).get(g.get("id"))
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _apply_genres(item, data, genre_map, db):
+    """
+    Replaces item.genres with the genres in `data`, but only when the payload
+    names at least one. TMDB sometimes answers without genres, and the genre
+    list can fail to load; neither should wipe genres the title already has.
+    """
+    names = _genre_names(data, genre_map)
+    if not names:
+        return
+    item.genres = [get_or_create_genre(db, name) for name in names]
+
 def map_show_metadata(show, data, tv_genres, db):
     show.poster_path = data.get("poster_path", show.poster_path)
     show.overview = data.get("overview", show.overview)
@@ -18,12 +49,7 @@ def map_show_metadata(show, data, tv_genres, db):
     if ext_ids.get("imdb_id"):
         show.imdb_id = ext_ids.get("imdb_id")
     
-    g_ids = [g["id"] for g in data.get("genres", [])]
-    names = [tv_genres.get(gid) for gid in g_ids if tv_genres.get(gid)]
-    
-    show.genres = []
-    for name in names:
-        show.genres.append(get_or_create_genre(db, name))
+    _apply_genres(show, data, tv_genres, db)
     
     first_air_date = data.get("first_air_date")
     if first_air_date:
@@ -42,12 +68,7 @@ def map_movie_metadata(movie, data, movie_genres, db):
     if data.get("imdb_id"):
         movie.imdb_id = data.get("imdb_id")
     
-    g_ids = [g["id"] for g in data.get("genres", [])]
-    names = [movie_genres.get(gid) for gid in g_ids if movie_genres.get(gid)]
-    
-    movie.genres = []
-    for name in names:
-        movie.genres.append(get_or_create_genre(db, name))
+    _apply_genres(movie, data, movie_genres, db)
     
     release_date = data.get("release_date")
     if release_date:
