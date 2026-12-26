@@ -72,6 +72,7 @@ everything lives in `.env` at the repo root, except the dev frontend which reads
 | `API_INTERNAL_URL` | next server | set by docker only, so server components reach the api as `http://api:8000` |
 | `DATABASE_HOST` / `DATABASE_PORT` | api | set by docker only, swaps the host in `DATABASE_URL` for `db` |
 | `POSTGRES_USER` / `_PASSWORD` / `_DB` | docker db | only read the **first** time the db volume is created |
+| `TVTIME_WEB_PORT` / `_API_PORT` / `_DB_PORT` | docker compose | host ports for web / api / db (default 3000 / 8000 / 5432). the launchers move them when taken and rewrite `FRONTEND_URL`, `NEXT_PUBLIC_API_URL` and `DATABASE_URL` to match |
 
 add a new var? add it to `.env.example` with a comment in the same commit.
 

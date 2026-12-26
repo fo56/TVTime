@@ -66,7 +66,7 @@ TVTime is a single-user, self-hosted TV and movie tracker: a FastAPI + SQLAlchem
 | Layer | What | Evidence |
 |---|---|---|
 | API | Python 3.12, FastAPI, uvicorn, Pydantic | `Dockerfile:4`, `requirements.txt` |
-| DB | PostgreSQL 15 (alpine), SQLAlchemy ORM, psycopg2, Alembic | `docker-compose.yml:14`, `app/db/database.py:38-39` |
+| DB | PostgreSQL 15 (alpine), SQLAlchemy ORM, psycopg2, Alembic | `docker-compose.yml:16`, `app/db/database.py:38-39` |
 | HTTP to TMDB | `httpx` only (async client for sync, sync client for search) | `app/services/tmdb_client.py:27-51` |
 | Import parsing | stdlib `csv`, `zipfile`, `python-dateutil` | `app/services/import_service.py:249-257`, `:21-25` |
 | Frontend | Next.js 16.5.3, React 19.3.1, TypeScript 5, `output: "standalone"` | `frontend/package.json`, `frontend/next.config.ts` |
@@ -109,7 +109,7 @@ flowchart LR
 Source: `codebase-analysis-docs/assets/architecture.mmd`.
 
 - **Layering:** routers are thin and call services (`app/routers/shows.py:18-23` is typical). Exceptions that hold logic in the router: `stats.py` (all queries inline) and `lists.py` (whole feature). `export.py` now only picks the import path; backup logic is in `backup_service.py`.
-- **Two API URLs:** the browser uses `NEXT_PUBLIC_API_URL` (`frontend/src/utils/api.ts:13`, defaults to `http://localhost:8000/api`). The Next server uses `SERVER_API_URL` = `API_INTERNAL_URL || NEXT_PUBLIC_API_URL` (`frontend/src/utils/serverApiUrl.ts:14-15`), because inside docker "localhost" is the web container (`docker-compose.yml:82`).
+- **Two API URLs:** the browser uses `NEXT_PUBLIC_API_URL` (`frontend/src/utils/api.ts:13`, defaults to `http://localhost:8000/api`). The Next server uses `SERVER_API_URL` = `API_INTERNAL_URL || NEXT_PUBLIC_API_URL` (`frontend/src/utils/serverApiUrl.ts:14-15`), because inside docker "localhost" is the web container (`docker-compose.yml:84`).
 - **Background work** is FastAPI `BackgroundTasks` running after the response, each task opening its own `SessionLocal()` (`app/services/library_service.py:16-17`, `:69-70`). There's no queue, no worker, no scheduler.
 - **Frontend data refresh** is a window event: any mutation calls `notifyLibraryUpdated()` (`frontend/src/utils/api.ts:93-95`), and `useLibrary`, `useLists`, `useRecap`, `ListModal` and the dashboard's `WatchShelf` (`router.refresh()`, `components/dashboard/WatchShelf.tsx:35-37`) re-fetch.
 
@@ -131,7 +131,8 @@ Source: `codebase-analysis-docs/assets/architecture.mmd`.
 | `frontend/src/types/` | `media.ts`, `recap.ts`: TS mirrors of API shapes, kept by hand |
 | `docs/` | `development.md`, `design.md`, `user-guide.md`, `troubleshooting.md`, `notes.md` |
 | `scripts/check.sh` | The only check gate (CI runs it) |
-| `start.*`, `stop.*` | Launchers: start docker, `compose up --build`, open the browser; `start.sh:38-41` asks for the TMDB key on first run |
+| `start.*`, `stop.*` | Launchers: start docker, `compose up --build`, open the browser |
+| `scripts/launch-setup.sh` / `.ps1` | Launcher prep run by `start.sh` / `start.bat`: create `.env`, check `TMDB_API_KEY` against TMDB `/3/configuration` (200 ok, 401/404 bad and asks again, anything else carries on), move web/api/db to the next free port when another program holds it (a port tvtime's own container publishes counts as free) |
 | `previews/` | README screenshots |
 | `gdpr/`, `export/`, `app.db` | Local, untracked (`.gitignore:8-9`); not part of the code |
 
@@ -143,7 +144,7 @@ No generated code and no vendored code in the repo.
 |---|---|
 | API process | `uvicorn app.main:app` (`Dockerfile:21`, after `alembic upgrade head`) |
 | Routers | Registered at `app/main.py:33-41`; all under `/api`, library under `/api/library` |
-| Health | `GET /health` `app/main.py:46-52` (always HTTP 200; body `status` is `ok` or `error`, which the compose healthcheck reads, `docker-compose.yml:59`) |
+| Health | `GET /health` `app/main.py:46-52` (always HTTP 200; body `status` is `ok` or `error`, which the compose healthcheck reads, `docker-compose.yml:61`) |
 | Background tasks | `background_sync` `library_service.py:11-34`, `background_sync_all` `:58-110`, queued from `library.py:20`, `export.py:97`, `shows.py:128`, `movies.py:97`, `library_service.py:227,234,250,257` |
 | Migrations | `alembic/env.py:31-35`; head is `b8f2d6e41a07` |
 | Pages (file-based routing) | `frontend/src/app/page.tsx`, `shows/page.tsx`, `movies/page.tsx`, `lists/page.tsx`, `recap/page.tsx` |
@@ -273,7 +274,7 @@ Source: `codebase-analysis-docs/assets/add-title-sequence.mmd`.
 
 | Concern | How it's done | Where |
 |---|---|---|
-| Auth / permissions | None. Every route is open. Safety is the 127.0.0.1 port binding only | `docker-compose.yml:9-10,25,54,84` |
+| Auth / permissions | None. Every route is open. Safety is the 127.0.0.1 port binding only | `docker-compose.yml:9-13,27,56,86` |
 | CORS | One origin, `FRONTEND_URL` (default `http://localhost:3000`), credentials allowed | `app/main.py:25-31` |
 | Validation | Pydantic request bodies; ratings `0 ≤ r ≤ 5` (422 otherwise); `limit ≤ 5000`; recap year 1900-2999, month 1-12, `tz` ≤ 64 chars and checked against `pg_timezone_names` | `app/schemas.py:21-24`, `shows.py:41`, `recap.py:17-18`, `recap_service.py:60-74` |
 | Not validated | watch `action`, list `item_type`, `media_type`: free strings; bad values reach DB CHECK constraints (500) or fall through to defaults. Show `status` is checked in the service against `SHOW_STATUSES` (400) | `schemas.py:11-19`, `:168-179`, `shows_service.py:471-485` |
@@ -352,8 +353,9 @@ Auth to TMDB is the v3 key as a `?api_key=` query param (`tmdb_client.py:46`). N
 | `TMDB_API_KEY` | `app/services/tmdb_client.py:12` | TMDB v3 key | none; search reports TMDB unavailable, sync calls fail | for any TMDB feature |
 | `FRONTEND_URL` | `app/main.py:27` | The only CORS origin | `http://localhost:3000` | no |
 | `NEXT_PUBLIC_API_URL` | `frontend/src/utils/api.ts:13`, `serverApiUrl.ts:15`, `frontend/Dockerfile:17-18` | API base for the browser; inlined at build | `http://localhost:8000/api` in `api.ts`; none in `serverApiUrl.ts` | effectively yes for SSR outside docker |
-| `API_INTERNAL_URL` | `frontend/src/utils/serverApiUrl.ts:15` | API base for server components in docker | unset | docker only (`docker-compose.yml:82`) |
-| `POSTGRES_USER` / `_PASSWORD` / `_DB` | `docker-compose.yml:20-22,30` | Create the db volume (first run only) | `postgres` / `postgres` / `tvtime` | no |
+| `API_INTERNAL_URL` | `frontend/src/utils/serverApiUrl.ts:15` | API base for server components in docker | unset | docker only (`docker-compose.yml:84`) |
+| `POSTGRES_USER` / `_PASSWORD` / `_DB` | `docker-compose.yml:22-24,32` | Create the db volume (first run only) | `postgres` / `postgres` / `tvtime` | no |
+| `TVTIME_WEB_PORT` / `_API_PORT` / `_DB_PORT` | `docker-compose.yml:27,56,86` | Host side of each published port; `scripts/launch-setup.*` moves one when taken and rewrites `FRONTEND_URL`, `NEXT_PUBLIC_API_URL` or the `DATABASE_URL` port to match | `3000` / `8000` / `5432` | no |
 
 `.env` exists locally and is gitignored (`.gitignore:18-19`); only its key names were considered, no values were read. `.env.example` sets the same names as the table except `DATABASE_HOST`, `DATABASE_PORT` and `API_INTERNAL_URL`, which compose provides. No secrets are committed in tracked files.
 

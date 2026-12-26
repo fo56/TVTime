@@ -1,11 +1,10 @@
 @echo off
 REM One-click launcher for Windows: double-click this file.
-REM Starts docker desktop if needed, creates .env on first run, builds + starts
+REM Starts docker desktop if needed, prepares .env (scripts\launch-setup.ps1), builds + starts
 REM db/api/web via docker compose, then opens the app. Does NOT stop anything - see stop.bat.
 setlocal
 REM Always run from the repo root, wherever this was double-clicked from
 cd /d "%~dp0"
-set "APP_URL=http://localhost:3000"
 
 where docker >nul 2>&1
 if errorlevel 1 (
@@ -27,13 +26,17 @@ pause
 exit /b 1
 :docker_ready
 
-REM First run: create .env from the example and ask for the tmdb key
-if exist .env goto env_ready
-copy .env.example .env >nul
-set /p "TMDB_KEY=first run - paste your tmdb api key (https://www.themoviedb.org/settings/api): "
-REM Key is passed via an env var rather than pasted into the command, so odd characters can't break the quoting
-powershell -NoProfile -Command "(Get-Content .env) -replace '^TMDB_API_KEY=.*', ('TMDB_API_KEY=' + $env:TMDB_KEY) | Set-Content .env"
-:env_ready
+REM Create .env on first run, check the tmdb key (asks again if it's missing or
+REM wrong) and move to free ports if 3000 / 8000 / 5432 are taken.
+REM Bypass only applies to this one script, so a downloaded copy isn't blocked.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\launch-setup.ps1"
+if errorlevel 1 (
+  pause
+  exit /b 1
+)
+set "WEB_PORT=3000"
+for /f "usebackq tokens=1,* delims==" %%a in (".env") do if "%%a"=="TVTIME_WEB_PORT" set "WEB_PORT=%%b"
+set "APP_URL=http://localhost:%WEB_PORT%"
 
 echo starting tvtime - the first run builds the images, takes a few minutes...
 REM --build is cheap when nothing changed (layer cache) and picks up new code after a git pull

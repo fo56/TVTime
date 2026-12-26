@@ -40,7 +40,7 @@ it's baked into the frontend when the image is built. run the launcher again (it
 the library hasn't been synced with tmdb yet. after an import a sync starts by itself; settings shows how far along it is. otherwise hit "sync library" in settings. it's rate-limited on purpose, so a big library takes a few minutes.
 
 **search finds my library but nothing from tmdb, and sync does nothing**
-the tmdb key is missing or wrong. check `TMDB_API_KEY` in `.env`. it has to be the short **"API Key"** from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api), not the long "API Read Access Token". after fixing it restart the api (`docker compose restart api`, or restart uvicorn in dev).
+the tmdb key is missing or wrong. the easy fix: run the launcher again. it checks the key with tmdb and asks for a new one if it doesn't work. by hand: check `TMDB_API_KEY` in `.env`. it has to be the short **"API Key"** from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api), not the long "API Read Access Token". after fixing it recreate the api (`docker compose up -d api`; a plain `restart` keeps the old key), or restart uvicorn in dev.
 
 **some titles never get posters**
 tmdb couldn't match them, usually because the title in the import doesn't match tmdb's. when sync finishes it says how many titles failed. running "sync library" again retries them. a title that still won't match can be removed and added again from search.
@@ -57,7 +57,7 @@ postgres only reads `POSTGRES_USER` / `POSTGRES_PASSWORD` the **first** time it 
 there's no `.env` in the repo root. `cp .env.example .env` and fill it in (the launcher does this on first run).
 
 **port 5432, 8000 or 3000 is already in use**
-something else has the port: another postgres, or the docker app while you run dev mode. for dev mode, `docker compose stop api web` leaves just the db running. for a local postgres, stop it or change the left side of the port mapping in `docker-compose.yml` and the port in `DATABASE_URL`.
+something else has the port: another postgres, or the docker app while you run dev mode. the launchers handle this on their own: they move tvtime to the next free port, write it to `TVTIME_WEB_PORT` / `TVTIME_API_PORT` / `TVTIME_DB_PORT` in `.env` (plus `FRONTEND_URL`, `NEXT_PUBLIC_API_URL` and `DATABASE_URL` to match) and open the right address. if you installed tvtime as an app on `localhost:3000` and the app port moved, open the new address and install it again. running `docker compose up` by hand? set those ports in `.env` yourself. for dev mode, `docker compose stop api web` leaves just the db running.
 
 **`alembic check` fails / "target database is not up to date"**
 run `alembic upgrade head` first. if `check` still fails, `models.py` has changes with no migration; see [development.md](development.md#change-the-schema).
