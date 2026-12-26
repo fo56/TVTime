@@ -1,3 +1,8 @@
+"""
+GET /stats: the dashboard's library counts and watch times.
+Specials never count (see _counted_episodes). Doesn't build the recap
+(services/recap_service.py) or the recent reel (dashboard_service.py).
+"""
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -5,6 +10,21 @@ from app.db.database import get_db
 from app.db import models
 
 router = APIRouter(tags=["stats"])
+
+
+def _counted_episodes():
+    """
+    Filters every episode stat shares: the show is in the library, and the
+    episode isn't a special (season 0, a specials season, or flagged), the same
+    rule as show progress and the recap.
+    """
+    return (
+        models.Show.is_removed == False,
+        models.Season.is_specials == False,
+        models.Season.season_number != 0,
+        models.Episode.is_special == False,
+    )
+
 
 @router.get("/stats")
 def get_stats(db: Session = Depends(get_db)):
@@ -14,13 +34,13 @@ def get_stats(db: Session = Depends(get_db)):
     show_counts = {k: v for k, v in shows_status_counts}
     
     # Episodes
-    total_episodes = db.query(func.count(models.Episode.id)).join(models.Season, models.Episode.season_id == models.Season.id).join(models.Show, models.Season.show_id == models.Show.id).filter(models.Show.is_removed == False).scalar()
+    total_episodes = db.query(func.count(models.Episode.id)).join(models.Season, models.Episode.season_id == models.Season.id).join(models.Show, models.Season.show_id == models.Show.id).filter(*_counted_episodes()).scalar()
     watched_episodes = db.query(func.count(models.Episode.id)).join(
         models.Season, models.Episode.season_id == models.Season.id
     ).join(
         models.Show, models.Season.show_id == models.Show.id
     ).filter(
-        models.Show.is_removed == False,
+        *_counted_episodes(),
         models.Episode.is_watched == True
     ).scalar() or 0
     
@@ -29,7 +49,7 @@ def get_stats(db: Session = Depends(get_db)):
     ).join(
         models.Show, models.Season.show_id == models.Show.id
     ).filter(
-        models.Show.is_removed == False,
+        *_counted_episodes(),
         models.Episode.is_watched == True
     ).scalar() or 0
     
@@ -38,7 +58,7 @@ def get_stats(db: Session = Depends(get_db)):
     ).join(
         models.Show, models.Season.show_id == models.Show.id
     ).filter(
-        models.Show.is_removed == False,
+        *_counted_episodes(),
         models.Episode.watched_count > 1
     ).scalar() or 0
     
@@ -65,7 +85,7 @@ def get_stats(db: Session = Depends(get_db)):
     ).join(
         models.Show, models.Season.show_id == models.Show.id
     ).filter(
-        models.Show.is_removed == False,
+        *_counted_episodes(),
         models.Show.status != 'stopped',
         models.Episode.is_watched == False
     ).scalar() or 0
