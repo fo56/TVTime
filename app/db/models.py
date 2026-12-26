@@ -3,7 +3,7 @@ SQLAlchemy ORM models defining the 16-table normalized schema.
 Does not handle data validation for API payloads — see schemas.py.
 All cross-table relationships and constraints are defined here.
 """
-from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime, Date, ForeignKey, Numeric, Text, CheckConstraint, UniqueConstraint, Index
+from sqlalchemy import Column, Integer, BigInteger, Boolean, DateTime, Date, ForeignKey, Numeric, Text, CheckConstraint, UniqueConstraint, Index
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from .database import Base

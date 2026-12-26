@@ -7,7 +7,6 @@ from app.db.database import SessionLocal
 from app.schemas import SearchAddRequest
 from app.services.tmdb_client import get_async_client, search_multi, fetch_genres_async, TMDB_API_KEY
 from app.services.tmdb_sync import sync_single_show, sync_single_movie
-import asyncio
 
 async def background_sync(media_type: str, item_id: int):
     """
@@ -262,45 +261,3 @@ def add_to_library_logic(req: SearchAddRequest, background_tasks: BackgroundTask
     except Exception as e:
         print(f"Error adding to library: {e}")
         raise HTTPException(status_code=500, detail=str(e))
-
-async def refresh_failed_logic(db: Session) -> Dict[str, Any]:
-    failed_movies = db.query(models.Movie).filter(models.Movie.title == "Loading...").all()
-    failed_shows = db.query(models.Show).filter(models.Show.title == "Loading...").all()
-    
-    client = get_async_client()
-    errors = []
-    
-    movies_synced = 0
-    shows_synced = 0
-
-    try:
-        for m in failed_movies:
-            if m.tmdb_id:
-                try:
-                    if await sync_single_movie(m, client, db):
-                        movies_synced += 1
-                    else:
-                        errors.append({"tmdb_id": m.tmdb_id, "type": "movie", "error": "TMDB sync failed"})
-                except Exception as e:
-                    db.rollback()
-                    errors.append({"tmdb_id": m.tmdb_id, "type": "movie", "error": str(e)})
-                    
-        for s in failed_shows:
-            if s.tmdb_id:
-                try:
-                    if await sync_single_show(s, client, db):
-                        shows_synced += 1
-                    else:
-                        errors.append({"tmdb_id": s.tmdb_id, "type": "tv", "error": "TMDB sync failed"})
-                except Exception as e:
-                    db.rollback()
-                    errors.append({"tmdb_id": s.tmdb_id, "type": "tv", "error": str(e)})
-    finally:
-        await client.aclose()
-                
-    return {
-        "status": "success" if not errors else "partial_success",
-        "movies_synced": movies_synced,
-        "shows_synced": shows_synced,
-        "errors": errors
-    }

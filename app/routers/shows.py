@@ -7,8 +7,6 @@ from fastapi import APIRouter, Depends, Query, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import List
 from app.db.database import get_db
-from app.db import models
-from app import schemas
 from app.schemas import ShowResponse, ShowDetailResponse, WatchActionRequest, RatingRequest, CommentRequest, ShowStatusRequest
 from app.services import shows_service
 from app.services.library_service import background_sync
@@ -35,10 +33,6 @@ def set_show_status(id: int, payload: ShowStatusRequest, db: Session = Depends(g
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
 
-
-@router.get("/dashboard", response_model=schemas.DashboardShowsResponse)
-def get_dashboard_shows(db: Session = Depends(get_db)):
-    return shows_service.get_dashboard_shows(db)
 
 # Returns all tracked shows in the user's library
 @router.get("", response_model=List[ShowResponse])

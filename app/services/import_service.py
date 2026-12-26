@@ -12,7 +12,6 @@ import csv
 from datetime import datetime, timezone
 import uuid
 from sqlalchemy.orm import Session
-from sqlalchemy import text
 
 from app.db.models import (
     Show, Season, Episode, Movie, List, ListItem, 

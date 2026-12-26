@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, Query, HTTPException, BackgroundTasks
 from sqlalchemy.orm import Session
 from typing import List
 from app.db.database import get_db
-from app.db import models
 from app.schemas import MovieResponse, MovieDetailResponse, WatchActionRequest, RatingRequest, CommentRequest
 from app.services import movies_service
 from app.services.library_service import background_sync

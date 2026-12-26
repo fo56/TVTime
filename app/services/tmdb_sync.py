@@ -6,7 +6,6 @@ Uses httpx + asyncio for non-blocking execution. Does not own clients or db
 sessions — callers pass them in (see background_sync in library_service.py).
 """
 from app.db import models
-from datetime import datetime
 import asyncio
 import httpx
 from .tmdb_client import fetch_genres_async, find_tmdb_id_async, search_by_title_async, TMDB_API_KEY
