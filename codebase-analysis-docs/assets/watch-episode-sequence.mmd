@@ -1,0 +1,20 @@
+sequenceDiagram
+    participant UI as useEpisodeActions.ts
+    participant API as routers/shows.py
+    participant SVC as services/shows_service.py
+    participant DB as PostgreSQL
+    UI->>UI: already watched? ask Unwatch / Log rewatch (chooseAction)
+    UI->>API: POST /api/episodes/{id}/watched {action}
+    API->>SVC: toggle_episode_watched(db, id, action)
+    alt action == unwatch
+        SVC->>DB: DELETE episode_watch_log rows, reset cache fields
+    else watch / rewatch
+        SVC->>DB: watched_count += 1, INSERT episode_watch_log (source=app)
+    end
+    SVC->>DB: COMMIT
+    SVC->>SVC: _update_show_status (derive from aired regular episodes)
+    SVC->>DB: UPDATE shows.status, COMMIT
+    SVC-->>API: {status, is_watched, show_status}
+    API-->>UI: 200 JSON
+    UI->>UI: patch open show in place, notifyLibraryUpdated()
+    UI->>API: GET /api/shows/{id} (refresh next_episode_id)

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant SB as SearchBar.tsx
+    participant LIB as routers/library.py
+    participant LS as services/library_service.py
+    participant DB as PostgreSQL
+    participant SYNC as services/tmdb_sync.py
+    participant TMDB as api.themoviedb.org
+    SB->>LIB: GET /search/local + /search/tmdb (parallel, debounced)
+    LIB->>LS: search_tmdb_logic -> search_multi (sync httpx)
+    LS->>TMDB: GET /3/search/multi
+    SB->>LIB: POST /api/library/add {tmdb_id, media_type}
+    LIB->>LS: add_to_library_logic
+    LS->>DB: INSERT stub (title "Loading..."), COMMIT
+    LS-->>SB: {status, local_id}
+    LS->>SYNC: BackgroundTasks: background_sync(media_type, id)
+    SYNC->>TMDB: GET /3/tv/{id} then /season/{n} per season
+    SYNC->>DB: map metadata, seasons, episodes, COMMIT per step
+    SB->>LIB: MediaModal polls GET /api/{type}s/{id} every 1s, up to 15 times

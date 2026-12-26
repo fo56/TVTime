@@ -1,0 +1,26 @@
+flowchart LR
+    browser["Browser (client components)"]
+    next["Next.js server (dashboard SSR)"]
+    apiTs["frontend/src/utils/api.ts"]
+    main["app/main.py (FastAPI + CORS)"]
+    routers["app/routers/*"]
+    services["app/services/*"]
+    bg["BackgroundTasks (background_sync*)"]
+    tmdbc["tmdb_client / tmdb_sync / tmdb_mapper"]
+    db[("PostgreSQL 15")]
+    tmdb["api.themoviedb.org"]
+    img["image.tmdb.org (posters)"]
+    alembic["alembic upgrade head (api container start)"]
+
+    browser --> apiTs
+    apiTs -->|"HTTP JSON :8000/api"| main
+    next -->|"SERVER_API_URL"| main
+    main --> routers
+    routers --> services
+    routers --> bg
+    bg --> tmdbc
+    services --> tmdbc
+    services -->|"SQLAlchemy"| db
+    tmdbc -->|"httpx ?api_key="| tmdb
+    browser -->|"img src"| img
+    alembic --> db
