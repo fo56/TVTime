@@ -46,8 +46,6 @@ export const MOVIE_STATE_LABEL = {
 /** Filter tab names; each maps to one rule in hooks/useLibrary.ts. */
 export const SHOW_FILTERS = ['All', 'Watching', 'Up to date', 'Not started', 'Stopped', 'Favorites', 'Rewatched'] as const;
 export const MOVIE_FILTERS = ['All', 'Watched', 'Watchlist', 'Favorites', 'Rewatched'] as const;
-export type ShowFilter = typeof SHOW_FILTERS[number];
-export type MovieFilter = typeof MOVIE_FILTERS[number];
 
 export const SORT_OPTIONS = ['Recent activity', 'A–Z', 'Newest first', 'Oldest first'] as const;
 export type SortOption = typeof SORT_OPTIONS[number];

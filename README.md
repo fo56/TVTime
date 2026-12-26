@@ -34,7 +34,7 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 - search shows your own library first (instantly), then tmdb results underneath. arrow keys + enter work, esc closes it
 - dashboard with real stats on flip cards — counts by status on the front, watch time and rewatch time on the back — plus a two-row reel of what you watched recently
 - recap page — how much you watched each year and month, a wall of posters of everything you watched each month, all from the watch log (so rewatches count) and bucketed in your own time zone
-- export your whole library back out as json whenever you want, it's yours
+- export your whole library back out as json whenever you want (history, ratings, reviews, lists, genres), it's yours
 - infinite-scroll grid, handles thousands of cards without the frontend choking
 - shows / movies pages remember their filters in the url, so back and refresh keep your place
 - dark / light / system theme, because obviously
@@ -43,14 +43,20 @@ the full tour, page by page, is in the [user guide](docs/user-guide.md).
 
 ## running it
 
-**prerequisites**: [docker desktop](https://www.docker.com/products/docker-desktop/) and a [tmdb api key](https://www.themoviedb.org/settings/api) (free, instant). that's it — no python, no node.
+**prerequisites**: [docker desktop](https://www.docker.com/products/docker-desktop/) and a [tmdb api key](https://www.themoviedb.org/settings/api) (free, instant — make a tmdb account, then settings → api, and copy the short **api key**, not the long read access token). that's it — no python, no node.
+
+**get the code**
+- no git: on the [repo page](https://github.com/fo56/TVTime) hit the green **code** button → **download zip**, then unzip it somewhere you'll keep it (your documents folder is fine, just not inside the zip itself or your downloads folder if you clean that out). on windows, right-click the zip → **extract all**.
+- with git: `git clone https://github.com/fo56/TVTime.git`
 
 **double-click to open**
 - windows: `start.bat`
 - mac: `start.command` (first time: right-click → open, because gatekeeper)
 - linux: `./start.sh`
 
-it starts docker if it isn't running, asks for your tmdb key on the very first run (saved to `.env`), builds + starts the db, api and frontend, waits, then opens `http://localhost:3000`. first run builds images so give it a few minutes; after that it's seconds. migrations run on their own every time the api starts.
+it starts docker if it isn't running, asks for your tmdb key and checks it with tmdb (saved to `.env`), builds + starts the db, api and frontend, waits, then opens `http://localhost:3000`. first run builds images so give it a few minutes; after that it's seconds. migrations run on their own every time the api starts.
+
+typo'd the key, or skipped it? just run the launcher again — it notices the key doesn't work and asks for a new one. already running postgres or something else on 3000 / 8000 / 5432? the launcher spots that and moves tvtime to the next free port, then opens the right address (it'll tell you which).
 
 **make it an actual app**: with tvtime open in chrome/edge, hit the install icon in the address bar (or ⋮ → "install tvtime"). now it has its own desktop/dock icon and opens in its own window like a real app.
 
@@ -71,7 +77,7 @@ a sync with tmdb starts on its own right after the import to pull posters/overvi
 no export, no problem — search and add directly from tmdb using the search bar up top.
 
 ## config
-everything's in `.env` (the launcher creates it on first run). `TMDB_API_KEY` is required for any metadata to load. `NEXT_PUBLIC_API_URL` is where the *browser* finds the api — it's baked into the frontend at build time, so change it and re-run the launcher. in dev mode the frontend reads it from `frontend/.env.local` instead.
+everything's in `.env` (the launcher creates it on first run). `TMDB_API_KEY` is required for any metadata to load. `TVTIME_WEB_PORT` / `TVTIME_API_PORT` / `TVTIME_DB_PORT` are the ports on your computer; the launcher moves them for you if they're taken. `NEXT_PUBLIC_API_URL` is where the *browser* finds the api — it's baked into the frontend at build time, so change it and re-run the launcher. in dev mode the frontend reads it from `frontend/.env.local` instead.
 
 ## docs
 | for | read |

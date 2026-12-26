@@ -20,6 +20,8 @@ type SetDetails = React.Dispatch<React.SetStateAction<MediaDetail | null>>;
 type WatchAction = 'watch' | 'unwatch' | 'rewatch';
 
 interface WatchResponse { status: string; is_watched: boolean; show_status: string | null }
+/** The season call also says which episodes it changed (unaired and already-watched ones are skipped on "watch"). */
+interface SeasonWatchResponse extends WatchResponse { episode_ids: number[] }
 interface WatchUpToResponse { status: string; show_status: string | null; episode_ids: number[] }
 interface RateResponse { status: string; show_rating: number | null }
 
@@ -94,12 +96,9 @@ export function useEpisodeActions(showId: number, setDetails: SetDetails) {
   const action: WatchAction | null = allWatched ? await askUnwatchOrRewatch(seasonName) : 'watch';
   if (!action) return;
   try {
-   const data = await api<WatchResponse>(`/shows/${showId}/seasons/${seasonId}/watched`, { json: { action } });
-   setDetails(prev => {
-    if (!prev || !('seasons' in prev)) return prev;
-    const ids = new Set(prev.seasons.find(s => s.id === seasonId)?.episodes.map(e => e.id) ?? []);
-    return patchEpisodes(prev, e => ids.has(e.id) ? { is_watched: data.is_watched, watched_count: nextCount(e, action) } : null, data.show_status ? { status: data.show_status } : {});
-   });
+   const data = await api<SeasonWatchResponse>(`/shows/${showId}/seasons/${seasonId}/watched`, { json: { action } });
+   const ids = new Set(data.episode_ids);
+   setDetails(prev => patchEpisodes(prev, e => ids.has(e.id) ? { is_watched: data.is_watched, watched_count: nextCount(e, action) } : null, data.show_status ? { status: data.show_status } : {}));
    notifyLibraryUpdated();
    void refreshNextUp();
   } catch (err) {

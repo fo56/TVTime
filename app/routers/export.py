@@ -1,68 +1,32 @@
 """
 Handles data ingestion (import) and extraction (export) of the user's library.
-Includes support for legacy TVTime GDPR zip archives and native JSON backups.
+Includes support for legacy TVTime GDPR zip archives and native JSON backups;
+the backup format and "Replace library" safeguards live in services/backup_service.py.
 Does not handle TMDB metadata syncing — see services/tmdb_sync.py.
 """
 
 import json
 import traceback
-from datetime import datetime, date
-from uuid import UUID
+from datetime import datetime
 from fastapi import APIRouter, BackgroundTasks, Depends, UploadFile, File, Form, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.db.database import get_db
-from app.db import models
-from app.services.library_service import background_sync_all
-from decimal import Decimal
+from app.services import backup_service
+from app.services.library_service import background_sync_all, get_sync_status
 
 router = APIRouter(tags=["export"])
 
-def serialize_row(row):
-    d = {**row.__dict__}
-    d.pop('_sa_instance_state', None)
-    
-    # Exclude metadata that can be fetched from TMDB
-    tmdb_metadata_fields = [
-        'overview', 'poster_path', 'year', 'language', 'country',
-        'air_date', 'is_special', 'is_specials', 'runtime', 'genres'
-    ]
-    for field in tmdb_metadata_fields:
-        d.pop(field, None)
-        
-    for k, v in d.items():
-        if isinstance(v, (datetime, date)):
-            d[k] = v.isoformat()
-        elif isinstance(v, UUID):
-            d[k] = str(v)
-        elif isinstance(v, Decimal):
-            d[k] = float(v)
-    return d
-
-# Exports the entire library (shows, movies, history, lists) into a single JSON file
+# Exports the library (titles, history, ratings, reviews, genres, lists) as one JSON file
 @router.get("/export")
 def export_data(db: Session = Depends(get_db)):
     """
-    Exports the entire library into a single, clean JSON file.
-    Includes Shows, Seasons, Episodes, Movies, Watch Logs, Ratings, and Lists.
+    Downloads the library as one JSON file (see backup_service.export_library
+    for what's in it; TMDB details like posters are left out and come back on
+    the sync after an import).
     """
-    export_obj = {
-        "exported_at": datetime.utcnow().isoformat(),
-        "movies": [serialize_row(r) for r in db.query(models.Movie).all()],
-        "shows": [serialize_row(r) for r in db.query(models.Show).all()],
-        "seasons": [serialize_row(r) for r in db.query(models.Season).all()],
-        "episodes": [serialize_row(r) for r in db.query(models.Episode).all()],
-        "movie_watch_logs": [serialize_row(r) for r in db.query(models.MovieWatchLog).all()],
-        "episode_watch_logs": [serialize_row(r) for r in db.query(models.EpisodeWatchLog).all()],
-        "movie_ratings": [serialize_row(r) for r in db.query(models.MovieRating).all()],
-        "episode_ratings": [serialize_row(r) for r in db.query(models.EpisodeRating).all()],
-        "lists": [serialize_row(r) for r in db.query(models.List).all()],
-        "list_items": [serialize_row(r) for r in db.query(models.ListItem).all()]
-    }
-
-    json_str = json.dumps(export_obj)
-    
+    json_str = json.dumps(backup_service.export_library(db))
     return Response(
         content=json_str,
         media_type="application/json",
@@ -90,24 +54,27 @@ async def import_data(
     if not (file.filename.endswith('.json') or file.filename.endswith('.zip')):
         raise HTTPException(status_code=400, detail="Only JSON or ZIP files are supported.")
 
+    if reset_db and get_sync_status()["running"]:
+        # The sync holds the tables open between TMDB calls, so the truncate
+        # would wait for the whole sync to finish with the request hanging
+        raise HTTPException(status_code=409, detail="A library sync is running. Wait for it to finish, then replace the library.")
+
     try:
-        if reset_db:
-            # Delete in reverse dependency order
-            db.execute(text("TRUNCATE TABLE list_items, lists, episode_ratings, movie_ratings, episode_watch_log, movie_watch_log, episodes, seasons, shows, movies, show_genres, movie_genres, genres CASCADE;"))
-            db.commit()
-
         content = await file.read()
-        
-        if file.filename.endswith('.zip'):
+        data = None if file.filename.endswith('.zip') else json.loads(content)
+
+        snapshot = None
+        if reset_db:
+            # Keep reviews and genres to put back on the same titles: older
+            # backups and TV Time exports don't carry them. The truncate is
+            # not committed on its own, so a failed import rolls it back too.
+            snapshot = backup_service.snapshot_extras(db)
+            db.execute(text(backup_service.REPLACE_TRUNCATE_SQL))
+
+        if data is None:
             handle_tvtime_zip_import(db, content)
-            background_tasks.add_task(background_sync_all)
-            return {"status": "success", "message": "ZIP Import completed", "sync_started": True}
-
-        # Otherwise it's a JSON file
-        data = json.loads(content)
-
-        # Detect format
-        if isinstance(data, list):
+            message = "ZIP Import completed"
+        elif isinstance(data, list):
             # It's a legacy TVTime JSON file (movies, series, or lists)
             filename_lower = file.filename.lower()
             if 'movies' in filename_lower:
@@ -118,73 +85,20 @@ async def import_data(
                 import_lists(db, data)
             else:
                 raise HTTPException(status_code=400, detail="Could not determine the type of TVTime JSON from filename. Name should include 'movies', 'series', or 'lists'.")
-            background_tasks.add_task(background_sync_all)
-            return {"status": "success", "message": "Legacy JSON Import completed", "sync_started": True}
+            message = "Legacy JSON Import completed"
+        else:
+            backup_service.restore_native_backup(db, data)
+            message = "Import completed"
 
-        # Standard custom JSON format
-        if "movies" in data:
-            print(f"Importing {len(data['movies'])} movies...")
-            for item in data["movies"]:
-                db.merge(models.Movie(**item))
-        if "shows" in data:
-            print(f"Importing {len(data['shows'])} shows...")
-            for item in data["shows"]:
-                if item.get("status") == "watch_later":
-                    item["status"] = "not_started_yet"
-                db.merge(models.Show(**item))
-        if "seasons" in data:
-            print(f"Importing {len(data['seasons'])} seasons...")
-            for item in data["seasons"]:
-                db.merge(models.Season(**item))
-        if "episodes" in data:
-            print(f"Importing {len(data['episodes'])} episodes...")
-            for item in data["episodes"]:
-                db.merge(models.Episode(**item))
-        if "movie_watch_logs" in data:
-            print(f"Importing {len(data['movie_watch_logs'])} movie watch logs...")
-            for item in data["movie_watch_logs"]:
-                db.merge(models.MovieWatchLog(**item))
-        if "episode_watch_logs" in data:
-            print(f"Importing {len(data['episode_watch_logs'])} episode watch logs...")
-            for item in data["episode_watch_logs"]:
-                db.merge(models.EpisodeWatchLog(**item))
-        if "movie_ratings" in data:
-            print(f"Importing {len(data['movie_ratings'])} movie ratings...")
-            for item in data["movie_ratings"]:
-                rv = item.get("rating_value")
-                if rv is not None:
-                    try:
-                        rv = float(rv)
-                        if 5 < rv <= 10: rv = rv / 2.0
-                        elif rv < 0 or rv > 5: continue
-                        item["rating_value"] = rv
-                    except: continue
-                db.merge(models.MovieRating(**item))
-        if "episode_ratings" in data:
-            print(f"Importing {len(data['episode_ratings'])} episode ratings...")
-            for item in data["episode_ratings"]:
-                rv = item.get("rating_value")
-                if rv is not None:
-                    try:
-                        rv = float(rv)
-                        if 5 < rv <= 10: rv = rv / 2.0
-                        elif rv < 0 or rv > 5: continue
-                        item["rating_value"] = rv
-                    except: continue
-                db.merge(models.EpisodeRating(**item))
-        if "lists" in data:
-            print(f"Importing {len(data['lists'])} lists...")
-            for item in data["lists"]:
-                db.merge(models.List(**item))
-        if "list_items" in data:
-            print(f"Importing {len(data['list_items'])} list items...")
-            for item in data["list_items"]:
-                db.merge(models.ListItem(**item))
-
+        kept = backup_service.restore_extras(db, snapshot, data) if snapshot else None
+        backup_service.reset_sequences(db)
         print("Committing all data to the database (this may take a moment)...")
         db.commit()
         background_tasks.add_task(background_sync_all)
-        return {"status": "success", "message": "Import completed", "sync_started": True}
+        result = {"status": "success", "message": message, "sync_started": True}
+        if kept is not None:
+            result["kept"] = kept
+        return result
     except HTTPException:
         # Our own 400s (wrong file type) must reach the user as they are, not as a 500
         db.rollback()

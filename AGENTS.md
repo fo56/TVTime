@@ -41,6 +41,7 @@ frontend/src/
   types/             shared TS types mirroring the API
   utils/             api.ts (every browser API call), labels.ts (every state name), dates, formatting, serverApiUrl.ts
 scripts/check.sh     run every check (see below)
+scripts/launch-setup.sh / .ps1   launcher prep: .env, tmdb key check, free ports
 docker-compose.yml   db + api + web containers; start.* / stop.* wrap it
 ```
 
@@ -72,6 +73,7 @@ If the docker `api`/`web` containers are running, stop them first
 | `NEXT_PUBLIC_API_URL` | browser | baked in at build time. For `npm run dev` it comes from `frontend/.env.local`. |
 | `API_INTERNAL_URL` | Next server | set by docker only; see `frontend/src/utils/serverApiUrl.ts` |
 | `POSTGRES_*` | docker db | only read when the volume is first created |
+| `TVTIME_*_PORT` | docker compose | host ports (web 3000, api 8000, db 5432). `scripts/launch-setup.*` moves them when taken |
 
 ### Without a TMDB key or network
 
@@ -119,7 +121,9 @@ Data model:
 - Schema changes go through a new alembic migration
   (`alembic revision --autogenerate -m "..."`, then read and trim it). Never
   edit or delete a migration that may already be applied.
-- Exports strip TMDB fields; a re-import needs a sync to look right.
+- Exports strip TMDB fields; a re-import needs a sync to look right. They do
+  carry reviews and genres (`app/services/backup_service.py`): a new table or
+  column with user data must be added to the export there, or Replace loses it.
 
 Architecture:
 - The frontend has no business logic. Stats, status rules, filtering rules live

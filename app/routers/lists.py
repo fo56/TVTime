@@ -7,7 +7,7 @@ status (services/shows_service.py).
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
-from typing import List, Optional
+from typing import List
 import uuid
 from datetime import datetime, timezone
 

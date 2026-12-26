@@ -1,10 +1,10 @@
 ## open
 
-nothing open right now. everything from the old list and the ux audit was built on `claude/project-thread-7grd0o` (shared dialogs, library-first search, dashboard tabs, next up, list rename / match / undo, sync progress, lint at zero). add new stuff here as you notice it.
+nothing open right now. everything from the old list and the ux audit was built on `claude/project-thread-7grd0o` (shared dialogs, library-first search, next up, list rename / match / undo, sync progress, lint at zero). add new stuff here as you notice it.
 
 ## decided
 - **adding a title that isn't in the library to a list** adds it to the library too. the toast says so ("added to your library and to x").
-- **dashboard:** tabs above the posters: recently watched · watching · upcoming.
+- **dashboard:** no tabs any more. flip cards for stats on the left, a reel of recently watched posters on the right.
 - **reactions** tables were dropped (nothing used them). recommendations are off the table.
 
 ## things to check myself

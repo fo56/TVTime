@@ -18,32 +18,6 @@ class ShowStatusRequest(BaseModel):
 class WatchActionRequest(BaseModel):
     action: Optional[str] = None
 
-class GenreResponse(BaseModel):
-    id: int
-    name: str
-    
-    model_config = ConfigDict(from_attributes=True)
-
-class WatchLogResponse(BaseModel):
-    id: int
-    episode_id: Optional[int] = None
-    movie_id: Optional[int] = None
-    watched_at: datetime
-    is_rewatch: bool
-    is_backfilled: bool
-    source: str
-    
-    model_config = ConfigDict(from_attributes=True)
-
-class RatingResponse(BaseModel):
-    id: int
-    episode_id: Optional[int] = None
-    movie_id: Optional[int] = None
-    rating_value: float
-    voted_at: datetime
-    
-    model_config = ConfigDict(from_attributes=True)
-
 class RatingRequest(BaseModel):
     # 1-5 stars; 0 clears the rating. Anything else is refused (422) so a
     # 10-point value can't slip in and break the "/ 5" averages.
@@ -89,10 +63,6 @@ class ShowResponse(BaseModel):
     lists: List[ListBase] = []
 
     model_config = ConfigDict(from_attributes=True)
-
-class DashboardShowsResponse(BaseModel):
-    currently_watching: List[ShowResponse]
-    upcoming: List[ShowResponse]
 
 class EpisodeResponse(BaseModel):
     id: int

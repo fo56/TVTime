@@ -63,7 +63,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 ## episodes and seasons
 - the season holding your next episode opens by itself and scrolls into view.
 - the round button on each episode marks it watched: empty ring = not watched, green tick = watched, ×2, ×3… = rewatched that many times.
-- the button on a season header marks the whole season.
+- the button on a season header marks the whole season: every aired episode you haven't watched yet. episodes you've already seen don't get an extra watch, and unaired ones are left alone. once every aired episode is watched, the same button asks whether to unwatch the season or log a rewatch.
 - the thin bar under each season shows how much of it you've watched: blue while you're watching, green when it's done, red if you stopped the show.
 - **up to here** on an episode marks it and every earlier aired episode as watched, in one go.
 - rate an episode 1–5 from its row.
@@ -87,10 +87,10 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 - watches of titles with no runtime yet count as zero minutes until a sync fills it in.
 
 ## settings: import, export, sync
-- **export** downloads your whole library (shows, episodes, movies, watch history, ratings, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back.
+- **export** downloads your whole library (shows, episodes, movies, watch history, ratings, reviews, genres, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back. backups made before late december 2026 have no reviews or genres in them.
 - **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. episode and movie ratings from the gdpr zip come in as stars: bad 1, ok 2, good 3, great 4, wow 5. you choose:
     - **merge** (the safe default) adds what's in the file and keeps everything you have
-    - **replace library** deletes everything first. it asks twice. there's no undo, so export first.
+    - **replace library** deletes everything first. it asks twice. there's no undo, so export first. if the file has no reviews or genres of its own (an older backup, or a tvtime export), your current reviews and genres are put back on every title the file brings back. you can't replace while a library sync is running; wait for it to finish.
   a sync starts by itself after an import.
 - **sync library** fetches posters, overviews, genres, runtimes and episode lists from tmdb for your whole library. it runs in the background and shows `x / y synced` while it works. run it again any time, e.g. when new episodes of your shows come out.
 

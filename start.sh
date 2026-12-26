@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # One-click launcher for macOS / Linux (macOS users double-click start.command,
-# which just runs this). Starts docker if needed, creates .env on first run,
+# which just runs this). Starts docker if needed, prepares .env,
 # builds + starts db/api/web via docker compose, then opens the app.
+# The .env work (tmdb key check, free ports) lives in scripts/launch-setup.sh.
 # Does NOT stop anything — see stop.sh for that.
 set -euo pipefail
 
 # Always run from the repo root, wherever this was double-clicked from
 cd "$(dirname "$0")"
 
-APP_URL="http://localhost:3000"
 DOCKER_WAIT_SECONDS=120
 APP_WAIT_SECONDS=180
 
@@ -32,14 +32,11 @@ if ! docker info >/dev/null 2>&1; then
   docker info >/dev/null 2>&1 || { echo "docker didn't start — open docker desktop manually and try again"; exit 1; }
 fi
 
-# First run: create .env from the example and ask for the tmdb key
-if [[ ! -f .env ]]; then
-  cp .env.example .env
-  read -rp "first run — paste your tmdb api key (https://www.themoviedb.org/settings/api): " tmdb_key
-  # rewrite the line in place without depending on GNU vs BSD sed flags
-  tmp="$(mktemp)"
-  sed "s|^TMDB_API_KEY=.*|TMDB_API_KEY=${tmdb_key}|" .env > "$tmp" && mv "$tmp" .env
-fi
+# Create .env on first run, check the tmdb key (asks again if it's missing or
+# wrong) and move to free ports if 3000 / 8000 / 5432 are taken
+bash scripts/launch-setup.sh
+web_port="$(awk -F= '$1 == "TVTIME_WEB_PORT" { sub(/\r$/, "", $2); print $2; exit }' .env)"
+APP_URL="http://localhost:${web_port:-3000}"
 
 echo "starting tvtime (first run builds the images, takes a few minutes)..."
 # --build is cheap when nothing changed (layer cache) and picks up new code after a git pull

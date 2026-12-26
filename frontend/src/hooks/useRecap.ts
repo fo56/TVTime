@@ -9,17 +9,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { MonthRecap, RecapYear, YearRecap } from '@/types/recap';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+import { api } from '@/utils/api';
 
 function browserTimeZone(): string {
  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
- const res = await fetch(`${API_URL}${path}`, { signal });
- if (!res.ok) throw new Error(`Request failed: ${res.status}`);
- return res.json();
+// Through api() like every browser call, so errors read the same everywhere
+function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+ return api<T>(path, { signal });
 }
 
 export function useRecap() {

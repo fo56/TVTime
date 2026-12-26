@@ -72,6 +72,7 @@ everything lives in `.env` at the repo root, except the dev frontend which reads
 | `API_INTERNAL_URL` | next server | set by docker only, so server components reach the api as `http://api:8000` |
 | `DATABASE_HOST` / `DATABASE_PORT` | api | set by docker only, swaps the host in `DATABASE_URL` for `db` |
 | `POSTGRES_USER` / `_PASSWORD` / `_DB` | docker db | only read the **first** time the db volume is created |
+| `TVTIME_WEB_PORT` / `_API_PORT` / `_DB_PORT` | docker compose | host ports for web / api / db (default 3000 / 8000 / 5432). the launchers move them when taken and rewrite `FRONTEND_URL`, `NEXT_PUBLIC_API_URL` and `DATABASE_URL` to match |
 
 add a new var? add it to `.env.example` with a comment in the same commit.
 
@@ -104,7 +105,7 @@ the single commands, if you want them: `npm run typecheck`, `npm run lint`, `npm
 2. `alembic revision --autogenerate -m "short description"`
 3. **read the generated file** in `alembic/versions/` and trim anything autogenerate got wrong (it likes to drop and recreate things it doesn't understand).
 4. `alembic upgrade head`, then `scripts/check.sh db`.
-5. update the schema section of `codebase-analysis-docs/CODEBASE_KNOWLEDGE.md`.
+5. update the data model section (§10) of `codebase-analysis-docs/CODEBASE_KNOWLEDGE.md`.
 
 never edit or delete a migration that's been applied anywhere. add a new one.
 
@@ -115,7 +116,7 @@ never edit or delete a migration that's been applied anywhere. add a new one.
 4. try it at `http://127.0.0.1:8000/docs` or with `curl`.
 5. mirror the response type in `frontend/src/types/`.
 6. call it from the frontend with `api()` from `frontend/src/utils/api.ts`, which throws on any failure. if it changes data, call `notifyLibraryUpdated()` afterwards so every page re-fetches.
-7. add it to the api reference in `CODEBASE_KNOWLEDGE.md`.
+7. add it to the api surface table (§6) in `CODEBASE_KNOWLEDGE.md`.
 
 ### add a page
 1. a folder under `frontend/src/app/` with a `page.tsx` (app router). this is next.js 16, which differs from older versions: read `frontend/AGENTS.md` first.

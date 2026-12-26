@@ -46,8 +46,12 @@ function seasonMeta(eps: Episode[], watched: number, notAired: boolean): string 
 
 export function SeasonAccordion({ season, isExpanded, nextEpisodeId, stopped = false, canWatchUpTo, onToggleExpand, onToggleSeasonWatched, onToggleEpisodeWatched, onRateEpisode, onWatchUpTo }: SeasonAccordionProps) {
  const eps = season.episodes || [];
- const allWatched = eps.length > 0 && eps.every(ep => ep.is_watched);
- const minWatchCount = allWatched ? Math.min(...eps.map(ep => ep.watched_count || 1)) : 0;
+ // "All watched" means every aired episode (all of them if none has aired),
+ // the same episodes the season watch/rewatch acts on in the API
+ const airedEps = eps.filter(ep => ep.is_aired);
+ const countedEps = airedEps.length > 0 ? airedEps : eps;
+ const allWatched = countedEps.length > 0 && countedEps.every(ep => ep.is_watched);
+ const minWatchCount = allWatched ? Math.min(...countedEps.map(ep => ep.watched_count || 1)) : 0;
  const watched = eps.filter(e => e.is_watched).length;
  const year = yearOf(eps[0]?.air_date);
  const name = seasonName(season);
