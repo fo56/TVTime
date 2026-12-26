@@ -21,13 +21,13 @@ async def background_sync(media_type: str, item_id: int):
         if media_type == "movie":
             item = db.query(models.Movie).filter(models.Movie.id == item_id).first()
             if item:
-                await sync_single_movie(item, client, db)
-                print(f"Background Sync: Successfully synced movie '{item.title}'")
+                ok = await sync_single_movie(item, client, db)
+                print(f"Background Sync: movie '{item.title}' {'synced' if ok else 'FAILED (stays Loading..., retry later)'}")
         elif media_type == "tv":
             item = db.query(models.Show).filter(models.Show.id == item_id).first()
             if item:
-                await sync_single_show(item, client, db)
-                print(f"Background Sync: Successfully synced show '{item.title}'")
+                ok = await sync_single_show(item, client, db)
+                print(f"Background Sync: show '{item.title}' {'synced' if ok else 'FAILED (stays Loading..., retry later)'}")
     except Exception as e:
         print(f"Background sync failed for {media_type} {item_id}: {e}")
     finally:
@@ -81,18 +81,24 @@ async def background_sync_all():
 
         for movie in movies:
             try:
-                await sync_single_movie(movie, client, db, movie_genres)
+                ok = await sync_single_movie(movie, client, db, movie_genres)
             except Exception as e:
-                _sync_progress["failed"] += 1
+                db.rollback()
+                ok = False
                 print(f"Failed to sync movie {movie.id}: {e}")
+            if not ok:
+                _sync_progress["failed"] += 1
             _sync_progress["done"] += 1
 
         for show in shows:
             try:
-                await sync_single_show(show, client, db, tv_genres)
+                ok = await sync_single_show(show, client, db, tv_genres)
             except Exception as e:
-                _sync_progress["failed"] += 1
+                db.rollback()
+                ok = False
                 print(f"Failed to sync show {show.id}: {e}")
+            if not ok:
+                _sync_progress["failed"] += 1
             _sync_progress["done"] += 1
 
         print(f"Background Sync All: complete, {_sync_progress['failed']} failed.")
@@ -271,8 +277,10 @@ async def refresh_failed_logic(db: Session) -> Dict[str, Any]:
         for m in failed_movies:
             if m.tmdb_id:
                 try:
-                    await sync_single_movie(m, client, db)
-                    movies_synced += 1
+                    if await sync_single_movie(m, client, db):
+                        movies_synced += 1
+                    else:
+                        errors.append({"tmdb_id": m.tmdb_id, "type": "movie", "error": "TMDB sync failed"})
                 except Exception as e:
                     db.rollback()
                     errors.append({"tmdb_id": m.tmdb_id, "type": "movie", "error": str(e)})
@@ -280,8 +288,10 @@ async def refresh_failed_logic(db: Session) -> Dict[str, Any]:
         for s in failed_shows:
             if s.tmdb_id:
                 try:
-                    await sync_single_show(s, client, db)
-                    shows_synced += 1
+                    if await sync_single_show(s, client, db):
+                        shows_synced += 1
+                    else:
+                        errors.append({"tmdb_id": s.tmdb_id, "type": "tv", "error": "TMDB sync failed"})
                 except Exception as e:
                     db.rollback()
                     errors.append({"tmdb_id": s.tmdb_id, "type": "tv", "error": str(e)})
