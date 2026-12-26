@@ -7,7 +7,9 @@
 # So if docker desktop launches at login, the app is just always there.
 #
 # Ports are bound to 127.0.0.1 on purpose: the app has no auth (see README), so it
-# must not be reachable from other devices on the network.
+# must not be reachable from other devices on the network. The host side of each
+# port comes from TVTIME_*_PORT in .env; the launchers move them when the
+# defaults are taken (and update FRONTEND_URL / NEXT_PUBLIC_API_URL to match).
 
 services:
   db:
@@ -22,7 +24,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-tvtime}
     ports:
       # still exposed so local dev (uvicorn from a venv) can reach it
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${TVTIME_DB_PORT:-5432}:5432"
     volumes:
       - tvtime_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -51,7 +53,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     ports:
       # the browser calls the api directly, so it has to be published on the host
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${TVTIME_API_PORT:-8000}:8000"
     healthcheck:
       # Healthy only once migrations are done, uvicorn is serving AND the db answers
       # (/health returns 200 even on a db error, so the body is checked too).
@@ -81,7 +83,7 @@ services:
       # server components fetch over the docker network — see frontend/src/utils/serverApiUrl.ts
       API_INTERNAL_URL: http://api:8000/api
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${TVTIME_WEB_PORT:-3000}:3000"
 
 volumes:
   tvtime_postgres_data:

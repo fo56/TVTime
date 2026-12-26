@@ -273,6 +273,7 @@ tvtime/
 │   ├── user-guide.md             # Every page, for people using the app
 │   └── notes.md                  # Open bugs, ideas, pre-commit checklist
 ├── scripts/check.sh               # Every check: backend import, alembic check, typecheck, lint, build
+├── scripts/launch-setup.sh / .ps1 # Launcher prep: create .env, check TMDB key (re-ask if bad), move to free ports
 ├── .github/workflows/checks.yml   # CI: runs scripts/check.sh on every push and PR
 ├── AGENTS.md / CLAUDE.md          # Guide for AI coding agents (CLAUDE.md imports AGENTS.md)
 ├── previews/                      # Screenshot images for README
@@ -1156,6 +1157,7 @@ GET    /health                             → {status, database}
 | `POSTGRES_DB` | No | `tvtime` | Docker Compose DB name |
 | `NEXT_PUBLIC_API_URL` | Yes (frontend) | — | Backend API URL the *browser* uses (e.g., `http://localhost:8000/api`). Inlined at build time — a Docker build arg |
 | `API_INTERNAL_URL` | No (Docker only) | — | API URL for server components inside Docker (`http://api:8000/api`); falls back to `NEXT_PUBLIC_API_URL`. See `frontend/src/utils/serverApiUrl.ts` |
+| `TVTIME_WEB_PORT` / `TVTIME_API_PORT` / `TVTIME_DB_PORT` | No | `3000` / `8000` / `5432` | Host side of each port in `docker-compose.yml`. `scripts/launch-setup.*` (run by the `start.*` launchers) moves one to the next free port when another program holds it — a port published by tvtime's own container counts as free — and rewrites `FRONTEND_URL`, `NEXT_PUBLIC_API_URL` or the `DATABASE_URL` port to match. The same scripts check `TMDB_API_KEY` against `/3/configuration` (200 ok, 401 bad, anything else = can't check, carry on) and re-ask when it is missing or bad |
 
 ---
 
