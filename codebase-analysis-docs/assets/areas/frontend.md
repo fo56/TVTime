@@ -18,7 +18,7 @@ This file keeps the page-by-page UI notes and the component catalog that were ha
 - Left column (`FitHeight`): `DashboardShowsStats`, `DashboardMoviesStats`, each a `FlipCard`. Front: total and a `HoverStackedBar` of statuses. Back: `TimeSpent`. The hidden face is `inert`; idle wobble every 6 s that stops on hover, focus, flip and reduced motion. From 960 px the page fits the viewport and `FitHeight` scales the column on short screens *(carried over)*.
 - Right column: greeting with total time (watch + rewatch, rounded to days, `page.tsx:62-66`; asks you to sync when there are watches but no runtimes, `:81-82`), then `WatchShelf` → `RecentReel`: small posters on one loop over two rows, moved by a requestAnimationFrame loop, a plain grid under reduced motion *(carried over)*.
 - `WatchShelf` calls `router.refresh()` on `library-updated` (`components/dashboard/WatchShelf.tsx:35-37`).
-- `/api/shows/dashboard` (watching / upcoming) is no longer used.
+- `/api/shows/dashboard` (watching / upcoming) is gone; it had no caller and was removed.
 
 ## Shows and Movies (`app/shows/page.tsx`, `app/movies/page.tsx` → `components/library/LibraryPage.tsx`)
 
