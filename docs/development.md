@@ -104,7 +104,7 @@ the single commands, if you want them: `npm run typecheck`, `npm run lint`, `npm
 2. `alembic revision --autogenerate -m "short description"`
 3. **read the generated file** in `alembic/versions/` and trim anything autogenerate got wrong (it likes to drop and recreate things it doesn't understand).
 4. `alembic upgrade head`, then `scripts/check.sh db`.
-5. update the schema section of `codebase-analysis-docs/CODEBASE_KNOWLEDGE.md`.
+5. update the data model section (§10) of `codebase-analysis-docs/CODEBASE_KNOWLEDGE.md`.
 
 never edit or delete a migration that's been applied anywhere. add a new one.
 
@@ -115,7 +115,7 @@ never edit or delete a migration that's been applied anywhere. add a new one.
 4. try it at `http://127.0.0.1:8000/docs` or with `curl`.
 5. mirror the response type in `frontend/src/types/`.
 6. call it from the frontend with `api()` from `frontend/src/utils/api.ts`, which throws on any failure. if it changes data, call `notifyLibraryUpdated()` afterwards so every page re-fetches.
-7. add it to the api reference in `CODEBASE_KNOWLEDGE.md`.
+7. add it to the api surface table (§6) in `CODEBASE_KNOWLEDGE.md`.
 
 ### add a page
 1. a folder under `frontend/src/app/` with a `page.tsx` (app router). this is next.js 16, which differs from older versions: read `frontend/AGENTS.md` first.

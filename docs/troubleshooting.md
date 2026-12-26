@@ -43,7 +43,7 @@ the library hasn't been synced with tmdb yet. after an import a sync starts by i
 the tmdb key is missing or wrong. check `TMDB_API_KEY` in `.env`. it has to be the short **"API Key"** from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api), not the long "API Read Access Token". after fixing it restart the api (`docker compose restart api`, or restart uvicorn in dev).
 
 **some titles never get posters**
-tmdb couldn't match them, usually because the title in the import doesn't match tmdb's. running "sync library" again retries them. a title that still won't match can be removed and added again from search.
+tmdb couldn't match them, usually because the title in the import doesn't match tmdb's. when sync finishes it says how many titles failed. running "sync library" again retries them. a title that still won't match can be removed and added again from search.
 
 **posters are broken but titles and overviews are fine**
 posters load straight from `image.tmdb.org` in your browser, so an ad blocker, vpn or firewall that blocks it will break them.
@@ -69,6 +69,12 @@ the import loads your history; posters, overviews and episode lists come from th
 
 **re-imported a backup and everything looks bare**
 expected. exports leave out tmdb data to stay small, so a re-import needs a sync to look right again.
+
+**"replace library" says a sync is running**
+replace waits for the library sync to finish, so it can't get stuck halfway. wait until settings stops showing sync progress, then import again.
+
+**reviews or genres missing after an import**
+backups exported before late december 2026 don't contain reviews or genres. with **replace library** your current ones are kept for every title in the file. restoring an old backup into an empty library can't bring them back. genres come back on their own after the sync.
 
 **import chose "replace library" by accident**
 replace really deletes. if you exported a backup earlier, import that. nothing else can bring it back.
