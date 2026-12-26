@@ -87,7 +87,7 @@ on a phone the poster shrinks into the heading and the seasons come before the o
 - watches of titles with no runtime yet count as zero minutes until a sync fills it in.
 
 ## settings: import, export, sync
-- **export** downloads your whole library (shows, episodes, movies, watch history, ratings, reviews, genres, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back. backups made before late december 2026 have no reviews or genres in them.
+- **export** downloads your whole library (shows, episodes, movies, watch history, ratings, reviews, genres, lists) as one `.json`. do this before anything risky. posters and overviews are left out to keep it small; a sync brings them back. which episodes are specials is kept. backups made before this change lose the special label on episodes inside normal seasons. backups made before late december 2026 have no reviews or genres in them.
 - **import** takes a tvtime gdpr `.zip` or a tvtime `.json` backup. episode and movie ratings from the gdpr zip come in as stars: bad 1, ok 2, good 3, great 4, wow 5. you choose:
     - **merge** (the safe default) adds what's in the file and keeps everything you have
     - **replace library** deletes everything first. it asks twice. there's no undo, so export first. if the file has no reviews or genres of its own (an older backup, or a tvtime export), your current reviews and genres are put back on every title the file brings back. you can't replace while a library sync is running; wait for it to finish.

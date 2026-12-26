@@ -4,7 +4,8 @@ The native JSON backup: building an export, restoring one, and keeping what
 
 Handles:
 - export_library: every table we own as plain JSON rows, plus reviews and
-  each title's genre names.
+  each title's genre names. TMDB metadata is left out, except the special
+  flags, which the sync can't restore.
 - restore_native_backup: merges a native backup back in (ids kept).
 - snapshot_extras / restore_extras: reviews and genres saved before a
   replace, put back on the same titles (matched by uuid) when the file being
@@ -28,14 +29,18 @@ from app.db import models
 
 # Bump when the export gains keys, so a restore can tell what a file holds.
 # 1: original export (no reviews, no genres). 2: adds comments + genre names.
-BACKUP_FORMAT_VERSION = 2
+# 3: keeps the special flags (episodes.is_special, seasons.is_specials).
+BACKUP_FORMAT_VERSION = 3
 
 # Fields TMDB fills in on the next sync; left out to keep backups small.
+# NOTE: is_special / is_specials are not here on purpose. The sync only sets
+# them on rows it creates, and is_special comes from TV Time, so a restore
+# without them would count specials as regular episodes.
 # NOTE: genres are kept separately (show_genres / movie_genres) because a
 # title TMDB no longer matches would otherwise come back without any.
 TMDB_METADATA_FIELDS = (
     'overview', 'poster_path', 'year', 'language', 'country',
-    'air_date', 'is_special', 'is_specials', 'runtime', 'genres',
+    'air_date', 'runtime', 'genres',
 )
 
 # Every table whose id comes from a sequence, for reset_sequences
