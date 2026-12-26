@@ -34,7 +34,7 @@ a personal media tracker with an append-only watch log, so "watched" is never ju
 - search shows your own library first (instantly), then tmdb results underneath. arrow keys + enter work, esc closes it
 - dashboard with real stats on flip cards — counts by status on the front, watch time and rewatch time on the back — plus a two-row reel of what you watched recently
 - recap page — how much you watched each year and month, a wall of posters of everything you watched each month, all from the watch log (so rewatches count) and bucketed in your own time zone
-- export your whole library back out as json whenever you want, it's yours
+- export your whole library back out as json whenever you want (history, ratings, reviews, lists, genres), it's yours
 - infinite-scroll grid, handles thousands of cards without the frontend choking
 - shows / movies pages remember their filters in the url, so back and refresh keep your place
 - dark / light / system theme, because obviously
