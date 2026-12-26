@@ -125,7 +125,7 @@ tvtime/
 - specials (season 0) are excluded from all watch stats and sorted to the bottom of the season list.
 - this runs on `localhost` only, no auth, no rbac — single-user, running on your own machine, no point building auth for an audience of one. don't deploy this publicly as-is.
 - cors is locked to whatever `FRONTEND_URL` is set to (default `localhost:3000`) in `app/main.py`. running the frontend somewhere else is why nothing's loading.
-- exports strip tmdb-derived fields (posters, overviews, etc.) to stay lean — re-importing needs a tmdb sync afterward to look right again.
+- exports strip tmdb-derived fields (posters, overviews, etc.) to stay lean — re-importing needs a tmdb sync afterward to look right again. the special-episode labels stay in, since tmdb can't give those back.
 
 ## contributing
 1. fork it

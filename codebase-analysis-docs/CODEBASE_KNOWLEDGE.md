@@ -15,6 +15,7 @@ Every `path:line` below is pinned to the commit above. *(inferred: …)* marks t
 **Fix update (2026-12-26, `8d7ab48`):** the bugs this pass found are fixed on `claude/project-thread-9nruvp`, and this doc follows the code there:
 
 - Export carries reviews (`comments`) and genre names, as `format_version: 2`. Backup logic moved out of the router into `app/services/backup_service.py`.
+- Export keeps the special flags (`episodes.is_special`, `seasons.is_specials`), as `format_version: 3`, so export, Replace, import gives back the same specials.
 - "Replace library" keeps reviews and genres for titles the file brings back when the file has none of its own, truncates in the import's transaction, refuses (409) while a sync runs, and resets id sequences after a restore.
 - Sync reads genre names from each title's detail payload and never empties genres; `sync_single_*` return a success flag, so the `failed` count is real.
 - Season "watch" marks only aired, unwatched episodes; "rewatch" logs aired ones; the endpoint returns `episode_ids`.
@@ -55,7 +56,7 @@ TVTime is a single-user, self-hosted TV and movie tracker: a FastAPI + SQLAlchem
 | Search and add | Find titles in your library, then on TMDB, add with one click | `app/routers/library.py:29-45` | `library_service.py:113-263`, `SearchBar.tsx` | TMDB |
 | TMDB sync | Posters, overviews, genres, seasons, episodes, runtimes | `POST /api/library/sync-all` `library.py:15-21`; after add, restore, import | `library_service.py:11-110`, `tmdb_sync.py`, `tmdb_mapper.py`, `tmdb_client.py` | TMDB key + network |
 | Import | Bring in TV Time GDPR ZIP, legacy JSON, or a native backup | `POST /api/import` `app/routers/export.py:38-109` | `import_service.py`, `backup_service.py`, `SettingsDropdown.tsx` | then full TMDB sync |
-| Export | Whole library as one JSON, reviews and genres included | `GET /api/export` `export.py:21-36` | `export_library`, `serialize_row` `app/services/backup_service.py:78-100`, `:55-68` | none |
+| Export | Whole library as one JSON, reviews and genres included | `GET /api/export` `export.py:21-36` | `export_library`, `serialize_row` `app/services/backup_service.py:83-105`, `:60-73` | none |
 | Lists | Custom lists from TV Time plus new ones; match unmatched entries | `app/routers/lists.py:31-307` | `useLists.ts`, `ListModal.tsx`, `MatchPicker.tsx` | search and add |
 | Dashboard | All-time stats on flip cards, recently watched reel | `frontend/src/app/page.tsx`; `GET /api/stats` `app/routers/stats.py:29-122`, `GET /api/dashboard/recent` `app/routers/dashboard.py:14-19` | `dashboard_service.py`, `components/dashboard/*` | runtimes from TMDB |
 | Recap | Per-year and per-month totals and poster wall, in the browser's time zone | `app/routers/recap.py:22-41`; page `frontend/src/app/recap/page.tsx` | `recap_service.py`, `useRecap.ts` | watch log, runtimes |
@@ -242,11 +243,11 @@ sequenceDiagram
 ### 7.3 Import, then full sync
 
 1. Settings asks Merge or "Replace library…", and Replace asks a second time; the second dialog says reviews and genres are kept when the file has none (`frontend/src/components/settings/SettingsDropdown.tsx:34-53`). It posts multipart `file` + `reset_db` (`:59-62`), then reloads the page (`:65`).
-2. `import_data` accepts only `.json` / `.zip` by filename (`app/routers/export.py:54-55`), and refuses Replace with a 409 while a full sync runs, because the sync's open transaction would make the truncate wait for it (`:57-60`). With `reset_db` it first snapshots every review and genre by title uuid (`backup_service.snapshot_extras`, `app/services/backup_service.py:186-207`), then runs one `TRUNCATE ... CASCADE` that names `comments` too, without committing (`export.py:66-72`, `backup_service.py:48-52`).
+2. `import_data` accepts only `.json` / `.zip` by filename (`app/routers/export.py:54-55`), and refuses Replace with a 409 while a full sync runs, because the sync's open transaction would make the truncate wait for it (`:57-60`). With `reset_db` it first snapshots every review and genre by title uuid (`backup_service.snapshot_extras`, `app/services/backup_service.py:191-212`), then runs one `TRUNCATE ... CASCADE` that names `comments` too, without committing (`export.py:66-72`, `backup_service.py:53-57`).
 3. ZIP → `handle_tvtime_zip_import` picks JSON files by name (`movies` / `series` / `lists`) and two rating CSVs, then runs the importers in order (`app/services/import_service.py:326-363`).
 4. Legacy JSON list → importer chosen by filename (`export.py:77-88`). Legacy shows: status map (`watch_later` → `not_started_yet`), merge by uuid, seasons by number, episodes by number with a guard for duplicate numbers, and `watched_count` backfilled log rows with `raw_key = export-ep-{show uuid}-s{n}e{m}-{i}` (`import_service.py:74-177`). Legacy lists create hidden (`is_removed=True`) stub titles for entries not in the library (`:208-216`, `:226-235`).
 5. Ratings CSV: the vote_key suffix is a TV Time wording id, mapped by `TVTIME_VOTE_STARS = {1:1, 27:2, 28:3, 29:4, 3:5}`; other ids are skipped; upsert by `source_vote_key` (`import_service.py:263-324`). `emotions-*-votes.csv` hold emoji reactions and must never be imported as ratings (`:307-308`).
-6. Native backup (a dict) → `restore_native_backup` (`backup_service.py:151-183`): `db.merge(Model(**row))` per table keeping ids, rating values 6-10 halved, others outside 0-5 dropped, a flush before `comments` (they have no ORM relationship to order them after titles), then genre links from `show_genres` / `movie_genres`. Then, after a Replace, `restore_extras` puts snapshot reviews and genres back on titles that came back, matched by uuid, for whatever the file didn't carry (`:210-246`); `reset_sequences` moves every id sequence past the highest id (`:249-260`); one commit (`export.py:93-96`). The legacy importers commit on their own, so a failure partway through a ZIP or legacy import can't roll the truncate back; a native backup restore can.
+6. Native backup (a dict) → `restore_native_backup` (`backup_service.py:156-188`): `db.merge(Model(**row))` per table keeping ids, rating values 6-10 halved, others outside 0-5 dropped, a flush before `comments` (they have no ORM relationship to order them after titles), then genre links from `show_genres` / `movie_genres`. Then, after a Replace, `restore_extras` puts snapshot reviews and genres back on titles that came back, matched by uuid, for whatever the file didn't carry (`:215-251`); `reset_sequences` moves every id sequence past the highest id (`:254-265`); one commit (`export.py:93-96`). The legacy importers commit on their own, so a failure partway through a ZIP or legacy import can't roll the truncate back; a native backup restore can.
 7. Every success queues `background_sync_all` (`export.py:97`). It holds a non-blocking lock, loads **all** movies and shows (removed too), fetches genre lists once, syncs one title at a time, counts a title as failed when `sync_single_*` returns `False` or raises, and updates `_sync_progress` (`library_service.py:58-110`). The finish toast says how many failed (`frontend/src/hooks/useSyncStatus.ts:49`). The UI polls `/library/sync-status` every 2 s (`frontend/src/hooks/useSyncStatus.ts:20`).
 
 ### 7.4 Dashboard render
@@ -316,7 +317,7 @@ erDiagram
 | `genres`, `show_genres`, `movie_genres` | `:14-32` | join tables cascade on delete; exported as `{show_id\|movie_id, name}` rows; sync only replaces a title's genres when TMDB names some |
 | `lists` / `list_items` | `:229-260` | `lists.custom_order`; item CHECKs keep `show_id`/`movie_id` consistent with `item_type`; unique (`list_id`, `tv_time_uuid`) |
 
-**Backup format** (`backup_service.py:31`): `format_version` 2 adds `comments`, `show_genres`, `movie_genres`. Files without it are version 1 (pre-December 2026) and carry neither; a Replace from one keeps the current reviews and genres by uuid.
+**Backup format** (`backup_service.py:33`): `format_version` 2 adds `comments`, `show_genres`, `movie_genres`. Files without it are version 1 (pre-December 2026) and carry neither; a Replace from one keeps the current reviews and genres by uuid. Version 3 keeps `episodes.is_special` and `seasons.is_specials`: the sync only sets `is_specials` on seasons it creates and never sets `is_special`, so without them a restore counts specials as regular episodes. Older files restore those flags as false.
 
 **Migrations** (`alembic/versions/`), in order (none added by the fixes):
 
@@ -381,7 +382,7 @@ What `check.sh` actually does: `backend` byte-compiles `app` and `alembic` and i
 3. Removing a title is a soft delete (`shows_service.py:445-456`, `movies_service.py:149-163`). Lists and detail endpoints still return removed titles (the detail view offers "Add back").
 4. `title == "Loading..."` is a sentinel for "added, sync pending" in four places: `library_service.py:219,243,267-268`, `useLibrary.ts:22`, `MediaModal.tsx:42`.
 5. "Aired" means `air_date` is null or ≤ the **server's** today; undated episodes count as aired (`shows_service.py:36`, `:208`, `:352-360`). Backups strip `air_date`, so right after a restore every episode counts as aired until the sync runs.
-6. A backup must hold all user data. A new table or column with user data goes into `export_library` (`backup_service.py:78-100`); a TMDB-derived one goes into `TMDB_METADATA_FIELDS` (`:36-39`).
+6. A backup must hold all user data. A new table or column with user data goes into `export_library` (`backup_service.py:83-105`); a TMDB-derived one goes into `TMDB_METADATA_FIELDS` (`:41-44`), but only if the sync sets it again on existing rows.
 
 **Doc and code mismatches:**
 - *Fixed:* `/api/stats` now excludes specials, matching the README, `AGENTS.md` and the recap.
@@ -395,8 +396,8 @@ What `check.sh` actually does: `backend` byte-compiles `app` and `alembic` and i
 - *Fixed:* **season watch added rewatches.** `watch` now skips watched and unaired episodes (`shows_service.py:363-429`). The season header counts a season as watched when every aired episode is (`frontend/src/components/seasons/SeasonAccordion.tsx:49-54`), the same set the API acts on.
 - *Fixed:* **invalid show status → 500.** The service raises `ValueError` for anything outside `SHOW_STATUSES` (`shows_service.py:471-485`), which the router turns into a 400 (`shows.py:33-34`).
 - **Add-to-library errors are always 500,** including its own "Invalid media type" 400 (`library_service.py:254-257`).
-- *Fixed:* **restore into a fresh database broke later inserts.** Confirmed: merged explicit ids don't advance sequences. `reset_sequences` runs after every import (`backup_service.py:249-260`); a watch and a review added after restoring into an empty db now save.
-- **Merge import overwrites by id.** A native backup merged (not Replace) into a library that already has rows replaces any row sharing an id with the file, even if it's a different title *(confirmed from the code shape: `db.merge` keys on the primary key, `backup_service.py:151-183`; not run against a mixed library)*. Open; the owner hasn't decided on a fix.
+- *Fixed:* **restore into a fresh database broke later inserts.** Confirmed: merged explicit ids don't advance sequences. `reset_sequences` runs after every import (`backup_service.py:254-265`); a watch and a review added after restoring into an empty db now save.
+- **Merge import overwrites by id.** A native backup merged (not Replace) into a library that already has rows replaces any row sharing an id with the file, even if it's a different title *(confirmed from the code shape: `db.merge` keys on the primary key, `backup_service.py:156-188`; not run against a mixed library)*. Open; the owner hasn't decided on a fix.
 - **Legacy / ZIP Replace isn't atomic.** The TV Time importers commit as they go (`import_service.py:72,177,247,299,324`), so a failure partway through leaves the truncate committed and the library half-imported; the review snapshot is lost with it.
 - **Title-only TMDB matching** takes the first search result when there's no TVDB/IMDb id (`tmdb_client.py:76-101`, `tmdb_sync.py:33-34`, `:104-105`), so an imported title can silently match the wrong show or movie.
 - **Background sync runs blocking DB calls on the event loop** *(inferred: `background_sync*` are `async def` and use the sync SQLAlchemy session)*, so a long full sync can slow other requests.
@@ -425,7 +426,7 @@ What `check.sh` actually does: `backend` byte-compiles `app` and `alembic` and i
 1. Edit `app/db/models.py`.
 2. `alembic revision --autogenerate -m "..."`, read and trim; backfill in the same migration when a NOT NULL column lands on existing rows (that one uses `server_default='0'` then an `UPDATE`).
 3. Never edit an applied migration; data fixes go in a new revision (`b8f2d6e41a07` is the example).
-4. If the column is TMDB-derived, add it to `TMDB_METADATA_FIELDS` (`backup_service.py:36-39`); if it's user data, make sure `export_library` and `restore_native_backup` include its table, bump `BACKUP_FORMAT_VERSION`, and add a new sequenced table to `SEQUENCED_TABLES` (`:42-46`).
+4. If the column is TMDB-derived, add it to `TMDB_METADATA_FIELDS` (`backup_service.py:41-44`) only if the sync sets it again on existing rows; if it's user data, make sure `export_library` and `restore_native_backup` include its table, bump `BACKUP_FORMAT_VERSION`, and add a new sequenced table to `SEQUENCED_TABLES` (`:47-51`).
 5. `scripts/check.sh db` runs `alembic check` (it also upgrades the db it points at).
 
 **Add a page** (model: `frontend/src/app/recap/`):
@@ -456,8 +457,8 @@ What `check.sh` actually does: `backend` byte-compiles `app` and `alembic` and i
 | `sync_single_show` / `sync_single_movie` | `app/services/tmdb_sync.py:15-100`, `:103-148` | id resolution, metadata, seasons/episodes; return `True` on success |
 | `map_show_metadata` / `map_episode_data` / `_apply_genres` | `app/services/tmdb_mapper.py:43-61`, `:98-120`, `:32-40` | TMDB JSON → model fields; genres only replaced when the payload names some |
 | `handle_tvtime_zip_import`, `import_shows`, `import_movies`, `import_lists`, `import_*ratings_csv` | `app/services/import_service.py:326-363`, `:74-177`, `:31-72`, `:179-247`, `:283-324` | importers |
-| `export_library` / `restore_native_backup` / `serialize_row` | `app/services/backup_service.py:78-100`, `:151-183`, `:55-68` | backup dict (format 2) / merge it back / row → JSON, TMDB fields stripped |
-| `snapshot_extras` / `restore_extras` / `reset_sequences` | `backup_service.py:186-207`, `:210-246`, `:249-260` | Replace safeguards: keep reviews and genres by uuid; fix sequences after explicit ids |
+| `export_library` / `restore_native_backup` / `serialize_row` | `app/services/backup_service.py:83-105`, `:156-188`, `:60-73` | backup dict (format 3) / merge it back / row → JSON, TMDB fields stripped except the special flags |
+| `snapshot_extras` / `restore_extras` / `reset_sequences` | `backup_service.py:191-212`, `:215-251`, `:254-265` | Replace safeguards: keep reviews and genres by uuid; fix sequences after explicit ids |
 | `get_years` / `get_year_recap` / `get_month_recap` | `app/services/recap_service.py:211-262` | recap payloads from the logs |
 | `get_recently_watched` | `app/services/dashboard_service.py:75-85` | one entry per title, newest first |
 | `reviewed_ids` | `app/services/reviews.py:20-38` | ids whose newest review has text |

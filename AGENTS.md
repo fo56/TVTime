@@ -121,7 +121,8 @@ Data model:
 - Schema changes go through a new alembic migration
   (`alembic revision --autogenerate -m "..."`, then read and trim it). Never
   edit or delete a migration that may already be applied.
-- Exports strip TMDB fields; a re-import needs a sync to look right. They do
+- Exports strip TMDB fields; a re-import needs a sync to look right. The special
+  flags (`is_special`, `is_specials`) are kept: the sync never sets them again. They do
   carry reviews and genres (`app/services/backup_service.py`): a new table or
   column with user data must be added to the export there, or Replace loses it.
 
